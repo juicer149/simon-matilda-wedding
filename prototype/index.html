@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simon & Matilda · 7 augusti 2027</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<body>
+<main>
+<section id="invite">
+  <div class="scene">
+    <h1 class="heading"><span>Simon</span> <i>&amp;</i> <span>Matilda</span></h1>
+    <div class="painting">
+      <div class="room">
+        <div class="inside"></div>
+        <span class="door left"></span>
+        <span class="door right"></span>
+      </div>
+    </div>
+  </div>
+  <div class="details">
+    <p class="date">7 augusti 2027</p>
+    <em>Halmstad</em>
+    <button class="portal" type="button">OSA</button>
+  </div>
+</section>
+<section class="sheet" hidden>
+  <button class="brand" aria-label="Tillbaka till inbjudan"><span>Simon</span> <i>&amp;</i> <span>Matilda</span></button>
+  <form hidden>
+    <h2 tabindex="-1">OSA</h2>
+    <label class="field"><input required name="contact" autocomplete="name" pattern=".*\S.*" placeholder="För- och efternamn"><span>För- och efternamn</span></label>
+    <label class="field"><input required type="email" name="email" autocomplete="email" placeholder="Mejladress"><span>Mejladress</span></label>
+    <fieldset><legend>Kan du komma?</legend>
+      <div class="choices"><label><input required type="radio" name="answer" value="Ja">Ja, gärna!</label><label><input type="radio" name="answer" value="Nej">Tyvärr inte</label></div>
+    </fieldset>
+    <div id="party" hidden>
+      <div id="people"></div>
+      <button type="button" id="add">＋ Lägg till gäst</button>
+    </div>
+    <label class="field"><textarea name="message" rows="2" placeholder="Meddelande (valfritt)"></textarea><span>Meddelande (valfritt)</span></label>
+    <button class="primary" id="submit">Skicka svar</button>
+    <small>Prototyp · Använd fiktiva uppgifter</small>
+  </form>
+  <article hidden>
+    <img src="assets/gard.png" alt="">
+    <h2 tabindex="-1">Tack för ditt svar!</h2>
+    <div id="summary"></div>
+    <p id="mail"></p>
+    <button id="edit" class="primary">Mitt OSA</button>
+    <small>Simulerad mejllänk · Inga mejl skickas</small>
+  </article>
+  <button id="back">Till inbjudan</button>
+</section>
+</main>
+<template>
+  <fieldset class="guest">
+    <legend></legend>
+    <label class="field"><input required name="guest" pattern=".*\S.*" autocomplete="off" placeholder="För- och efternamn"><span>För- och efternamn</span></label>
+    <label class="bus"><input type="checkbox" name="bus"> Jag vill åka med partybussen</label>
+    <label class="field"><input name="diet" placeholder="Allergier eller specialkost (valfritt)"><span>Allergier eller specialkost (valfritt)</span></label>
+    <button type="button">Ta bort gäst</button>
+  </fieldset>
+</template>
+<script src="app.js"></script>
+</body></html>

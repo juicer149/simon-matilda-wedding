@@ -1,0 +1,10 @@
+{
+  "name": "wedding-prototype",
+  "private": true,
+  "scripts": {
+    "build:paper": "node scripts/build-paper.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.55.0"
+  }
+}
