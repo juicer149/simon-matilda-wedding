@@ -15,9 +15,9 @@ Prova först ankomst, ja/nej och bekräftelse med fiktiva svar. Testa därefter 
 
 ## Akvarellporten
 
-Dela upp motivet i en stilla förgrund med stenvalv och växter, två blå dörrblad och en målad bakgrund i portalens öppning. Dörrbladen använder separata SVG-lager med spröjs och halvgenomskinliga glasrutor. CSS låter bladen svänga kring sina yttre gångjärnskanter. Testa först med enkla lager och låna den slutliga geometrin från den port som används på inbjudningskortet.
+När gästen trycker på OSA lyfter akvarellen från pappret i kontrastordning: de svagaste laveringarna först, sedan fasaden och sist dörren och lyktorna. Namnen är målade in i bilden och lyfter sist, tillsammans med dörren. På det tomma arket målas formuläret fram, först rankorna och sedan rubriken och fälten ett i taget. Det tidigare provet med dörrblad som svänger upp kring gångjärnen finns kvar för jämförelse under `?intro=dorr`.
 
-Prova en kort automatisk öppning vid första besöket i sessionen. OSA-knappen är synlig direkt. Vid minskad rörelse visas porten öppen.
+OSA-knappen är synlig direkt. Vid minskad rörelse visas formuläret utan övergång.
 
 Utgå från Warm Ivory `#F3EEE4`, Soft White `#FAF8F2` och Deep Slate Blue `#536B7A` för formuläret. Prova guidens övriga färger som accenter i illustration och detaljer. Typografiskt första prov är Cinzel för namn, Great Vibes för ampersanden och Cormorant Garamond för välkomsttext.
 

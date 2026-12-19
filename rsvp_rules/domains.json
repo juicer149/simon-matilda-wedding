@@ -1,0 +1,10 @@
+{
+  "_comment": "Common mail domains: offered as the guest types after @, and used to suggest a fix for a likely typo. Shared with the browser through rsvp_rules.export.",
+  "domains": [
+    "gmail.com", "hotmail.com", "hotmail.se", "outlook.com", "outlook.se", "live.se", "live.com",
+    "icloud.com", "me.com", "yahoo.com", "yahoo.se", "msn.com", "telia.com", "telia.se",
+    "bredband.net", "bredband2.com", "comhem.se", "spray.se", "passagen.se", "protonmail.com",
+    "proton.me", "tutanota.com", "gmx.com", "aol.com"
+  ],
+  "tlds": ["com", "se", "net", "org", "nu", "me", "io", "eu", "dk", "no", "fi", "de", "uk", "co.uk"]
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+<!-- A dab with a small splash beside it. A dab of paint for a ticked box or chosen answer: not quite round, a
+     little off centre so it runs over the ring, pooled at its edge. A mask. -->
+<filter id="dab" x="-30%" y="-30%" width="160%" height="160%">
+  <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="41" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+  <feGaussianBlur in="shape" stdDeviation=".5" result="body"/>
+  <feGaussianBlur in="shape" stdDeviation="2.6" result="core"/>
+  <feComposite in="body" in2="core" operator="arithmetic" k2="1.5" k3="-1.1" result="edge"/>
+  <feComponentTransfer in="body" result="thin"><feFuncA type="linear" slope=".55"/></feComponentTransfer>
+  <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="43" result="grain"/>
+  <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.9 .62" result="pits"/>
+  <feComposite in="thin" in2="pits" operator="out" result="granulated"/>
+  <feMerge><feMergeNode in="granulated"/><feMergeNode in="edge"/></feMerge>
+</filter>
+<g fill="#fff" filter="url(#dab)"><ellipse cx="19" cy="20" rx="10.5" ry="10"/><ellipse cx="28" cy="14" rx="3" ry="2.4"/></g>
+</svg>

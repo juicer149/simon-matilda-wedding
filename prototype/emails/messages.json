@@ -1,0 +1,15 @@
+{
+  "_comment": "The three emails in Swedish and English. {{ }} inside a text is filled in when the email is sent: name, link, date. In Django these become a base template and three templates with translations in the po files.",
+  "confirmation": {
+    "sv": {"subject": "Tack för ditt svar · Simon & Matilda", "preheader": "Ditt OSA är mottaget. Här är länken om du vill ändra något.", "heading": "Tack för ditt svar!", "body": "Hej {{ name }}! Vi har tagit emot ditt OSA till bröllopet den 7 augusti 2027. Vill du se eller ändra ditt svar gör du det på Mitt OSA, fram till och med {{ deadline }}.", "button": "Mitt OSA", "note": "Länken är personlig och gäller ditt svar. Dela den bara med dem du svarade för.", "footer": "Simon & Matilda · 7 augusti 2027"},
+    "en": {"subject": "Thank you for your reply · Simon & Matilda", "preheader": "Your RSVP is in. Here is the link if you want to change anything.", "heading": "Thank you for your reply!", "body": "Hi {{ name }}! We have received your RSVP for the wedding on 7 August 2027. To see or change your reply, use My RSVP, up to and including {{ deadline }}.", "button": "My RSVP", "note": "The link is personal and opens your reply. Share it only with those you replied for.", "footer": "Simon & Matilda · 7 August 2027"}
+  },
+  "already_answered": {
+    "sv": {"subject": "Du har redan svarat · Simon & Matilda", "preheader": "Ditt tidigare svar finns kvar. Ändra det på Mitt OSA.", "heading": "Du har redan svarat", "body": "Hej {{ name }}! Någon skickade nyss ett nytt OSA med den här mejladressen, men du har redan svarat, så det tidigare svaret gäller fortfarande. Vill du ändra något gör du det på Mitt OSA.", "button": "Mitt OSA", "note": "Var det inte du kan du bortse från det här mejlet. Inget har ändrats.", "footer": "Simon & Matilda · 7 augusti 2027"},
+    "en": {"subject": "You have already replied · Simon & Matilda", "preheader": "Your earlier reply still stands. Change it on My RSVP.", "heading": "You have already replied", "body": "Hi {{ name }}! Someone just sent a new RSVP with this email address, but you have already replied, so your earlier reply still stands. To change anything, use My RSVP.", "button": "My RSVP", "note": "If this was not you, you can ignore this email. Nothing has changed.", "footer": "Simon & Matilda · 7 August 2027"}
+  },
+  "new_link": {
+    "sv": {"subject": "Din länk till Mitt OSA · Simon & Matilda", "preheader": "Här är en ny länk till ditt svar.", "heading": "Ny länk till Mitt OSA", "body": "Hej {{ name }}! Här är en ny länk där du kan se och ändra ditt svar. Den gamla länken slutar fungera.", "button": "Mitt OSA", "note": "Bad du inte om en ny länk kan du bortse från det här mejlet.", "footer": "Simon & Matilda · 7 augusti 2027"},
+    "en": {"subject": "Your link to My RSVP · Simon & Matilda", "preheader": "Here is a new link to your reply.", "heading": "A new link to My RSVP", "body": "Hi {{ name }}! Here is a new link where you can see and change your reply. The old link stops working.", "button": "My RSVP", "note": "If you did not ask for a new link, you can ignore this email.", "footer": "Simon & Matilda · 7 August 2027"}
+  }
+}

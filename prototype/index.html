@@ -3,62 +3,107 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simon & Matilda · 7 augusti 2027</title>
+<script>
+  // The card is painted in on arrival (app.js); keep it blank until then.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !/[?&](osa|intro=dorr)\b/.test(location.search)) document.documentElement.classList.add('intro')
+</script>
 <link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <body>
 <main>
+<nav class="lang" aria-label="Språk · Language">
+  <button type="button" data-lang="sv" lang="sv">Svenska</button>
+  <button type="button" data-lang="en" lang="en">English</button>
+</nav>
 <section id="invite">
   <div class="scene">
     <h1 class="heading"><span>Simon</span> <i>&amp;</i> <span>Matilda</span></h1>
-    <div class="painting">
-      <div class="room">
-        <div class="inside"></div>
-        <span class="door left"></span>
-        <span class="door right"></span>
-      </div>
-    </div>
+    <div class="painting"></div>
   </div>
   <div class="details">
-    <p class="date">7 augusti 2027</p>
-    <button class="portal" type="button">OSA</button>
+    <p class="date"><img src="assets/generated/date-sv.webp" alt="7 augusti 2027" data-alt="date"></p>
+    <button class="portal" type="button" disabled><img src="assets/generated/rsvp-sv.webp" alt="OSA" data-alt="rsvp"></button>
+    <button class="lost-link" type="button" data-t="lostLink"></button>
   </div>
 </section>
 <section class="sheet" hidden>
-  <button class="brand" aria-label="Tillbaka till inbjudan"><span>Simon</span> <i>&amp;</i> <span>Matilda</span></button>
-  <form hidden>
-    <h2 tabindex="-1">OSA</h2>
-    <label class="field"><input required name="contact" autocomplete="name" pattern=".*\S.*" placeholder="För- och efternamn"><span>För- och efternamn</span></label>
-    <label class="field"><input required type="email" name="email" autocomplete="email" placeholder="Mejladress"><span>Mejladress</span></label>
-    <fieldset><legend>Kan du komma?</legend>
-      <div class="choices"><label><input required type="radio" name="answer" value="Ja">Ja, gärna!</label><label><input type="radio" name="answer" value="Nej">Tyvärr inte</label></div>
+  <button class="brand" aria-label="Tillbaka till inbjudan" data-label="back"><img src="assets/generated/monogram.webp" alt=""></button>
+  <form id="rsvp" hidden>
+    <h2 tabindex="-1"><span data-t="rsvp">OSA</span></h2>
+    <p class="not-you" hidden><span id="saved-as"></span> <button type="button" id="forget" data-t="notYou"></button></p>
+    <label class="field"><input required name="contact" autocomplete="name" pattern=".*\S.*" data-ph="name"><span data-t="name"></span></label>
+    <label class="field"><input required type="email" name="email" autocomplete="email" data-ph="email"><span data-t="email"></span></label>
+    <fieldset><legend data-t="question"></legend>
+      <div class="choices"><label><input required type="radio" name="answer" value="Ja"><span data-t="yes"></span></label><label><input type="radio" name="answer" value="Nej"><span data-t="no"></span></label></div>
     </fieldset>
     <div id="party" hidden>
       <div id="people"></div>
-      <button type="button" id="add">＋ Lägg till gäst</button>
+      <button type="button" id="add" data-t="add"></button>
     </div>
-    <label class="field"><textarea name="message" rows="2" placeholder="Meddelande (valfritt)"></textarea><span>Meddelande (valfritt)</span></label>
-    <button class="primary" id="submit">Skicka svar</button>
-    <small>Prototyp · Använd fiktiva uppgifter</small>
+    <label class="field"><textarea name="message" rows="2" data-ph="message"></textarea><span data-t="message"></span></label>
+    <button class="primary" id="submit"><span data-t="send"></span></button>
+    <small data-t="prototype"></small>
   </form>
   <article hidden>
-    <img src="assets/gard.png" alt="">
-    <h2 tabindex="-1">Tack för ditt svar!</h2>
-    <div id="summary"></div>
+    <h2 tabindex="-1"><span></span></h2>
     <p id="mail"></p>
-    <button id="edit" class="primary">Mitt OSA</button>
-    <small>Simulerad mejllänk · Inga mejl skickas</small>
+    <button id="edit" class="primary"><span data-t="mine"></span></button>
+    <small data-t="simulated"></small>
   </article>
-  <button id="back">Till inbjudan</button>
+  <!-- A new link to Mitt OSA. The answer is the same whether or not the
+       address has answered, so the page never tells who is invited. -->
+  <div id="lost" hidden>
+    <h2 tabindex="-1"><span data-t="lostTitle"></span></h2>
+    <p data-t="lostIntro"></p>
+    <form id="lost-form" novalidate>
+      <label class="field"><input required type="email" name="lost-email" autocomplete="email" data-ph="email"><span data-t="email"></span></label>
+      <button class="primary"><span data-t="sendLink"></span></button>
+    </form>
+    <p id="lost-sent" hidden></p>
+  </div>
+  <button id="back" data-t="back"></button>
 </section>
 </main>
 <template>
+  <!-- The first guest is the person answering: no name to repeat. Further
+       guests give a name and may not know yet. -->
   <fieldset class="guest">
     <legend></legend>
-    <label class="field"><input required name="guest" pattern=".*\S.*" autocomplete="off" placeholder="För- och efternamn"><span>För- och efternamn</span></label>
-    <label class="bus"><input type="checkbox" name="bus"> Jag vill åka med partybussen</label>
-    <label class="field"><input name="diet" placeholder="Allergier eller specialkost (valfritt)"><span>Allergier eller specialkost (valfritt)</span></label>
-    <button type="button">Ta bort gäst</button>
+    <label class="field extra"><input required name="guest" pattern=".*\S.*" autocomplete="off" data-ph="name"><span data-t="name"></span></label>
+    <div class="choices extra"><label><input type="radio" name="status" value="Kommer" checked><span data-t="coming"></span></label><label><input type="radio" name="status" value="Kanske"><span data-t="maybe"></span></label></div>
+    <label class="bus"><input type="checkbox" name="bus"> <span data-t="bus"></span></label>
+    <label class="field"><input name="diet" data-ph="diet"><span data-t="diet"></span></label>
+    <button type="button" class="remove" data-t="remove"></button>
   </fieldset>
 </template>
-<script src="app.js"></script>
+<svg class="filters" width="0" height="0" aria-hidden="true" focusable="false">
+  <!-- Paints a glyph as watercolour while it keeps its letterform: a ragged
+       edge, pigment dried along that edge, uneven density with blooms,
+       granulation, and yellow ochre running into burnt sienna. -->
+  <filter id="watercolour" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="2" result="warp"/>
+    <feDisplacementMap in="SourceAlpha" in2="warp" scale="4" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+    <feGaussianBlur in="shape" stdDeviation=".5" result="body"/>
+    <feGaussianBlur in="shape" stdDeviation="2.6" result="core"/>
+    <feComposite in="body" in2="core" operator="arithmetic" k2="1.5" k3="-1.3" result="rim"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="9" result="bloom"/>
+    <feColorMatrix in="bloom" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.6 0 0 0 -.35" result="density"/>
+    <feComposite in="body" in2="density" operator="arithmetic" k1=".55" k2=".5" result="wash"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="5" result="grain"/>
+    <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 1.1 0 0 -.62" result="pits"/>
+    <feComposite in="wash" in2="pits" operator="out" result="granulated"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="17" result="mixing"/>
+    <feColorMatrix in="mixing" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1.6 0 -.92" result="sienna-mask"/>
+    <feFlood flood-color="#dcab55"/>
+    <feComposite in2="granulated" operator="in" result="ochre"/>
+    <feFlood flood-color="#c4843f"/>
+    <feComposite in2="sienna-mask" operator="in"/>
+    <feComposite in2="granulated" operator="in" result="sienna"/>
+    <feFlood flood-color="#a8743d" flood-opacity=".8"/>
+    <feComposite in2="rim" operator="in" result="tideline"/>
+    <feMerge><feMergeNode in="ochre"/><feMergeNode in="sienna"/><feMergeNode in="tideline"/></feMerge>
+  </filter>
+</svg>
+<script type="module" src="app.js"></script>
 </body></html>

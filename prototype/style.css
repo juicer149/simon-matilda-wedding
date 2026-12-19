@@ -1,5 +1,4 @@
 * {box-sizing:border-box}
-:root {--ink:#40596c; --gold:#bd9958; --paper:#fff3e3; --serif:'Cormorant Garamond', Georgia, serif}
 body {
   margin:0;
   min-height:100svh;
@@ -9,7 +8,7 @@ body {
   text-align:center;
 }
 button {border:0; background:none; color:inherit; font:inherit; cursor:pointer; padding:10px}
-button:focus-visible,input:focus-visible,textarea:focus-visible {outline:2px solid #876628; outline-offset:3px}
+button:focus-visible {outline:1.5px dashed var(--ink-soft); outline-offset:4px; border-radius:40%}
 #invite {
   position:relative;
   overflow:hidden;
@@ -41,127 +40,84 @@ i {font:400 1.32em/1 'Great Vibes', cursive; color:#a67b37; vertical-align:-.05e
   z-index:1;
   pointer-events:none;
 }
-.painting {position:absolute; inset:0; width:100%; height:100%; padding:0}
-
-.painting {
-  transform-origin:calc((var(--x) + var(--w)/2)*100%) calc((var(--y) + var(--h)/2)*100%);
-}
-.room {
-  perspective:calc(var(--w)*180cqw);
-  position:absolute;
-  left:calc(var(--x)*100%);
-  top:calc(var(--y)*100%);
-  width:calc(var(--w)*100%);
-  height:calc(var(--h)*100%);
-}
+.painting {position:absolute; inset:0}
 .painting::before {
   content:"";
   position:absolute;
   inset:0;
-  background-size:100% 100%;
-  mask-image:linear-gradient(transparent,#000 3%,#000 97%,transparent),
-             linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);
+  background:var(--art) 0 0 / 100% 100%;
+}
+/* The names are painted into an image that lies exactly over the painting,
+   like lettering on a card. The heading stays for screen readers. */
+html:not([data-scene="p20"],[data-scene="p27"]) .painting::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--names) 0 0 / 100% 100%;
+}
+/* Hidden from the first paint, before app.js has set the scene, so the
+   names never flash up as large text. */
+html:not([data-scene="p20"],[data-scene="p27"]) .heading {
+  clip-path:inset(50%);
+  opacity:0;
+}
+.scene {--names:url(assets/generated/names.webp)}
+@media(min-aspect-ratio:1/1) {.scene {--names:url(assets/generated/names-wide.webp)}}
+.dissolving .painting:has(.wash.ready)::after {visibility:hidden}
+/* On the way back the canvas paints the card in; date and OSA wait. */
+.intro .painting::before,.intro .painting::after,.painting-back .painting::before,.painting-back .painting::after {visibility:hidden}
+:is(.intro,.painting-back) .details {opacity:0}
+.painting-back #invite {pointer-events:none}
+.date img {display:block; height:calc(clamp(20px,3svh,32px) * 1.62); width:auto; margin:auto}
+.painting::before,.painting .wash {
+  /* Soft edges, eased rather than linear, so the painting's paper runs into
+     the page's without a visible border. */
+  mask-image:linear-gradient(transparent,#0006 2.5%,#000 7%,#000 93%,#0006 97.5%,transparent),
+             linear-gradient(90deg,transparent,#0006 3%,#000 8%,#000 92%,#0006 97%,transparent);
   mask-composite:intersect;
-  /* Cut the doorway out of the watercolor so the form can sit behind it. */
-  --l:calc(var(--x)*100%);
-  --r:calc((var(--x) + var(--w))*100%);
-  --t:calc(var(--y)*100%);
-  --b:calc((var(--y) + var(--h))*100%);
-  clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,
-    var(--l) var(--t),var(--r) var(--t),var(--r) var(--b),var(--l) var(--b),var(--l) var(--t),0 0);
 }
-.inside {
-  position:absolute;
-  inset:0;
-  box-shadow:inset 0 0 1.6cqw .15cqw #633c18a6;
-  background:linear-gradient(90deg,#59432e44,transparent 35% 65%,#59432e44);
-}
-.entering .sheet {
-  position:fixed;
-  inset:0;
-  height:100dvh;
-  overflow:clip;
-  transform-origin:top center;
-  animation:approach var(--travel) both;
-}
-.entering {--travel:1950ms cubic-bezier(.47,.02,.22,1) 240ms}
-.entering .painting {
-  animation:passage var(--travel) both, vanish 740ms ease-in-out 950ms forwards;
-}
-.entering .heading,.entering .details {animation:vanish 420ms ease-out forwards}
-.entering .inside {animation:vanish 680ms ease 550ms forwards}
-.entering .door {animation:swing 1400ms ease-in-out forwards, vanish 510ms ease 830ms forwards}
-.entering .right {--angle:-96deg; animation-delay:55ms,860ms}
 @keyframes vanish {to {opacity:0}}
-@keyframes swing {to {transform:rotateY(var(--angle,96deg))}}
-@keyframes passage {to {transform:translate(var(--dx),var(--dy)) scale(var(--zoom))}}
-@keyframes approach {
-  from {transform:translate(calc(-1 * var(--dx)),var(--start-y)) scale(var(--initial))}
-  to {transform:translate(0,0) scale(1)}
-}
-@media (prefers-reduced-motion:reduce) {
-  .entering * {animation:none!important}
-}
-.door {
-  position:absolute;
-  inset:0 50% 0 0;
-  background-size:calc(200% / var(--w)) calc(100% / var(--h));
-  background-position:calc(var(--x)*100% / (1 - var(--w)/2)) calc(var(--y)*100% / (1 - var(--h)));
-  transform-origin:left;
-  backface-visibility:hidden;
-}
-.right {
-  inset:0 0 0 50%;
-  background-position-x:calc((var(--x) + var(--w)/2)*100% / (1 - var(--w)/2));
-  transform-origin:right;
-}
 .details {margin-top:5px}
+/* OSA: the word on a pale slate-blue watercolour blot.
+   It fades in once the painting is ready to dissolve. */
 .portal {
-  background:var(--paper);
-  margin-top:20px;
-  min-width:132px;
-  padding:12px 26px;
-  border:1px solid #80919a;
-  border-radius:3px;
-  font:400 16px Cinzel, Georgia, serif;
-  letter-spacing:.12em;
-  text-indent:.12em;
+  position:relative;
+  margin-top:18px;
+  padding:16px 58px;
+  font:400 19px Cinzel, Georgia, serif;
+  letter-spacing:.26em;
+  text-indent:.26em;
+  isolation:isolate;
   -webkit-tap-highlight-color:transparent;
+  transition:opacity 1.1s var(--ease-settle), filter 1.1s var(--ease-settle);
 }
-.portal::after {content:""; position:absolute; inset:0; z-index:2}
-
-.portal:active {background:#c9d9e0}
+.portal::before {
+  content:"";
+  position:absolute;
+  inset:0 4px;
+  z-index:-1;
+  background:var(--action);
+  mask:var(--wash-blot) center / 100% 100% no-repeat;
+  opacity:.8;
+  transition:transform var(--dur-hover) var(--ease-swell), opacity var(--dur-hover) var(--ease-swell);
+}
 @media (hover:hover) {
-  .portal:hover {border-color:var(--ink)}
+  .portal:hover::before {transform:scale(1.05); opacity:1}
+  .portal:hover {color:var(--ink-deep)}
 }
-.scene {
-  /* Door leaf bounds in the 1024 × 1536 portrait watercolor. */
-  --art:url(assets/generated/Fjelldalen-29B.webp);
-  --x:calc(398 / 1024);
-  --y:calc(782 / 1536);
-  --w:calc(224 / 1024);
-  --h:calc(375 / 1536);
-}
-.painting::before,.door {background-image:var(--art)}
-[data-scene="p20"] .scene,[data-scene="p27"] .scene {
-  --x:.396;
-  --y:.509;
-  --w:.214;
-  --h:.235;
-}
+.portal:active::before {transform:scale(1.08); opacity:1}
+html:not([data-ready]) .portal {opacity:0; filter:blur(4px); pointer-events:none}
+.scene {--art:url(assets/generated/Fjelldalen-29B.webp)}
 [data-scene="p20"] .scene {--art:url(assets/generated/Fjelldalen-A08M2.webp)}
 [data-scene="p27"] .scene {--art:url(assets/generated/Fjelldalen-P27.webp)}
 [data-scene="c"] .scene {--art:url(assets/generated/Fjelldalen-29B-C.webp)}
 [data-door="h"] .scene {--art:url(assets/generated/Fjelldalen-29B-H.webp)}
+[data-door="i"] .scene {--art:url(assets/generated/Fjelldalen-29B-I.webp)}
 @media(min-aspect-ratio:1/1) {
   :where(html:not([data-scene="p27"])) .scene {
     width:min(98vw,max(450px,150svh - 300px));
     aspect-ratio:3/2;
     --art:url(assets/generated/Fjelldalen-29B-wide.webp);
-    --x:calc(690 / 1536);
-    --y:calc(515 / 1024);
-    --w:calc(164 / 1536);
-    --h:calc(267 / 1024);
   }
   [data-scene="c"] .scene {--art:url(assets/generated/Fjelldalen-29B-C-wide.webp)}
   [data-windows="d"] .scene {--art:url(assets/generated/Fjelldalen-29B-D-wide.webp)}
@@ -169,13 +125,8 @@ i {font:400 1.32em/1 'Great Vibes', cursive; color:#a67b37; vertical-align:-.05e
   [data-windows="f"] .scene {--art:url(assets/generated/Fjelldalen-29B-F-wide.webp)}
   [data-windows="f"][data-door="g"] .scene {--art:url(assets/generated/Fjelldalen-29B-G-wide.webp)}
   [data-windows="f"][data-door="h"] .scene {--art:url(assets/generated/Fjelldalen-29B-H-wide.webp)}
-  [data-scene="p20"] .scene {
-    --art:url(assets/generated/Fjelldalen-A08.webp);
-    --x:.4447;
-    --y:.474;
-    --w:.1115;
-    --h:.263;
-  }
+  [data-windows="f"][data-door="i"] .scene {--art:url(assets/generated/Fjelldalen-29B-I-wide.webp)}
+  [data-scene="p20"] .scene {--art:url(assets/generated/Fjelldalen-A08.webp)}
   :where(html:not([data-scene="p27"])) .heading {top:11.5%;font-size:3.3cqw}
 }
 .date {font-size:clamp(20px,3svh,32px); letter-spacing:.085em}
@@ -268,7 +219,6 @@ small {font-size:13px}
 #back,.guest button {font:14px system-ui; text-decoration:underline; padding:15px}
 article img {width:70%; mix-blend-mode:multiply; display:block; margin:18px auto}
 article {overflow-wrap:anywhere}
-#summary {border-block:1px solid #c5ac7e; margin:24px 0; padding:16px; white-space:pre-line}
 [hidden] {display:none!important}
 @media(max-width:360px){.sheet{padding-inline:16px}.choices label{font-size:14px}}
 /* Botanical monogram. Keep the text ampersand for screen readers. */
@@ -332,7 +282,7 @@ html[data-logo="murgrona"] {--ivy:url(assets/ivy-open.svg)}
   content:"";
   flex:0 1 54px;
   height:1px;
-  background:linear-gradient(90deg,transparent,#be9757);
+  background:linear-gradient(90deg,transparent,var(--gold));
 }
 .sheet h2::after {transform:scaleX(-1)}
 .sheet :is(label,legend) {font:600 19px/1.28 var(--serif)}
@@ -361,7 +311,6 @@ html[data-logo="murgrona"] {--ivy:url(assets/ivy-open.svg)}
 .sheet .primary+small {margin:15px auto 5px}
 .sheet #back,.sheet #add,.sheet .guest button {font:600 17px var(--serif);text-underline-offset:4px}
 .sheet #back {margin:0 auto 9px}
-.sheet article img {max-width:245px;mix-blend-mode:multiply}
 .sheet:has(article:not([hidden])) {background:var(--paper) url(assets/generated/paper.png)}
 .sheet :is(#back,#add,.guest button) {background-color:var(--paper)}
 @media(max-width:360px) {
@@ -379,39 +328,44 @@ html[data-logo="guld"] :is(.heading,.brand) i {color:rgb(207 164 97 / 78%)}
 html:is([data-logo="ljus"],[data-logo="guld"]) .brand {margin:24px auto}
 
 /* Keep the monogram on the receipt. Leave room for ivy beside the form. */
-.sheet:has(form:not([hidden])) {
+.sheet:has(#rsvp:not([hidden])) {
   min-height:100svh;
   max-width:596px;
   padding-top:clamp(34px,10vw,56px);
 }
-.sheet:has(form:not([hidden])) .brand {display:none}
+.sheet:has(#rsvp:not([hidden])) .brand {display:none}
 .sheet form h2 {
   margin:0 auto 38px;
   font-size:29px;
 }
-.sheet:has(form:not([hidden]))::before {
+.sheet:has(#rsvp:not([hidden]))::before {
   mask-image:linear-gradient(black 44%,transparent 77%),linear-gradient(90deg,transparent,black 4% 96%,transparent);
 }
 @media(min-width:800px) {
-  .sheet:has(form:not([hidden])) {
+  .sheet:has(#rsvp:not([hidden])) {
     max-width:1000px;
     padding:48px min(18vw,200px) 28px;
   }
-  .sheet:has(form:not([hidden]))::before,
-  .sheet:has(form:not([hidden]))::after {
-    width:min(65vw,650px);
-    inset:auto;
-    top:min(50%,410px);
-    mask-image:linear-gradient(transparent,black 10% 47%,transparent 77%),linear-gradient(90deg,transparent,black 5% 95%,transparent);
+  /* Wide screens: a trail of ivy down each side that grows with the form.
+     Both hang from above and gain length at the bottom, the right one
+     starting lower and turned the other way, so the sides answer each other
+     instead of mirroring. A long soft end lets new ivy fade in. */
+  .sheet:has(#rsvp:not([hidden]))::before,
+  .sheet:has(#rsvp:not([hidden]))::after {
+    width:min(15vw,170px);
+    aspect-ratio:auto;
+    background:url(assets/generated/ivy-trail.png) top / 100% auto repeat-y;
     opacity:.9;
   }
-  .sheet:has(form:not([hidden]))::before {
-    left:10%;
-    transform:translate(-50%,-50%) rotate(-90deg);
+  .sheet:has(#rsvp:not([hidden]))::before {
+    inset:24px auto 120px max(1vw,8px);
+    mask-image:linear-gradient(black calc(100% - 260px),transparent);
   }
-  .sheet:has(form:not([hidden]))::after {
-    right:10%;
-    transform:translate(50%,-50%) rotate(90deg);
+  .sheet:has(#rsvp:not([hidden]))::after {
+    inset:300px max(1vw,8px) 40px auto;
+    transform:scaleX(-1);
+    background-position:0 -420px;
+    mask-image:linear-gradient(transparent,black 120px calc(100% - 260px),transparent);
   }
   .sheet form h2 {font-size:26px}
   .sheet form h2::before,.sheet form h2::after {flex-basis:100px}
@@ -440,7 +394,7 @@ html:is([data-logo="ljus"],[data-logo="guld"]) .brand {margin:24px auto}
   padding:13px;
 }
 .sheet .field :is(input,textarea)::placeholder {
-  color:#536879;
+  color:var(--ink-soft);
   opacity:1;
   font:500 18px var(--serif);
 }
@@ -459,3 +413,243 @@ html:is([data-logo="ljus"],[data-logo="guld"]) .brand {margin:24px auto}
 @media(max-width:360px) {
   .sheet .field :is(input,textarea)::placeholder {font-size:16px}
 }
+
+/* Watercolor dissolve: the canvas takes over the painting while it lifts. */
+.painting .wash {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  pointer-events:none;
+}
+.painting .wash.ready {opacity:1}
+.dissolving .painting:has(.wash.ready)::before {visibility:hidden}
+.dissolving .details {animation:vanish 500ms var(--ease-settle) forwards}
+.dissolving .portal,.dissolving #invite {pointer-events:none}
+#invite {cursor:pointer}
+html:not([data-ready]) #invite {cursor:default}
+
+/* The blank sheet is painted: ivy washes in first, then each part of the form. */
+@keyframes wash-in {
+  from {opacity:0; filter:blur(7px) saturate(0)}
+  55% {filter:blur(2px) saturate(.5)}
+}
+@keyframes ink-in {
+  from {opacity:0; filter:blur(3px); transform:translateY(6px)}
+}
+.painting-in .sheet::before,.painting-in .sheet::after {animation:wash-in var(--dur-wash) var(--ease-settle) backwards}
+.painting-in .sheet::after {animation-delay:250ms}
+.painting-in form > *,.painting-in #back {
+  animation:ink-in var(--dur-ink) var(--ease-settle) backwards;
+  animation-delay:calc(650ms + var(--i, 10) * 90ms);
+}
+@media (prefers-reduced-motion:reduce) {
+  .painting-in *,.painting-in .sheet::before,.painting-in .sheet::after {animation:none!important}
+}
+
+/* The ampersand keeps its Great Vibes form but reads as painted.
+   ?amp=platt shows all lettering flat for comparison. */
+.filters {position:absolute}
+html:not([data-amp="platt"]) :is(.heading,.brand) i {filter:url(#watercolour)}
+.portal img {display:block; height:29px; width:auto; margin:auto}
+html[data-logo="ljus"]:not([data-amp="platt"]) :is(.heading,.brand) i {color:rgb(207 164 97 / 60%)}
+
+/* The form in the same watercolour, built from the tokens: each field and
+   choice sits on a wash (a shape from tokens.css over a role colour), the
+   chosen answer turns blue, or red for a no, and the field in focus green. */
+.sheet .field,.sheet .choices label {position:relative; isolation:isolate}
+.sheet .field::before,.sheet .choices label::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:var(--field);
+  mask:var(--wash-field) 0 0 / 100% 100% no-repeat;
+  transition:background-color var(--dur-hover) var(--ease-settle);
+}
+.sheet input:not([type=checkbox],[type=radio]),.sheet textarea,.sheet .choices label {
+  border:0;
+  border-radius:0;
+  background:none;
+}
+.sheet .field textarea {min-height:96px; resize:none}
+.sheet .field:focus-within::before {background:var(--focus); mask-image:var(--wash-pane); opacity:.45}
+.sheet :is(input,textarea):focus-visible {outline:0}
+.sheet .choices label:has(:checked) {background:none}
+.sheet .choices label:has(:checked)::before {background:var(--chosen); mask-image:var(--wash-pane)}
+.sheet .choices label:has(:checked:is([value="Nej"]))::before {background:var(--declined)}
+.sheet .choices label:has(:focus-visible)::before {outline:1.5px dashed var(--ink-soft); outline-offset:3px}
+.sheet .field span {background:none; text-shadow:0 0 3px var(--paper), 0 0 6px var(--paper)}
+.sheet .field span::before {
+  content:"";
+  position:absolute;
+  inset:30% 0;
+  z-index:-1;
+  background:var(--paper);
+  filter:blur(2px);
+}
+/* Ticks: a ring, and a dab of paint that runs a little over it. */
+.sheet input:is([type=radio],[type=checkbox]) {
+  appearance:none;
+  position:relative;
+  flex:none;
+  border:1.5px solid var(--ink-soft);
+  background:none;
+  cursor:pointer;
+}
+/* A choice and a tick are the same kind of mark: one ring for both. */
+.sheet input:is([type=radio],[type=checkbox]) {border-radius:50% 46% 52% 48%}
+.sheet input:is([type=radio],[type=checkbox])::before {
+  content:"";
+  position:absolute;
+  left:-9px;
+  top:-13px;
+  width:38px;
+  height:38px;
+  background:var(--chosen-mark);
+  mask:var(--dab, var(--wash-dot-1)) center / contain no-repeat;
+  opacity:.78;
+  transform:scale(0) rotate(calc(var(--dab-turn, 0deg) - 25deg));
+  transition:transform var(--dur-tick) var(--ease-settle);
+}
+.sheet input:checked::before {transform:scale(1) rotate(var(--dab-turn, 0deg))}
+.sheet input[value="Nej"]::before {background:var(--declined-mark)}
+.sheet input:is([type=radio],[type=checkbox]):focus-visible {outline:1.5px dashed var(--ink-soft); outline-offset:4px}
+.sheet .bus:has(:focus-visible) {outline:0}
+/* The send button: the OSA blot in the action colour. */
+.sheet .primary {
+  position:relative;
+  isolation:isolate;
+  background:none;
+  outline:0;
+  color:var(--ink);
+  padding:20px 70px;
+  letter-spacing:.14em;
+}
+.sheet .primary::before {
+  content:"";
+  position:absolute;
+  inset:-4px -30px;
+  z-index:-1;
+  background:var(--action);
+  mask:var(--wash-blot) center / 100% 100% no-repeat;
+  opacity:.8;
+  transition:transform var(--dur-hover) var(--ease-swell), opacity var(--dur-hover) var(--ease-swell);
+}
+.sheet .primary:hover {background:none; color:var(--ink-deep)}
+@media (hover:hover) {.sheet .primary:hover::before {transform:scale(1.05); opacity:1}}
+.sheet .primary:active::before {transform:scale(1.08)}
+.sheet .primary:focus-visible {outline:1.5px dashed var(--ink-soft); outline-offset:6px}
+
+/* Svenska / English in the page's top corner, on the card and the form
+   alike. It scrolls away with the form. */
+main {position:relative}
+main > .lang {
+  position:absolute;
+  top:max(6px, env(safe-area-inset-top));
+  right:max(8px, env(safe-area-inset-right));
+  z-index:5;
+  display:flex;
+  gap:2px;
+}
+.lang button {
+  padding:8px 9px;
+  font:500 15px var(--serif);
+  letter-spacing:.03em;
+  color:var(--ink-soft);
+  opacity:.75;
+}
+.lang button[aria-pressed="true"] {opacity:1; color:var(--ink); text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--gold)}
+
+/* The card is one screen and never scrolls. */
+html:has(#invite:not([hidden])),html:has(#invite:not([hidden])) body {overflow:hidden; height:100%}
+
+/* What a choice reveals is slid open and faded in by reveal.js. */
+/* Its own block context, so its height is the same while it slides (with
+   overflow hidden) and after: no step when the slide ends. */
+#party {display:flow-root}
+#party[hidden] {display:none}
+.sheet .guest .field.extra {margin-bottom:6px}
+.sheet .guest .choices {margin-top:0}
+.sheet .guest .choices label {font-size:clamp(15px,4.2vw,18px); min-height:44px}
+.sheet .guest:first-child legend {text-transform:none}
+
+/* Under a field: a suggested fix for the address, a count, a limit. */
+.sheet .hint,.sheet .count,.sheet .limit {
+  display:block;
+  margin:-14px 0 10px;
+  text-align:left;
+  font:italic 500 16px/1.3 var(--serif);
+  color:var(--ink-soft);
+}
+.sheet .count {text-align:right; margin-top:-18px}
+.sheet .limit {text-align:center; margin:6px 0 0}
+.sheet .hint button {
+  padding:2px 0;
+  font:inherit;
+  font-style:normal;
+  color:var(--ink);
+  text-decoration:underline;
+  text-decoration-color:var(--focus);
+  text-underline-offset:3px;
+}
+.sheet #add:disabled {opacity:.45; cursor:default}
+.dissolving .lang,.painting-back .lang,.intro .lang {opacity:0; pointer-events:none}
+.lang {transition:opacity var(--dur-appear) var(--ease-fade)}
+
+/* The receipt: a short card of its own in the middle of the sheet. */
+.sheet:is(:has(article:not([hidden])),:has(#lost:not([hidden]))) {
+  min-height:100svh;
+  display:grid;
+  align-content:center;
+  background:none;
+}
+.sheet article {display:grid; justify-items:center; gap:18px; padding:10px 0}
+.sheet article h2 {font-size:clamp(21px,6.2vw,27px); margin:8px auto 0; white-space:nowrap}
+.sheet article h2::before,.sheet article h2::after {flex-basis:clamp(18px,8vw,54px)}
+.sheet article #mail {max-width:22em; font-size:clamp(18px,4.8vw,21px); line-height:1.4}
+.sheet article .primary {margin-top:8px}
+.sheet article small {margin-top:-4px}
+
+/* Names and addresses the browser fills in keep the page's look: no yellow
+   or blue box, the page's ink and type. The field's wash shows behind. */
+.sheet :is(input,textarea):-webkit-autofill {
+  -webkit-text-fill-color:var(--ink);
+  caret-color:var(--ink);
+  font:400 17px/1.35 Georgia,serif;
+  /* Chrome paints its own background; let it fade in so slowly it never shows. */
+  transition:background-color 600000s 0s, color 600000s 0s;
+  box-shadow:none;
+}
+.sheet .field:has(:-webkit-autofill) span {opacity:1}
+
+/* The painted monogram from the card heads the receipt and the link page. */
+.sheet .brand {display:block; margin:0 auto 6px; padding:6px}
+.sheet .brand img {display:block; width:clamp(130px,38vw,180px); height:auto}
+
+/* The link page: like the receipt, a short card in the middle. */
+#lost {display:grid; justify-items:center; gap:16px; max-width:30em; margin:auto}
+#lost h2 {font-size:clamp(21px,6vw,27px); margin:4px auto 0}
+#lost > p {font-size:clamp(18px,4.8vw,21px); line-height:1.4}
+#lost form {width:100%}
+#lost .primary {margin:18px auto 0}
+
+/* Under OSA: a quiet way to a new link for those who have answered. */
+.lost-link {
+  display:block;
+  margin:10px auto 0;
+  padding:8px 10px;
+  font:italic 500 17px var(--serif);
+  color:var(--ink-soft);
+  text-decoration:underline;
+  text-decoration-color:var(--gold);
+  text-underline-offset:4px;
+}
+html:not([data-ready]) .lost-link {opacity:0; pointer-events:none}
+.lost-link {transition:opacity 1.1s var(--ease-settle)}
+
+/* Saved answer: who it is saved as, and a way to start over. */
+.sheet .not-you {margin:-26px 0 18px; font:italic 500 17px var(--serif); color:var(--ink-soft)}
+.sheet .not-you button {padding:4px; font:inherit; text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--gold)}
+.sheet .brand img {margin-inline:auto; justify-self:center}
