@@ -1,6 +1,7 @@
 import {t, apply, setLang, translate} from './i18n.js'
 import {reveal, conceal} from './reveal.js'
 import {limit, checkEmail, countdown, guestLimit, looksLikeEmail, normalise} from './validate.js'
+import {paintScrollbar} from './scrollbar.js'
 
 const find = selector => document.querySelector(selector)
 const invite = find('#invite')
@@ -10,9 +11,8 @@ const receipt = find('article')
 const fields = form.elements
 const people = find('#people')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+paintScrollbar()
 const params = new URLSearchParams(location.search)
-// ?port=i shows painting I (softer door details) instead of H, until one is chosen.
-if (params.get('port') === 'i') document.documentElement.dataset.door = 'i'
 // ?intro=dorr shows the earlier door animation, kept in doors.js for comparison.
 const doors = params.get('intro') === 'dorr' ? import('./doors.js') : null
 doors?.then(module => module.setUp())
@@ -127,6 +127,16 @@ async function fadeThrough() {
   await Promise.allSettled(sheet.getAnimations({subtree: true}).map(animation => animation.finished))
   main.classList.remove('painting-in')
 }
+// The card fades off and a view on the sheet fades on, with the timing used
+// between the views. Used where the painting has no transition of its own.
+async function fadeToSheet(view) {
+  const fade = (element, from, to) => element.animate([{opacity: from}, {opacity: to}], {duration: parseFloat(token('--dur-appear')), easing: token('--ease-fade'), fill: 'forwards'}).finished.catch(() => {})
+  await fade(invite, 1, 0)
+  showSheet(view)
+  invite.getAnimations().forEach(animation => animation.cancel())
+  await fade(sheet, 0, 1)
+  sheet.getAnimations().forEach(animation => animation.cancel())
+}
 async function enter(view = 'form') {
   nextView = view
   if (view === 'lost') {
@@ -140,11 +150,14 @@ async function enter(view = 'form') {
   remember()
   if (view === 'form') restore()
   if (reduced.matches) showSheet(view)
-  else if (doors) {
+  // Only OSA goes through the doors. The link to a new Mitt OSA link is a side
+  // door: the card fades off and the page fades on, as between the views.
+  else if (doors && view === 'form') {
     sheet.dataset.view = view
     await (await doors).walkThrough(sheet, form, receipt)
     showSheet(view)
-  } else await fadeThrough()
+  } else if (doors) await fadeToSheet(view)
+  else await fadeThrough()
   entering = false
 }
 // Back to the card: the form fades off the sheet, then the painting is

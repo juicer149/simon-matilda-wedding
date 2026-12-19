@@ -38,11 +38,47 @@
   width:calc(var(--w)*100%);
   height:calc(var(--h)*100%);
 }
+/* Behind the leaves, a lit room: light in the middle, falling off into
+   shade at the walls, the ceiling and the floor, and deepest beside the
+   frame, where the open leaves cast their shadow. Soft gradients without
+   edges, so it reads as depth and not as a panel. The light and the shade
+   are one layer, painted once; only its opacity follows the doors as they
+   open. The form behind is not shown yet: it is what one walks up to. */
 .inside {
   position:absolute;
   inset:0;
-  box-shadow:inset 0 0 1.6cqw .15cqw #633c18a6;
-  background:linear-gradient(90deg,#59432e44,transparent 35% 65%,#59432e44);
+}
+.inside::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--door-shade) 62%, transparent),
+      color-mix(in srgb, var(--door-shade) 26%, transparent) 9%,
+      transparent 34% 66%,
+      color-mix(in srgb, var(--door-shade) 26%, transparent) 91%,
+      color-mix(in srgb, var(--door-shade) 62%, transparent)),
+    linear-gradient(
+      color-mix(in srgb, var(--door-shade) 42%, transparent),
+      transparent 24% 66%,
+      color-mix(in srgb, var(--door-shade) 30%, transparent)),
+    radial-gradient(farthest-side at 50% 42%,
+      color-mix(in srgb, var(--door-light) 80%, transparent),
+      color-mix(in srgb, var(--door-light) 40%, transparent));
+  opacity:0;
+}
+/* The light spills out of the doorway over the frame, the threshold and
+   the steps, under the room and the leaves, as they open, and is gone as
+   one steps in. */
+.light {
+  position:absolute;
+  inset:-10% -30% -45%;
+  background:radial-gradient(closest-side at 50% 40%,
+    color-mix(in srgb, var(--door-light) 70%, transparent) 35%,
+    color-mix(in srgb, var(--door-light) 25%, transparent) 65%, transparent);
+  opacity:0;
+  pointer-events:none;
 }
 .door {
   position:absolute;
@@ -53,33 +89,118 @@
   transform-origin:left;
   backface-visibility:hidden;
 }
+/* Shade on a leaf as it turns away from the street: none when closed, then
+   deeper the further it turns, most at its free edge, deep in the room, and
+   in the corner against the frame. */
+.door::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,
+    color-mix(in srgb, var(--door-shade) 50%, transparent),
+    color-mix(in srgb, var(--door-shade) 28%, transparent) 30%,
+    color-mix(in srgb, var(--door-shade) 42%, transparent) 70%,
+    color-mix(in srgb, var(--door-shade) 78%, transparent));
+  opacity:0;
+}
+.right::after {transform:scaleX(-1)}
 .right {
   inset:0 0 0 50%;
   background-position-x:calc((var(--x) + var(--w)/2)*100% / (1 - var(--w)/2));
   transform-origin:right;
 }
 
+/* Entering. At the tap the latch gives and the doors start to swing in the
+   same movement, the room behind them falling into shade as they open and
+   the light coming out. Then the view walks through the doorway: the facade
+   grows faster than the form behind it, the leaves move on past the eye and
+   out at the sides, and the room gives way to the form as one arrives.
+   Everything that moves is its own layer, changed only by transform and
+   opacity; the light and the room are gone before they grow large. */
+.entering {
+  --swing-at:calc(var(--dur-door-give) * .5);
+  --swing:var(--dur-door-swing) var(--ease-door) var(--swing-at);
+  --walk-at:calc(var(--swing-at) + var(--dur-door-swing) * .25);
+  --walk:var(--dur-door-walk) var(--ease-walk) var(--walk-at);
+  --lag:calc(var(--dur-door-give) * .25);   /* the right leaf follows a moment later */
+}
+/* A part of the walk, between --from and --to as fractions of it. */
+.entering :is(.sheet,.painting,.light,.inside,.door) {
+  --during:calc(var(--dur-door-walk) * (var(--to) - var(--from))) var(--ease-fade) calc(var(--walk-at) + var(--dur-door-walk) * var(--from));
+}
 .entering .sheet {
   position:fixed;
   inset:0;
   height:100dvh;
   overflow:clip;
   transform-origin:top center;
-  animation:approach var(--travel) both;
+  --from:.28; --to:.72;
+  animation:approach var(--walk) both, arrive var(--during) both;
 }
-.entering {--travel:1950ms cubic-bezier(.47,.02,.22,1) 240ms}
+/* The facade is off the screen by the end; a short late fade for the rest. */
 .entering .painting {
-  animation:passage var(--travel) both, vanish 740ms ease-in-out 950ms forwards;
+  --from:.8; --to:.95;
+  animation:passage var(--walk) both, vanish var(--during) forwards;
 }
-.entering .details {animation:vanish 420ms ease-out forwards}
-.entering .inside {animation:vanish 680ms ease 550ms forwards}
-.entering .door {animation:swing 1400ms ease-in-out forwards, vanish 510ms ease 830ms forwards}
-.entering .right {--angle:-96deg; animation-delay:55ms,860ms}
-@keyframes swing {to {transform:rotateY(var(--angle,96deg))}}
+.entering .details {animation:vanish var(--dur-appear) var(--ease-fade) forwards}
+/* The names leave the screen early in the walk: fading them on the way
+   spares the compositor a layer the size of the facade for the rest of it. */
+.entering .painting::after {animation:vanish calc(var(--dur-door-walk) * .25) var(--ease-fade) var(--walk-at) forwards}
+.entering .lang {animation:aside calc(var(--walk-at) + var(--dur-door-walk)) var(--ease-fade) both}
+.entering .light {
+  --from:.05; --to:.25;
+  animation:light var(--walk-at) var(--ease-fade) both, vanish var(--during) forwards;
+}
+.entering .inside {
+  --from:.28; --to:.6;
+  animation:vanish var(--during) forwards;
+}
+/* The shade on the leaves and in the room follows the swing, so it deepens
+   with the angle. */
+.entering .inside::before,.entering .door::after {animation:shade var(--swing) both}
+.entering .door {
+  --give:7deg;
+  --angle:86deg;
+  --out:-70%;
+  --from:.2; --to:.85;
+  animation:
+    give var(--dur-door-give) var(--ease-settle) both,
+    swing var(--swing) both,
+    pass var(--during) both;
+  animation-timing-function:var(--ease-settle), var(--ease-door), var(--ease-walk);
+}
+.entering .right {
+  --give:-7deg;
+  --angle:-86deg;
+  --out:70%;
+  animation-delay:var(--lag), calc(var(--swing-at) + var(--lag)), calc(var(--walk-at) + var(--dur-door-walk) * var(--from));
+}
+.entering .right::after {animation-delay:calc(var(--swing-at) + var(--lag))}
+
+/* The latch gives at the tap, on its own property so the swing adds to it. */
+@keyframes give {
+  from {rotate:y 0deg}
+  55% {rotate:y calc(var(--give) * 1.2)}
+  to {rotate:y var(--give)}
+}
+@keyframes swing {to {transform:rotateY(calc(var(--angle) - var(--give)))}}
+@keyframes shade {to {opacity:1}}
+@keyframes light {
+  from {opacity:0}
+  25% {opacity:.3}
+  to {opacity:1}
+}
+/* The leaves move on out at the sides as one walks between them. */
+@keyframes pass {to {translate:var(--out) 0}}
+@keyframes arrive {from {opacity:0}}
 @keyframes passage {to {transform:translate(var(--dx),var(--dy)) scale(var(--zoom))}}
 @keyframes approach {
   from {transform:translate(calc(-1 * var(--dx)),var(--start-y)) scale(var(--initial))}
   to {transform:translate(0,0) scale(1)}
+}
+/* The language choice steps aside while the doors open, and comes back. */
+@keyframes aside {
+  12%,88% {opacity:0}
 }
 @media (prefers-reduced-motion:reduce) {
   .entering * {animation:none!important}

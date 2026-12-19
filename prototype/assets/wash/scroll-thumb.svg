@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 200" preserveAspectRatio="none">
+<!-- The scroll thumb: a long drop of watercolour with a ragged edge, pooled
+     rim and granulation, a little fuller at one end. A mask: the colour
+     comes from a token. -->
+<filter id="drop" x="-40%" y="-8%" width="180%" height="116%">
+  <feTurbulence type="fractalNoise" baseFrequency=".05 .018" numOctaves="3" seed="21" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" scale="9" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+  <feGaussianBlur in="shape" stdDeviation=".7" result="body"/>
+  <feGaussianBlur in="shape" stdDeviation="3.5" result="core"/>
+  <feComposite in="body" in2="core" operator="arithmetic" k2="1.5" k3="-1.1" result="edge"/>
+  <feComponentTransfer in="body" result="thin"><feFuncA type="linear" slope=".5"/></feComponentTransfer>
+  <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4" result="grain"/>
+  <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.9 .62" result="pits"/>
+  <feComposite in="thin" in2="pits" operator="out" result="granulated"/>
+  <feMerge><feMergeNode in="granulated"/><feMergeNode in="edge"/></feMerge>
+</filter>
+<path d="M19 8 C 31 9, 36 24, 35 60 C 34.5 110, 36.5 150, 28 190 C 22 197, 14 195, 10.5 188 C 4 150, 6 100, 5.5 58 C 5 24, 9 10, 19 8 Z" fill="#fff" filter="url(#drop)"/>
+</svg>
