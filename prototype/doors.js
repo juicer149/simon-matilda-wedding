@@ -5,7 +5,7 @@ const find = selector => document.querySelector(selector)
 export function setUp() {
   const style = document.createElement('link')
   style.rel = 'stylesheet'
-  style.href = 'doors.css'
+  style.href = 'css/doors.css'
   document.head.append(style)
   find('.painting').innerHTML = `
     <div class="room">

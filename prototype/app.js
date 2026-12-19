@@ -11,18 +11,8 @@ const fields = form.elements
 const people = find('#people')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const params = new URLSearchParams(location.search)
-const scene = params.get('bild')
-document.documentElement.dataset.scene = ['p20', 'p27', '29b'].includes(scene) ? scene : 'c'
-if (document.documentElement.dataset.scene === 'c') {
-  const frames = params.get('fonster')
-  const defaultFrames = scene === 'c' ? 'c' : 'f'
-  document.documentElement.dataset.windows = ['c', 'd', 'e', 'f'].includes(frames) ? frames : defaultFrames
-  const door = params.get('port') ?? (!frames && scene !== 'c' ? 'h' : null)
-  if (['g', 'h', 'i'].includes(door)) document.documentElement.dataset.door = door
-}
-const logo = params.get('logga')
-document.documentElement.dataset.logo = ['bakom', 'original', 'slinga', 'p08', 'p09', 'p10', 'murgrona', 'ranka', 'ljus', 'guld', 'dis'].includes(logo) ? logo : 'ljus'
-if (params.get('amp') === 'platt') document.documentElement.dataset.amp = 'platt'
+// ?port=i shows painting I (softer door details) instead of H, until one is chosen.
+if (params.get('port') === 'i') document.documentElement.dataset.door = 'i'
 // ?intro=dorr shows the earlier door animation, kept in doors.js for comparison.
 const doors = params.get('intro') === 'dorr' ? import('./doors.js') : null
 doors?.then(module => module.setUp())
@@ -116,18 +106,12 @@ addEventListener('resize', () => {
 // The painting lifts off the paper, then the form is painted onto the blank sheet.
 async function fadeThrough() {
   const main = invite.parentElement
-  const heading = find('.heading')
-  const smooth = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)))
   if (!ready) prepareWash()
   main.classList.add('dissolving')
   const dissolve = await ready
   if (dissolve) {
     dissolve.canvas.classList.add('ready')
-    await dissolve.play({
-      duration: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-dissolve')) || undefined,
-      // The lettering goes with the darkest strokes, near the end.
-      onFrame: p => heading.style.opacity = 1 - smooth(.6, .95, p),
-    })
+    await dissolve.play({duration: parseFloat(token('--dur-dissolve'))})
   } else {
     await painting.animate([{opacity: 1}, {opacity: 0}], {duration: 1200, easing: 'ease-in', fill: 'forwards'}).finished.catch(() => {})
   }
@@ -135,7 +119,6 @@ async function fadeThrough() {
   main.classList.remove('dissolving')
   dissolve?.canvas.classList.remove('ready')
   dissolve?.draw(0)
-  heading.style.opacity = ''
   painting.getAnimations().forEach(animation => animation.cancel())
 
   Array.from(form.children).forEach((child, index) => child.style.setProperty('--i', index))
@@ -157,6 +140,7 @@ async function enter(view = 'form') {
   if (view === 'form') restore()
   if (reduced.matches) showSheet(view)
   else if (doors) {
+    sheet.dataset.view = view
     await (await doors).walkThrough(sheet, form, receipt)
     showSheet(view)
   } else await fadeThrough()
@@ -239,7 +223,7 @@ function renumber() {
 // page differ the way paint does.
 function dab(root) {
   for (const input of root.querySelectorAll('input:is([type=radio],[type=checkbox])')) {
-    input.style.setProperty('--dab', `var(--wash-dot-${1 + Math.floor(Math.random() * 4)})`)
+    input.dataset.dab = 1 + Math.floor(Math.random() * 4)
     input.style.setProperty('--dab-turn', `${Math.round(Math.random() * 90 - 45)}deg`)
   }
 }

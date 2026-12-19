@@ -1,0 +1,14 @@
+/* The receipt and the page for a new link: short cards in the middle of the
+   sheet (sheet.css), under the painted monogram. */
+.sheet article {display:grid; justify-items:center; gap:18px; padding:10px 0; overflow-wrap:anywhere}
+.sheet article h2 {margin:8px auto 0; font-size:clamp(21px, 6.2vw, 27px); white-space:nowrap}
+.sheet article h2::before,.sheet article h2::after {flex-basis:clamp(18px, 8vw, 54px)}
+.sheet article #mail {max-width:22em; font-size:clamp(18px, 4.8vw, 21px); line-height:1.4}
+.sheet article .primary {margin-top:8px}
+.sheet article small {margin-top:-4px}
+
+#lost {display:grid; justify-items:center; gap:16px; max-width:30em; margin:auto}
+#lost h2 {margin:4px auto 0; font-size:clamp(21px, 6vw, 27px)}
+#lost > p {font-size:clamp(18px, 4.8vw, 21px); line-height:1.4}
+#lost form {width:100%}
+#lost .primary {margin:18px auto 0}

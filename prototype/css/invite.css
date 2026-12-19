@@ -1,0 +1,78 @@
+/* The card: the painting with the names painted over it, the date and OSA.
+   One screen that never scrolls. */
+html:has(#invite:not([hidden])),html:has(#invite:not([hidden])) body {overflow:hidden; height:100%}
+#invite {
+  position:relative;
+  z-index:1;
+  overflow:hidden;
+  min-height:100svh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:12px 0 22px;
+  cursor:pointer;
+}
+html:not([data-ready]) #invite {cursor:default}
+
+/* Painting H, or I with ?port=i, in the format of the screen. */
+.scene {
+  position:relative;
+  flex:none;
+  width:min(107vw, max(256px, 66.667svh - 119px));
+  aspect-ratio:2/3;
+  container-type:inline-size;
+  --art:url(../assets/generated/Fjelldalen-29B-H.webp);
+  --names:url(../assets/generated/names.webp);
+}
+[data-door="i"] .scene {--art:url(../assets/generated/Fjelldalen-29B-I.webp)}
+@media (min-aspect-ratio:1/1) {
+  .scene {
+    width:min(98vw, max(450px, 150svh - 300px));
+    aspect-ratio:3/2;
+    --art:url(../assets/generated/Fjelldalen-29B-H-wide.webp);
+    --names:url(../assets/generated/names-wide.webp);
+  }
+  [data-door="i"] .scene {--art:url(../assets/generated/Fjelldalen-29B-I-wide.webp)}
+}
+
+/* The names are painted into an image that lies exactly over the painting,
+   like lettering on a card; the h1 stays for screen readers. app.js reads
+   both images from here for the dissolve. */
+.painting {position:absolute; inset:0}
+.painting::before,.painting::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--art) 0 0 / 100% 100%;
+}
+.painting::after {background-image:var(--names)}
+/* Soft edges, eased rather than linear, so the painting's paper runs into
+   the page's without a visible border. */
+.painting::before,.painting .wash {
+  mask-image:linear-gradient(transparent, #0006 2.5%, black 7%, black 93%, #0006 97.5%, transparent),
+             linear-gradient(90deg, transparent, #0006 3%, black 8%, black 92%, #0006 97%, transparent);
+  mask-composite:intersect;
+}
+
+.details {margin-top:5px}
+.date img {display:block; width:auto; height:calc(clamp(20px, 3svh, 32px) * 1.62); margin:auto}
+
+/* OSA: the painted word on a blot (wash.css). It fades in once the dissolve
+   is ready, with the link for those who have already answered. */
+.portal {margin-top:18px; padding:16px 58px}
+.portal::before {inset:0 4px}
+.portal img {display:block; width:auto; height:29px; margin:auto}
+.lost-link {
+  display:block;
+  margin:10px auto 0;
+  padding:8px 10px;
+  font:italic 500 17px var(--serif);
+  color:var(--ink-soft);
+  text-decoration:underline;
+  text-decoration-color:var(--gold);
+  text-underline-offset:4px;
+}
+:is(.portal,.lost-link) {transition:opacity var(--dur-reveal) var(--ease-settle), filter var(--dur-reveal) var(--ease-settle)}
+html:not([data-ready]) :is(.portal,.lost-link) {opacity:0; pointer-events:none}
+html:not([data-ready]) .portal {filter:blur(4px)}

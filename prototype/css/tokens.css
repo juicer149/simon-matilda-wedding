@@ -1,0 +1,62 @@
+/* Shared design tokens. Every colour role, wash, font and motion on the page
+   comes from here, so a new part reuses them instead of inventing its own.
+   The raw colours are in palette.css. */
+:root {
+  /* Roles: what each colour is for. */
+  --action:var(--slate);          /* buttons: OSA, send */
+  --on-action:var(--ink-deep);    /* text on any wash, for contrast */
+  --chosen:var(--sage);           /* a chosen answer */
+  --chosen-mark:var(--sage-deep); /* ...and the dab in its ring */
+  --declined:var(--rose);         /* a no */
+  --declined-mark:var(--rose-deep);
+  --field:var(--sand);            /* behind a field at rest */
+  --field-text:var(--ink-deep);   /* what the guest types */
+  --focus:var(--slate);           /* the wash behind a field in focus */
+  --focus-mark:var(--ink);        /* the brush stroke under it: 3:1 or more */
+  --hairline:var(--gold);         /* rules beside headings, between guests */
+
+  /* Focus. Fields and choices get a brush stroke in --focus-mark under them;
+     buttons and links a dashed ring. */
+  --focus-ring:1.5px dashed var(--ink-soft);
+  --focus-offset:4px;
+
+  /* Wash shapes. Used as masks over a colour above, so one shape serves
+     every colour: mask-image:var(--wash-blot); background-color:var(--action). */
+  --wash-field:url(../assets/wash/field.svg);   /* pale, behind a field */
+  --wash-pane:url(../assets/wash/pane.svg);     /* the same shape, denser */
+  --wash-blot:url(../assets/wash/blot.svg);     /* buttons */
+  --wash-stroke:url(../assets/wash/stroke.svg); /* a brush stroke: focus */
+  /* Ticks and chosen answers: four dabs, one picked at random per mark. */
+  --wash-dot-1:url(../assets/wash/dot-1.svg);
+  --wash-dot-2:url(../assets/wash/dot-2.svg);
+  --wash-dot-3:url(../assets/wash/dot-3.svg);
+  --wash-dot-4:url(../assets/wash/dot-4.svg);
+
+  /* Type. */
+  --serif:'Cormorant Garamond', Georgia, serif;
+  --display:Cinzel, Georgia, serif;
+  --field-font:Georgia, serif;    /* typed text: plain and easy to check */
+
+  /* Motion. Paint settles: things arrive quickly and come to rest slowly. */
+  --ease-settle:cubic-bezier(.22, .61, .36, 1);
+  --ease-lift:cubic-bezier(.55, 0, .68, .53);
+  --ease-swell:ease;
+  --ease-glide:cubic-bezier(.45, 0, .2, 1);   /* space opening or closing: eases in and out */
+  --ease-fade:cubic-bezier(.4, 0, .6, 1);     /* a part fading in or out, evenly */
+  --dur-tick:200ms;             /* a dab of paint on a choice */
+  --dur-leave:300ms;            /* a removed guest */
+  --dur-hover:500ms;            /* a button's wash swelling */
+  --dur-make-room:480ms;        /* space opening for what a choice reveals */
+  --dur-appear:500ms;           /* ...which then fades in where it was made; views crossing */
+  --dur-ink:700ms;              /* each part of the form being painted */
+  --dur-reveal:1100ms;          /* OSA and the link under it, once ready */
+  --dur-wash:1500ms;            /* the ivy washed onto the sheet */
+  --dur-dissolve:2600ms;        /* the painting lifting off the paper */
+  --dur-repaint:2200ms;         /* ...and painted back on, on the way back */
+}
+
+/* Less motion: small movements stop. The dissolve and the painting-in are
+   skipped in app.js and transitions.css. */
+@media (prefers-reduced-motion:reduce) {
+  :root {--dur-tick:0ms; --dur-leave:0ms; --dur-hover:0ms; --dur-make-room:0ms; --dur-appear:0ms; --dur-ink:0ms; --dur-reveal:0ms; --dur-wash:0ms}
+}

@@ -9,24 +9,12 @@
   --w:calc(224 / 1024);
   --h:calc(375 / 1536);
 }
-[data-scene="p20"] .scene,[data-scene="p27"] .scene {
-  --x:.396;
-  --y:.509;
-  --w:.214;
-  --h:.235;
-}
 @media(min-aspect-ratio:1/1) {
-  :where(html:not([data-scene="p27"])) .scene {
+  .scene {
     --x:calc(690 / 1536);
     --y:calc(515 / 1024);
     --w:calc(164 / 1536);
     --h:calc(267 / 1024);
-  }
-  [data-scene="p20"] .scene {
-    --x:.4447;
-    --y:.474;
-    --w:.1115;
-    --h:.263;
   }
 }
 
@@ -83,7 +71,7 @@
 .entering .painting {
   animation:passage var(--travel) both, vanish 740ms ease-in-out 950ms forwards;
 }
-.entering .heading,.entering .details {animation:vanish 420ms ease-out forwards}
+.entering .details {animation:vanish 420ms ease-out forwards}
 .entering .inside {animation:vanish 680ms ease 550ms forwards}
 .entering .door {animation:swing 1400ms ease-in-out forwards, vanish 510ms ease 830ms forwards}
 .entering .right {--angle:-96deg; animation-delay:55ms,860ms}

@@ -31,6 +31,7 @@ OUT = ROOT / 'assets' / 'generated'
 SS = 4  # supersampling
 
 # Slate-blue ink: indigo running into Payne's grey, darker at the tideline.
+# The lettering's ink follows --ink in css/palette.css; change both together.
 INK = dict(main=(.30, .42, .52), second=(.24, .30, .36), rim=(.16, .23, .30), opacity=.92)
 # The ampersand: yellow ochre into burnt sienna, as light as on the page.
 OCHRE = dict(main=(.86, .67, .33), second=(.77, .52, .25), rim=(.66, .45, .24), opacity=.62)
