@@ -3,6 +3,19 @@
 Sidan är statisk. Bilderna i `assets/generated/` används direkt av CSS.
 Ingen installation behövs för att visa sidan.
 
+## Testa
+
+Webbläsartesterna i `tests/` öppnar prototypen i headless Chromium och går igenom kortet, övergångarna, formuläret och vyerna på bladet. De startar en egen server, så inget annat behöver köras.
+
+```bash
+npm install
+npm test
+```
+
+Testerna använder `CHROME_PATH` om den är satt, annars en Chromium som Playwright har laddat ned (`~/.cache/ms-playwright`), annars ett installerat Chrome. En körning tar ungefär 3,5 minuter, eftersom kortet målas fram på nytt i varje test. `SCREENSHOTS=shots npm test` sparar skärmbilder från de viktigaste stegen i mappen `shots`.
+
+Testerna kontrollerar beteende och fel i sidan: inga skriptfel, inga saknade filer och inga konsolfel. De bedömer inte hur mjukt något rör sig, eftersom headless-tider inte är pålitliga. Webbläsarens autofyll kan inte heller utlösas headless. Prova det och rörelserna på riktiga telefoner.
+
 ## Bygg om efter ändringar
 
 Kör från katalogen `prototype` med Node.js 20 eller senare, npm och Google Chrome installerade.

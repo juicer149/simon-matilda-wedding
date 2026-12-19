@@ -2,7 +2,8 @@
   "name": "wedding-prototype",
   "private": true,
   "scripts": {
-    "build:paper": "node scripts/build-paper.cjs"
+    "build:paper": "node scripts/build-paper.cjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.cjs"
   },
   "devDependencies": {
     "playwright-core": "1.55.0"
