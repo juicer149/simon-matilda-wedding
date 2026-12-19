@@ -25,11 +25,6 @@ p,h1,h2 {margin:0}
 .primary,.date,h1,h2,.brand {font:400 1em Cinzel, Georgia, serif}
 i {font:400 1.32em/1 'Great Vibes', cursive; color:#a67b37; vertical-align:-.05em}
 .scene {
-  /* Door bounds as fractions of the original watercolor. */
-  --x:.396;
-  --y:.509;
-  --w:.214;
-  --h:.235;
   position:relative;
   container-type:inline-size;
   width:min(107vw, max(256px, 66.667svh - 119px));
@@ -139,21 +134,51 @@ i {font:400 1.32em/1 'Great Vibes', cursive; color:#a67b37; vertical-align:-.05e
 @media (hover:hover) {
   .portal:hover {border-color:var(--ink)}
 }
-.painting::before,.door {background-image:url(assets/generated/Fjelldalen-A08M2.webp)}
+.scene {
+  /* Door leaf bounds in the 1024 × 1536 portrait watercolor. */
+  --art:url(assets/generated/Fjelldalen-29B.webp);
+  --x:calc(398 / 1024);
+  --y:calc(782 / 1536);
+  --w:calc(224 / 1024);
+  --h:calc(375 / 1536);
+}
+.painting::before,.door {background-image:var(--art)}
+[data-scene="p20"] .scene,[data-scene="p27"] .scene {
+  --x:.396;
+  --y:.509;
+  --w:.214;
+  --h:.235;
+}
+[data-scene="p20"] .scene {--art:url(assets/generated/Fjelldalen-A08M2.webp)}
+[data-scene="p27"] .scene {--art:url(assets/generated/Fjelldalen-P27.webp)}
+[data-scene="c"] .scene {--art:url(assets/generated/Fjelldalen-29B-C.webp)}
+[data-door="h"] .scene {--art:url(assets/generated/Fjelldalen-29B-H.webp)}
 @media(min-aspect-ratio:1/1) {
-  .painting::before,.door {background-image:url(assets/generated/Fjelldalen-A08.webp)}
-  .scene {
+  :where(html:not([data-scene="p27"])) .scene {
+    width:min(98vw,max(450px,150svh - 300px));
+    aspect-ratio:3/2;
+    --art:url(assets/generated/Fjelldalen-29B-wide.webp);
+    --x:calc(690 / 1536);
+    --y:calc(515 / 1024);
+    --w:calc(164 / 1536);
+    --h:calc(267 / 1024);
+  }
+  [data-scene="c"] .scene {--art:url(assets/generated/Fjelldalen-29B-C-wide.webp)}
+  [data-windows="d"] .scene {--art:url(assets/generated/Fjelldalen-29B-D-wide.webp)}
+  [data-windows="e"] .scene {--art:url(assets/generated/Fjelldalen-29B-E-wide.webp)}
+  [data-windows="f"] .scene {--art:url(assets/generated/Fjelldalen-29B-F-wide.webp)}
+  [data-windows="f"][data-door="g"] .scene {--art:url(assets/generated/Fjelldalen-29B-G-wide.webp)}
+  [data-windows="f"][data-door="h"] .scene {--art:url(assets/generated/Fjelldalen-29B-H-wide.webp)}
+  [data-scene="p20"] .scene {
+    --art:url(assets/generated/Fjelldalen-A08.webp);
     --x:.4447;
     --y:.474;
     --w:.1115;
     --h:.263;
-    width:min(98vw,max(450px,150svh - 300px));
-    aspect-ratio:3/2;
   }
-  .heading {top:8.7%; font-size:2.96cqw}
+  :where(html:not([data-scene="p27"])) .heading {top:11.5%;font-size:3.3cqw}
 }
 .date {font-size:clamp(20px,3svh,32px); letter-spacing:.085em}
-em {display:block; font-size:clamp(21px,3svh,30px); margin-top:4px}
 .primary {background:#506a7c; color:#fffaf0; font-size:16px; letter-spacing:.1em; padding:15px 32px; min-width:194px; border-radius:3px; display:block; margin:clamp(18px,4svh,46px) auto 0; outline:1px solid #e8dfcc85; outline-offset:-5px}
 .primary:hover {background:#3e586c}
 
@@ -219,7 +244,8 @@ html:not([data-logo="original"]) :is(.heading,.brand) i {
   clip-path:polygon(55% 28%, 103% 28%, 103% 41%, 56% 41%, 48% 49%, 48% 63%, 26% 63%, 26% 49%, 55% 41%);
 }
 @media(min-aspect-ratio:1/1) {
-  html:not([data-logo="original"]) .heading {top:7.3%;font-size:3.15cqw}
+  html:is([data-scene="29b"],[data-scene="c"]):not([data-logo="original"]) .heading {top:12%;font-size:3.65cqw}
+  html[data-scene="p20"]:not([data-logo="original"]) .heading {top:7.3%;font-size:3.15cqw}
 }
 h2 {margin:20px auto 8px; font-size:30px; outline:0}
 

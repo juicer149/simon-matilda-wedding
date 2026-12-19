@@ -7,6 +7,15 @@ const fields = form.elements
 const people = find('#people')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const params = new URLSearchParams(location.search)
+const scene = params.get('bild')
+document.documentElement.dataset.scene = ['p20', 'p27', '29b'].includes(scene) ? scene : 'c'
+if (document.documentElement.dataset.scene === 'c') {
+  const frames = params.get('fonster')
+  const defaultFrames = scene === 'c' ? 'c' : 'f'
+  document.documentElement.dataset.windows = ['c', 'd', 'e', 'f'].includes(frames) ? frames : defaultFrames
+  const door = params.get('port') ?? (!frames && scene !== 'c' ? 'h' : null)
+  if (door === 'g' || door === 'h') document.documentElement.dataset.door = door
+}
 const logo = params.get('logga')
 document.documentElement.dataset.logo = ['bakom', 'original', 'slinga', 'p08', 'p09', 'p10', 'murgrona', 'ranka', 'ljus', 'guld', 'dis'].includes(logo) ? logo : 'ljus'
 let entering = false
