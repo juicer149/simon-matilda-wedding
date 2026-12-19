@@ -8,7 +8,6 @@
 .sheet article small {margin-top:-4px}
 
 #lost {display:grid; justify-items:center; gap:16px; max-width:30em; margin:auto}
-#lost h2 {margin:4px auto 0; font-size:clamp(21px, 6vw, 27px)}
 #lost > p {font-size:clamp(18px, 4.8vw, 21px); line-height:1.4}
 #lost form {width:100%}
 #lost .primary {margin:18px auto 0}

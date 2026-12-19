@@ -35,7 +35,7 @@
   /* Type. */
   --serif:'Cormorant Garamond', Georgia, serif;
   --display:Cinzel, Georgia, serif;
-  --field-font:Georgia, serif;    /* typed text: plain and easy to check */
+  --field-font:500 19px/1.3 var(--serif);   /* what the guest types or the browser fills in */
 
   /* Motion. Paint settles: things arrive quickly and come to rest slowly. */
   --ease-settle:cubic-bezier(.22, .61, .36, 1);

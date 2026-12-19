@@ -132,6 +132,7 @@ async function enter(view = 'form') {
   if (view === 'lost') {
     find('#lost-form').hidden = false
     find('#lost-sent').hidden = true
+    find('#lost > [data-t=lostIntro]').hidden = false
   }
   if (entering || invite.hidden) return
   entering = true
@@ -313,6 +314,7 @@ find('#lost-form').onsubmit = event => {
     sent.textContent = t('lostSent', normalise(field.value))
     sent.hidden = false
     event.target.hidden = true
+    find('#lost > [data-t=lostIntro]').hidden = true
   })
 }
 
@@ -382,27 +384,8 @@ relabel()
 // The whole invitation is a tap target, as soon as OSA has appeared.
 const canEnter = () => document.documentElement.hasAttribute('data-ready') && !invite.hidden && !returning
 invite.onclick = () => canEnter() && enter()
-// The card never scrolls, so a clear scroll or swipe downwards is another way
-// in: the same transition as a tap. Small nudges are ignored.
-let wheel = 0, wheelReset
-addEventListener('wheel', event => {
-  if (!canEnter() || event.deltaY <= 0) return
-  wheel += event.deltaY
-  clearTimeout(wheelReset)
-  wheelReset = setTimeout(() => wheel = 0, 300)
-  if (wheel > 60) {
-    wheel = 0
-    enter()
-  }
-}, {passive: true})
-let touchStart = null
-addEventListener('touchstart', event => touchStart = canEnter() ? event.touches[0].clientY : null, {passive: true})
-addEventListener('touchmove', event => {
-  if (touchStart !== null && touchStart - event.touches[0].clientY > 60) {
-    touchStart = null
-    enter()
-  }
-}, {passive: true})
+// Scrolling and swiping do nothing on the card: the transition is long, and a
+// stray swipe or trackpad scroll should not start it. Keys can, on purpose.
 addEventListener('keydown', event => {
   // Enter and space work anywhere on the card, as on its OSA button.
   if (!canEnter() || event.ctrlKey || event.metaKey || event.altKey) return

@@ -23,8 +23,6 @@
   border:0;
   border-radius:0;
   background:none;
-  font:400 17px/1.35 var(--field-font);
-  color:var(--field-text);
 }
 .field textarea {min-height:96px; resize:none}
 .field :is(input,textarea)::placeholder {color:var(--ink-soft); opacity:1; font:500 18px var(--serif)}
@@ -51,17 +49,8 @@
 }
 .field :placeholder-shown:not(:focus) + span {opacity:0}
 
-/* Names and addresses the browser fills in keep the page's look: no yellow
-   or blue box, the page's ink and type. The field's wash shows behind. */
-.field :is(input,textarea):-webkit-autofill {
-  -webkit-text-fill-color:var(--field-text);
-  caret-color:var(--field-text);
-  font:400 17px/1.35 var(--field-font);
-  /* Chrome paints its own background; let it fade in so slowly it never shows. */
-  transition:background-color 600000s 0s, color 600000s 0s;
-  box-shadow:none;
-}
-.field:has(:-webkit-autofill) span {opacity:1}
+/* A field the browser filled in shows its label, as with typed text. */
+.field:has(:is(:-webkit-autofill,:autofill)) span {opacity:1}
 
 /* Two answers side by side. */
 .choices {display:flex; gap:10px}
