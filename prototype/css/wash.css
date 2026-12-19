@@ -1,0 +1,102 @@
+/* Watercolour parts used on the card and the sheet alike. Each is a shape
+   from tokens.css used as a mask over a role colour. */
+
+/* Blot buttons: OSA on the card, send and Mitt OSA on the sheet. The wash
+   swells a little under the pointer. */
+:is(.portal,.primary) {position:relative; isolation:isolate; -webkit-tap-highlight-color:transparent}
+:is(.portal,.primary)::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  background:var(--action);
+  mask:var(--wash-blot) center / 100% 100% no-repeat;
+  opacity:.8;
+  transition:transform var(--dur-hover) var(--ease-swell), opacity var(--dur-hover) var(--ease-swell);
+}
+@media (hover:hover) {
+  :is(.portal,.primary):hover {color:var(--on-action)}
+  :is(.portal,.primary):hover::before {transform:scale(1.05); opacity:1}
+}
+:is(.portal,.primary):active::before {transform:scale(1.08); opacity:1}
+
+.primary {
+  display:block;
+  min-width:194px;
+  margin:var(--section-gap, 25px) auto 0;
+  padding:20px 70px;
+  font:400 16px var(--display);
+  letter-spacing:.14em;
+  color:var(--on-action);
+}
+.primary::before {inset:-4px -30px}
+.primary:focus-visible {outline-offset:6px}
+
+/* A field or a choice on a pale wash. In focus the wash turns blue; a chosen
+   answer turns green, or red for a no. */
+.field,.choices label {position:relative; isolation:isolate}
+.field::before,.choices label::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:var(--field);
+  mask:var(--wash-field) 0 0 / 100% 100% no-repeat;
+  transition:background-color var(--dur-hover) var(--ease-settle);
+}
+.field:focus-within::before {background:var(--focus); mask-image:var(--wash-pane); opacity:.45}
+.choices label:has(:checked) {color:var(--on-action)}
+.choices label:has(:checked)::before {background:var(--chosen); mask-image:var(--wash-pane)}
+.choices label:has(:checked:is([value="Nej"]))::before {background:var(--declined)}
+
+/* Focus on a field, a choice or a tick: a brush stroke in ink under it,
+   painted in from the left. The blue wash alone is too faint to find. */
+:is(.field,.choices label,.bus)::after {
+  content:"";
+  position:absolute;
+  left:3%;
+  right:3%;
+  bottom:-7px;
+  height:5px;
+  background:var(--focus-mark);
+  mask:var(--wash-stroke) 0 0 / 100% 100% no-repeat;
+  transform:scaleX(0);
+  transform-origin:left;
+  opacity:0;
+  transition:transform var(--dur-hover) var(--ease-settle), opacity var(--dur-tick) var(--ease-fade);
+  pointer-events:none;
+}
+:is(.field:focus-within,.choices label:has(:focus-visible),.bus:has(:focus-visible))::after {transform:none; opacity:1}
+:is(input,textarea):focus-visible {outline:0}
+
+/* Ticks: one ring for a choice and a box alike, and a dab of paint that runs
+   a little over it. app.js picks one of four dabs and a turn for each. */
+input:is([type=radio],[type=checkbox]) {
+  appearance:none;
+  position:relative;
+  flex:none;
+  width:18px;
+  height:18px;
+  margin:0;
+  border:1.5px solid var(--ink-soft);
+  border-radius:50% 46% 52% 48%;
+  background:none;
+  cursor:pointer;
+}
+input:is([type=radio],[type=checkbox])::before {
+  content:"";
+  position:absolute;
+  left:-9px;
+  top:-13px;
+  width:38px;
+  height:38px;
+  background:var(--chosen-mark);
+  mask:var(--dab, var(--wash-dot-1)) center / contain no-repeat;
+  opacity:.78;
+  transform:scale(0) rotate(calc(var(--dab-turn, 0deg) - 25deg));
+  transition:transform var(--dur-tick) var(--ease-settle);
+}
+input:checked::before {transform:scale(1) rotate(var(--dab-turn, 0deg))}
+input[value="Nej"]::before {background:var(--declined-mark)}
+[data-dab="2"] {--dab:var(--wash-dot-2)}
+[data-dab="3"] {--dab:var(--wash-dot-3)}
+[data-dab="4"] {--dab:var(--wash-dot-4)}

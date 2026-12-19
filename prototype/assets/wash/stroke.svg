@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 16" preserveAspectRatio="none">
+<!-- A single brush stroke, thick in the middle and running out at both ends,
+     with a ragged edge and dry-brush gaps. Drawn under whatever has focus.
+     A mask: the colour comes from a token. -->
+<filter id="stroke" x="-2%" y="-40%" width="104%" height="180%">
+  <feTurbulence type="fractalNoise" baseFrequency=".06 .4" numOctaves="2" seed="3" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".25 1.2" numOctaves="1" seed="8" result="bristles"/>
+  <feColorMatrix in="bristles" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 .95" result="gaps"/>
+  <feComposite in="shape" in2="gaps" operator="out" result="dry"/>
+  <feComponentTransfer in="dry"><feFuncA type="linear" slope=".92"/></feComponentTransfer>
+</filter>
+<path d="M3 9 C 40 5.5, 140 4.5, 220 5 S 360 6, 397 8 C 360 10.5, 240 11.5, 160 11.5 S 40 11, 3 9 Z" fill="#fff" filter="url(#stroke)"/>
+</svg>

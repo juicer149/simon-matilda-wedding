@@ -1,0 +1,44 @@
+/* Moving between the card and the sheet. app.js adds the classes on <main>
+   (and .intro on <html> until the first paint-in); dissolve.js paints the
+   canvas. Views on the sheet cross-fade in app.js. */
+@keyframes vanish {to {opacity:0}}
+@keyframes wash-in {
+  from {opacity:0; filter:blur(7px) saturate(0)}
+  55% {filter:blur(2px) saturate(.5)}
+}
+@keyframes ink-in {
+  from {opacity:0; filter:blur(3px); transform:translateY(6px)}
+}
+
+/* The dissolve: the canvas takes over the painting and the names while it
+   lifts them, and date and OSA fade. */
+.painting .wash {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  pointer-events:none;
+}
+.painting .wash.ready {opacity:1}
+.dissolving .painting:has(.wash.ready)::before,.dissolving .painting:has(.wash.ready)::after {visibility:hidden}
+.dissolving .details {animation:vanish var(--dur-appear) var(--ease-settle) forwards}
+.dissolving #invite {pointer-events:none}
+
+/* Painting the card in, on arrival and on the way back: blank paper until
+   the canvas has painted it; date and OSA wait. */
+:is(.intro,.painting-back) .painting::before,:is(.intro,.painting-back) .painting::after {visibility:hidden}
+:is(.intro,.painting-back) .details {opacity:0}
+.painting-back #invite {pointer-events:none}
+:is(.intro,.dissolving,.painting-back) .lang {opacity:0; pointer-events:none}
+
+/* The blank sheet is painted: ivy washes in first, then each part of the form. */
+.painting-in .sheet::before,.painting-in .sheet::after {animation:wash-in var(--dur-wash) var(--ease-settle) backwards}
+.painting-in .sheet::after {animation-delay:250ms}
+.painting-in form > *,.painting-in #back {
+  animation:ink-in var(--dur-ink) var(--ease-settle) backwards;
+  animation-delay:calc(650ms + var(--i, 10) * 90ms);
+}
+@media (prefers-reduced-motion:reduce) {
+  .painting-in *,.painting-in .sheet::before,.painting-in .sheet::after {animation:none!important}
+}

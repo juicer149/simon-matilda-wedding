@@ -6,7 +6,7 @@ const assets = path.resolve(__dirname, '../assets')
 const output = path.join(assets, 'generated')
 const opacity = 0.065
 
-// Only the ground floor frames and glazing bars differ between C, D, E and F.
+// The ground floor frames and glazing bars from E, blended over C's.
 // The evenodd clip excludes the interior of each pane, preserving C's reflections.
 function windowLines(x) {
   const paths = [`M${x-12} 467 q83 -36 164 0 v219 h-164 Z`]
@@ -50,14 +50,9 @@ const lanterns = {
     'M889 526 L923 526 L917 547 H895 Z'
   ].join(' ')
 }
-const desktopVariants = {
-  C: [],
-  D: [{ file: 'Fjelldalen-windows-D', clip: frames }],
-  E: [{ file: 'Fjelldalen-windows-E', clip: frames }],
-  F: [fFrames],
-  G: [fFrames, ornaments],
-  H: [fFrames, ornaments, lanterns]
-}
+// Painting H, the one in use. The earlier comparisons (C to G, P27, A08)
+// and their images are kept under the tag archive/prototype-varianter.
+const desktopH = [fFrames, ornaments, lanterns]
 // Preserve the original portrait door around C's glass, then add H's details.
 const portraitDoor = {
   file: 'Fjelldalen-29B',
@@ -70,10 +65,6 @@ const portraitDoor = {
 }
 const sources = [
   { name: 'paper', width: 384 },
-  { name: 'Fjelldalen-A08M2', width: 390 },
-  { name: 'Fjelldalen-29B', width: 390 },
-  { name: 'Fjelldalen-29B-wide', width: 930 },
-  { name: 'Fjelldalen-29B-C', width: 390, layers: [portraitDoor] },
   { name: 'Fjelldalen-29B-H', base: 'Fjelldalen-29B-C', width: 390, layers: [
     portraitDoor,
     { file: 'Fjelldalen-mobile-H', alpha: ornaments.alpha, clip: [
@@ -87,12 +78,7 @@ const sources = [
       'M667 797 H707 L700 826 H674 Z'
     ].join(' ') }
   ] },
-  ...Object.entries(desktopVariants).map(([version, layers]) => ({
-    name: `Fjelldalen-29B-${version}-wide`, base: 'Fjelldalen-29B-wide', width: 930,
-    layers: [...desktopLayers, ...layers]
-  })),
-  { name: 'Fjelldalen-P27', width: 390 },
-  { name: 'Fjelldalen-A08', width: 930 }
+  { name: 'Fjelldalen-29B-H-wide', base: 'Fjelldalen-29B-wide', width: 930, layers: [...desktopLayers, ...desktopH] }
 ]
 
 async function dataURL(file, type) {

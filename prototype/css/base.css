@@ -1,0 +1,29 @@
+/* Reset and the page itself. */
+* {box-sizing:border-box}
+body {
+  margin:0;
+  min-height:100svh;
+  color:var(--ink);
+  background:var(--paper) url(../assets/generated/paper.png) repeat;
+  font:500 21px var(--serif);
+  text-align:center;
+}
+main {position:relative}
+p,h1,h2 {margin:0}
+h1,h2 {font:400 1em var(--display)}
+h2 {outline:0}                        /* focused by script on each view, not by the guest */
+button {border:0; background:none; color:inherit; font:inherit; cursor:pointer; padding:10px}
+button:focus-visible {outline:var(--focus-ring); outline-offset:var(--focus-offset); border-radius:40%}
+fieldset {border:0; padding:0; margin:0; min-width:0}
+legend {text-align:left}
+label {display:block; text-align:left}
+[hidden] {display:none!important}
+/* Read aloud, not shown: the names on the card are painted. */
+.visually-hidden {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}

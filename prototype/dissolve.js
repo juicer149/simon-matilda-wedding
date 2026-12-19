@@ -1,7 +1,8 @@
 // Watercolor dissolve: pigment lifts from the paper in order of contrast.
 // The faintest washes go first and the darkest strokes last. A rank lookup
 // table keeps the pace even, whatever the painting's tonal distribution.
-const PAPER = [255, 243, 227]
+// The page's paper colour, from palette.css, so painted paper reads as blank.
+const PAPER = (getComputedStyle(document.documentElement).getPropertyValue('--paper').trim().match(/[0-9a-f]{2}/gi) ?? ['ff', 'f3', 'e3']).map(hex => parseInt(hex, 16))
 
 function contrast(r, g, b) {
   const dr = (PAPER[0] - r) / 255, dg = (PAPER[1] - g) / 255, db = (PAPER[2] - b) / 255
@@ -61,7 +62,7 @@ uniform float painting;
 uniform vec2 size;
 in vec2 uv;
 out vec4 color;
-const vec3 paper = vec3(255, 243, 227) / 255.;
+const vec3 paper = vec3(${PAPER.join(", ")}) / 255.;
 float contrast(vec3 c) {
   vec3 d = paper - c;
   return min(1., sqrt(dot(d * d, vec3(.8, 1, .7))) / 1.25);
