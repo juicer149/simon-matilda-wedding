@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 64" preserveAspectRatio="none">
+<!-- The same shape, painted denser: a chosen answer. A mask. -->
+<filter id="wash" x="-4%" y="-20%" width="108%" height="140%">
+  <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="9" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+  <feGaussianBlur in="shape" stdDeviation=".7" result="body"/>
+  <feGaussianBlur in="shape" stdDeviation="4" result="core"/>
+  <feComposite in="body" in2="core" operator="arithmetic" k2="1.5" k3="-1.15" result="edge"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="14" result="bloom"/>
+  <feColorMatrix in="bloom" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.2 0 0 0 -.25" result="density"/>
+  <feComposite in="body" in2="density" operator="arithmetic" k1=".2" k2=".3" result="thin"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4" result="grain"/>
+  <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.9 .6" result="pits"/>
+  <feComposite in="thin" in2="pits" operator="out" result="granulated"/>
+  <feMerge><feMergeNode in="granulated"/><feMergeNode in="edge"/></feMerge>
+</filter>
+<rect x="4" y="7" width="392" height="50" rx="5" fill="#fff" filter="url(#wash)"/>
+</svg>

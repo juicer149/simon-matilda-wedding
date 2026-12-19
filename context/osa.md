@@ -28,6 +28,17 @@ Busslistan är de deltagande gäster som valt buss. Specialkostlistan är de del
 
 Föreslaget skydd på publika formulär är Turnstile för nya OSA-svar och för att begära en ny mejllänk. Om vi använder det verifieras token på servern före transaktionen.
 
+## Förslag från prototypen
+
+Prototypen visar dessa tillägg. De behöver beslut och kompletteras i Alloy-modellen innan de byggs i Django.
+
+- **Mejladress som redan har svarat.** Ett nytt svar med en adress som redan har ett svar ändrar inget. Sidan visar samma bekräftelse som vanligt, så att formuläret inte avslöjar vilka som har svarat. Till adressen går mejlet *Du har redan svarat*, som länkar till Mitt OSA för ändringar. Händelsen loggas utan att det befintliga svaret rörs.
+- **Ny länk till Mitt OSA.** Sidan nås från en länk under OSA på kortet. Gästen skriver sin adress och får alltid samma besked, och mejlet *Ny länk till Mitt OSA* går bara ut om adressen har svarat. En ny länk ogiltigförklarar den gamla.
+- **Webbläsaren minns svaret.** När Mitt OSA öppnas via mejllänken, eller direkt efter ett svar, sparar servern en signerad, långlivad cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) som pekar på svaret. OSA-knappen leder då direkt till Mitt OSA. Med *Inte du? Börja om* raderas cookien. Livslängden behöver beslutas, till exempel fram till deadline, liksom om det är godtagbart på delade enheter. Prototypen simulerar detta med webbläsarens lagring och fiktiva uppgifter.
+- **Vet inte ännu för extra gäster.** En tillagd gäst kan markeras som *Vet inte ännu* i stället för *Kommer*. Det behövs ett beslut om hur sådana gäster räknas i deltagar-, buss- och specialkostlistorna, och om de ska påminnas före deadline.
+- **Gränser från miljön.** Max antal extra gäster och fältlängder läses från miljövariabler (`RSVP_MAX_EXTRA_GUESTS`, `RSVP_NAME_MAX_LENGTH`, `RSVP_EMAIL_MAX_LENGTH`, `RSVP_DIET_MAX_LENGTH`, `RSVP_MESSAGE_MAX_LENGTH`) av paketet `rsvp_rules`. Webbläsaren får samma värden, men servern, formulären och databasen kontrollerar dem själva.
+- **Mejl i sidans stil.** Bekräftelse, *Du har redan svarat* och *Ny länk* byggs som HTML-mejl med en gemensam layout och en textversion (`prototype/emails/`).
+
 ## Verifiering inför implementation
 
 [Alloy-modellen](../spec/wedding-rsvp.als) beskriver deadline som öppen eller stängd, UUID som en identitet och ändringar som steg mellan tillstånd. Den täcker sena formulär, adminändringar, två flikar, omspelning av samma formulär, loggregeln och planeringslistorna. Den senaste körningen gav sex möjliga scenarier och inga motexempel för de sex avsedda reglerna inom angiven omfattning. Den avsiktligt felaktiga busslistan gav ett motexempel.

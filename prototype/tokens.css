@@ -1,0 +1,58 @@
+/* Shared design tokens. Every colour, wash, font and motion on the page comes
+   from here, so a new part reuses them instead of inventing its own. */
+:root {
+  /* Palette, taken from the painting. */
+  --paper:#fff3e3;              /* the sheet itself */
+  --ink:#40596c;                /* slate blue: lettering and text */
+  --ink-deep:#2f4757;           /* hover, pressed */
+  --ink-soft:#5d7384;           /* secondary text, rings */
+  --gold:#bd9958;               /* hairlines and ornament */
+  --ochre:#cfa461;              /* the painted ampersand */
+  --slate:#6d8aa0;              /* blue wash: action and focus */
+  --rose:#a6746e;               /* red in the same tone: a no */
+  --rose-deep:#86524c;          /* the dab of paint in a no */
+  --sand:#b8956a;               /* pale wash behind fields */
+  --sage:#7f9670;               /* ivy green: a yes, a ticked box */
+  --sage-deep:#566f48;          /* the dab of paint in a yes */
+
+  /* Roles: what each colour is for. */
+  --action:var(--slate);
+  --chosen:var(--sage);
+  --chosen-mark:var(--sage-deep);
+  --declined:var(--rose);
+  --declined-mark:var(--rose-deep);
+  --field:var(--sand);
+  --focus:var(--slate);
+
+  /* Wash shapes. Used as masks over a colour above, so one shape serves
+     every colour: mask-image:var(--wash-blot); background-color:var(--action). */
+  --wash-field:url(assets/wash/field.svg);   /* pale, behind a field */
+  --wash-pane:url(assets/wash/pane.svg);     /* the same shape, denser */
+  --wash-blot:url(assets/wash/blot.svg);     /* buttons */
+  /* Ticks and chosen answers: four dabs, one picked at random per mark. */
+  --wash-dot-1:url(assets/wash/dot-1.svg);
+  --wash-dot-2:url(assets/wash/dot-2.svg);
+  --wash-dot-3:url(assets/wash/dot-3.svg);
+  --wash-dot-4:url(assets/wash/dot-4.svg);
+
+  /* Type. */
+  --serif:'Cormorant Garamond', Georgia, serif;
+  --display:Cinzel, Georgia, serif;
+  --script:'Great Vibes', cursive;
+
+  /* Motion. Paint settles: things arrive quickly and come to rest slowly. */
+  --ease-settle:cubic-bezier(.22, .61, .36, 1);
+  --ease-lift:cubic-bezier(.55, 0, .68, .53);
+  --ease-swell:ease;
+  --ease-glide:cubic-bezier(.45, 0, .2, 1);   /* space opening or closing: eases in and out */
+  --ease-fade:cubic-bezier(.4, 0, .6, 1);     /* a part fading in or out, evenly */
+  --dur-tick:200ms;             /* a dab of paint on a choice */
+  --dur-leave:300ms;            /* a removed guest */
+  --dur-hover:500ms;            /* a button's wash swelling */
+  --dur-make-room:480ms;        /* space opening for what a choice reveals */
+  --dur-appear:500ms;           /* ...which then fades in where it was made */
+  --dur-ink:700ms;              /* each part of the form being painted */
+  --dur-wash:1500ms;            /* the ivy washed onto the sheet */
+  --dur-dissolve:2600ms;        /* the painting lifting off the paper */
+  --dur-repaint:2200ms;         /* ...and painted back on, on the way back */
+}

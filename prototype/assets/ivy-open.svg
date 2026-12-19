@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140">
+ <defs>
+  <linearGradient id="wash" x1="0" x2=".95" y1=".1" y2=".38">
+   <stop stop-color="#b58a3d" stop-opacity=".66"/>
+   <stop offset=".18" stop-color="#dfa245" stop-opacity=".52"/>
+   <stop offset=".32" stop-color="#c9943f" stop-opacity=".68"/>
+   <stop offset=".48" stop-color="#dfae58" stop-opacity=".57"/>
+   <stop offset=".68" stop-color="#af7f32" stop-opacity=".83"/>
+   <stop offset="1" stop-color="#ac913a" stop-opacity=".9"/>
+  </linearGradient>
+  <filter id="paper" color-interpolation-filters="sRGB">
+   <feTurbulence type="fractalNoise" baseFrequency=".67 .82" numOctaves="2" seed="12" result="grain"/>
+   <feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .76 0 0 0 .5" result="tooth"/>
+   <feComposite in="SourceGraphic" in2="tooth" operator="in" result="paint"/>
+   <feDisplacementMap in="paint" in2="grain" xChannelSelector="R" yChannelSelector="G" scale=".87"/>
+  </filter>
+  <g id="leaf">
+   <path d="M0 0 Q-3 1 -5 -4 L-3 -4 -5 -9 -2 -8 0 -14 2 -9 5 -10 3 -5 5 -5 Q4 0 0 0" fill="currentColor"/>
+   <path d="M0 1 Q1 -6 0 -12 M0 -5 -3 -8 M0 -3 3 -6" fill="none" stroke="#fff1cd" stroke-width=".55"/>
+  </g>
+ </defs>
+ <!-- The two strokes cross beside the D and end in open vines. -->
+ <g filter="url(#paper)" stroke-linejoin="round">
+  <path fill="url(#wash)" stroke="#af792b" stroke-opacity=".46" stroke-width=".58"
+    d="M197 117 C178 119 162 95 146.5 70
+    C125 35 154 17 173 23 C196 31 178 55 154 66
+    C108 89 124 130 158 112 C176 103 178 73 199 73
+    C216 73 220 112 246 112 L246 113.3 C220 113.3 214 76.2 199 77.5
+    C190 78 185 87 177 99 C156 135 107 122 116 91
+    C124 65 175 65 176 37 C177 16 129 21 154 60
+    C171 86 184 115 197 115.3 C217 114 222 76.8 248 76.8 L248 78 C223 78 217 116 197 117Z" fill-rule="nonzero"/>
+  <path fill="#ad7123" opacity=".21" d="M148 70 Q131 44 151 28 Q136 45 148 70 M117 101 Q115 84 138 73 Q118 85 117 101 M161 73 Q178 103 186 109 Q177 105 161 73 M177 98 Q188 76 201 77 Q190 74 177 98"/>
+ </g>
+ <g stroke="#b18a3d" stroke-width=".95" fill="none" opacity=".8">
+  <path d="M163 23 C188 18 190 41 216 34 S246 13 262 24 Q267 29 262 30 Q259 30 261 27 M215 34 Q244 28 233 55 Q227 66 215 58 M240 24 Q247 16 244 9"/>
+  <path d="M137 119 C109 123 104 102 82 114 S51 130 40 114 Q36 105 44 106 Q48 108 44 110 M83 114 Q57 126 66 97 Q70 87 81 94 M59 124 Q47 123 44 134"/>
+  <path d="M245 77.6 C260 76 263 64 274 69 Q279 72 274 74 M246 112.6 Q251 112 261 120 T278 120 M147 33 Q138 38 116 32 Q100 25 95 36"/>
+ </g>
+ <g color="#aa913f" opacity=".77">
+  <use href="#leaf" transform="translate(246 77) rotate(-23) scale(.68)"/>
+  <use href="#leaf" transform="translate(265 70) rotate(25) scale(.55)"/>
+  <use href="#leaf" transform="translate(235 110) rotate(191) scale(.6)"/>
+  <use href="#leaf" transform="translate(255 76) rotate(132) scale(.78)"/>
+ </g>
+ <g opacity=".76" color="#aa963d">
+  <use href="#leaf" transform="translate(214 35) rotate(-32) scale(.74)"/>
+  <use href="#leaf" transform="translate(232 28) rotate(-15) scale(.95)"/>
+  <use href="#leaf" transform="translate(235 45) rotate(72) scale(.78)"/>
+  <use href="#leaf" transform="translate(244 18) rotate(45) scale(.56)"/>
+  <use href="#leaf" transform="translate(75 118) rotate(-135) scale(.94)"/>
+  <use href="#leaf" transform="translate(64 106) rotate(-52) scale(.88)"/>
+  <use href="#leaf" transform="translate(53 123) rotate(-49) scale(.6)"/>
+  <use href="#leaf" transform="translate(252 114) rotate(140) scale(.7)"/>
+  <use href="#leaf" transform="translate(125 34) rotate(-42) scale(.72)"/>
+ </g>
+ <g color="#df9f3e" opacity=".8">
+  <use href="#leaf" transform="translate(203 34) rotate(-70) scale(.67)"/>
+  <use href="#leaf" transform="translate(233 36) rotate(116) scale(.67)"/>
+  <use href="#leaf" transform="translate(253 22) rotate(145) scale(.8)"/>
+  <use href="#leaf" transform="translate(88 112) rotate(164) scale(.74)"/>
+  <use href="#leaf" transform="translate(65 100) rotate(-5) scale(.56)"/>
+  <use href="#leaf" transform="translate(46 120) rotate(-88) scale(.71)"/>
+  <use href="#leaf" transform="translate(267 123) rotate(54) scale(.66)"/>
+  <use href="#leaf" transform="translate(111 31) rotate(-19) scale(.56)"/>
+ </g>
+</svg>
