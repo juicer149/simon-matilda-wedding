@@ -25,12 +25,12 @@
 .sheet::after {top:auto; bottom:0; transform:rotate(180deg); opacity:.78}
 
 /* The form: room beside it for the ivy. */
-.sheet[data-view="form"] {min-height:100svh; max-width:596px; padding-top:clamp(34px, 10vw, 56px)}
+.sheet[data-view="form"] {min-height:100svh; max-width:596px; padding-top:clamp(62px, 17vw, 76px)}
 .sheet[data-view="form"]::before {
   mask-image:linear-gradient(black 44%, transparent 77%), linear-gradient(90deg, transparent, black 4% 96%, transparent);
 }
 @media (min-width:800px) {
-  .sheet[data-view="form"] {max-width:1000px; padding:48px min(18vw, 200px) 28px}
+  .sheet[data-view="form"] {max-width:1000px; padding:76px min(18vw, 200px) 28px}
   /* Wide screens: a trail of ivy down each side that grows with the form.
      Both hang from above and gain length at the bottom, the right one
      starting lower and turned the other way, so the sides answer each other
@@ -54,7 +54,7 @@
 }
 
 /* The receipt and the link page: a short card in the middle. */
-.sheet:is([data-view="receipt"],[data-view="lost"]) {min-height:100svh; display:grid; align-content:center}
+.sheet:is([data-view="receipt"],[data-view="lost"]) {min-height:100svh; display:grid; align-content:center; padding-top:70px}
 
 /* Headings between two gold hairlines. */
 .sheet h2 {
@@ -74,10 +74,23 @@
 }
 .sheet h2::after {transform:scaleX(-1)}
 
-/* The painted monogram heads the receipt and the link page and leads back. */
-.sheet .brand {display:block; margin:24px auto; padding:6px}
-.sheet[data-view="form"] .brand {display:none}
-.sheet .brand img {display:block; width:clamp(130px, 38vw, 180px); height:auto; margin-inline:auto}
+/* The painted monogram as a small logo, top centre on every view of the
+   sheet; it leads back to the card. The views leave room for it. */
+.sheet .brand {
+  position:absolute;
+  top:max(4px, env(safe-area-inset-top));
+  left:50%;
+  z-index:5;
+  translate:-50% 0;
+  margin:0;
+  padding:6px 8px;
+  border-radius:40%;
+}
+.sheet .brand img {display:block; width:clamp(62px, 17vw, 78px); height:auto}
+@media (hover:hover) {
+  .sheet .brand {transition:opacity var(--dur-hover) var(--ease-settle)}
+  .sheet .brand:hover {opacity:.75}
+}
 
 /* Text links: back, add a guest, remove, start over. They sit on the paper
    colour so the ivy never runs through the words. */
@@ -100,3 +113,5 @@ main > .lang {
 }
 .lang button {padding:8px 9px; font:500 15px var(--serif); letter-spacing:.03em; color:var(--ink-soft)}
 .lang button[aria-pressed="true"] {color:var(--ink); text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--gold)}
+/* Narrow phones: a little closer language choice, so it clears the logo. */
+@media (max-width:370px) {.lang button {padding:8px 5px; font-size:14px}}

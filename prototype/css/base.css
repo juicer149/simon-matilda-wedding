@@ -17,6 +17,22 @@ button:focus-visible {outline:var(--focus-ring); outline-offset:var(--focus-offs
 fieldset {border:0; padding:0; margin:0; min-width:0}
 legend {text-align:left}
 label {display:block; text-align:left}
+
+/* Field text, in every form: typed by the guest, filled in from a saved
+   answer or filled in by the browser, it reads in the page's own type. */
+input:not([type=checkbox],[type=radio]),textarea {font:var(--field-font); color:var(--field-text)}
+/* The browser's autofill: no yellow or blue box. Its background is clipped
+   to the letters, which the text colour then covers, and kept from fading
+   in; the field's own wash shows behind. */
+:is(input,textarea):is(:-webkit-autofill,:autofill) {
+  -webkit-text-fill-color:var(--field-text);
+  caret-color:var(--field-text);
+  font:var(--field-font);
+  -webkit-background-clip:text;
+  background-clip:text;
+  box-shadow:none;
+  transition:background-color 600000s 0s, color 600000s 0s;
+}
 [hidden] {display:none!important}
 /* Read aloud, not shown: the names on the card are painted. */
 .visually-hidden {

@@ -132,6 +132,7 @@ async function enter(view = 'form') {
   if (view === 'lost') {
     find('#lost-form').hidden = false
     find('#lost-sent').hidden = true
+    find('#lost > [data-t=lostIntro]').hidden = false
   }
   if (entering || invite.hidden) return
   entering = true
@@ -313,6 +314,7 @@ find('#lost-form').onsubmit = event => {
     sent.textContent = t('lostSent', normalise(field.value))
     sent.hidden = false
     event.target.hidden = true
+    find('#lost > [data-t=lostIntro]').hidden = true
   })
 }
 
