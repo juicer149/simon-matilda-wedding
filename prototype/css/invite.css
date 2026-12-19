@@ -15,7 +15,7 @@ html:has(#invite:not([hidden])),html:has(#invite:not([hidden])) body {overflow:h
 }
 html:not([data-ready]) #invite {cursor:default}
 
-/* Painting H, or I with ?port=i, in the format of the screen. */
+/* Painting H, in the format of the screen. */
 .scene {
   position:relative;
   flex:none;
@@ -25,7 +25,6 @@ html:not([data-ready]) #invite {cursor:default}
   --art:url(../assets/generated/Fjelldalen-29B-H.webp);
   --names:url(../assets/generated/names.webp);
 }
-[data-door="i"] .scene {--art:url(../assets/generated/Fjelldalen-29B-I.webp)}
 @media (min-aspect-ratio:1/1) {
   .scene {
     width:min(98vw, max(450px, 150svh - 300px));
@@ -33,7 +32,6 @@ html:not([data-ready]) #invite {cursor:default}
     --art:url(../assets/generated/Fjelldalen-29B-H-wide.webp);
     --names:url(../assets/generated/names-wide.webp);
   }
-  [data-door="i"] .scene {--art:url(../assets/generated/Fjelldalen-29B-I-wide.webp)}
 }
 
 /* The names are painted into an image that lies exactly over the painting,

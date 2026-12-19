@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 400" preserveAspectRatio="none">
+<!-- The line the scroll thumb runs along: a thin, hand-drawn stroke that
+     wanders a little and is never quite straight, with dry-brush gaps.
+     A mask: the colour (dark at the top, paler below) comes from a token. -->
+<filter id="rail" x="-60%" y="-2%" width="220%" height="104%">
+  <feTurbulence type="fractalNoise" baseFrequency=".5 .02" numOctaves="2" seed="5" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+  <feTurbulence type="fractalNoise" baseFrequency="1.4 .05" numOctaves="1" seed="12" result="bristles"/>
+  <feColorMatrix in="bristles" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 .95" result="gaps"/>
+  <feComposite in="shape" in2="gaps" operator="out"/>
+</filter>
+<path d="M11 2 C 5 45, 15.5 95, 8 150 S 14.5 235, 9 290 S 14 355, 10.4 398" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" filter="url(#rail)"/>
+</svg>

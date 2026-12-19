@@ -45,7 +45,7 @@ Hittills finns en klickbar, statisk prototyp i `prototype/` som visar hela OSA-f
 | `prototype/README.md` | Hur prototypen körs och byggs, och vad varje del gör. |
 | `prototype/REVIEW.md` | Granskningen av design och kod. Överst står vad som är åtgärdat. Avsnitt 4 beskriver flytten till Django. |
 | `prototype/css/` | `main.css` laddar `palette` → `tokens` → `base` → `wash` → `invite` / `sheet` / `form` / `receipt` → `transitions`. |
-| `prototype/scripts/` | Bildbygget: pappret och målning H (`build-paper.cjs`), texten på kortet (`paint-lettering.py`), lösare detaljer i variant I (`soften-details.py`), papperstonen (`match-paper.py`), rankan (`ivy-trail.py`) och mejlen. |
+| `prototype/scripts/` | Bildbygget: pappret och målning H (`build-paper.cjs`), texten på kortet (`paint-lettering.py`), papperstonen (`match-paper.py`), rankan (`ivy-trail.py`) och mejlen. |
 
 Taggen `archive/prototype-varianter`, som pekar på e258ee3, innehåller alla tidigare jämförelsevarianter och deras bilder. De är borttagna ur `main`.
 
@@ -62,8 +62,7 @@ python3 -m unittest discover -s rsvp_rules/tests -t .
 URL-parametrar:
 - `?osa` hoppar direkt till formuläret.
 - `?lang=en` väljer engelska.
-- `?port=i` visar variant I av målningen.
-- `?intro=dorr` visar den gamla dörranimationen.
+- `?intro=dorr` visar dörranimationen (kort → formulär). Den förbättras just nu, och upplösningen behålls tills paret valt.
 
 ```bash
 cd prototype && npm install && npm test
@@ -73,7 +72,7 @@ Webbläsartesterna i `prototype/tests/` (node:test och playwright-core) täcker 
 
 ## Beslut som väntar på Simon och Matilda eller ägaren
 
-1. **Målning H eller I.** I har lösare dörr, lyktor, fönster och urnor. Ta sedan bort den andra varianten och `?intro=dorr`.
+1. **Dörranimation eller upplösning** för övergången kort → formulär. Båda finns kvar tills paret valt. Målning H är vald, och variant I är borttagen (finns i git-historiken).
 2. **Förslagen i `context/osa.md`**:
    - dubblettmejl ger mejlet *Du har redan svarat* och samma bekräftelse på sidan,
    - en ny länk gör den gamla ogiltig,

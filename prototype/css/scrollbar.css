@@ -1,0 +1,54 @@
+/* The page's scroll bar, painted over the page (scrollbar.js). The browser's
+   own is hidden, so it takes no room and the layout never shifts when the
+   page grows past the screen. The rail is a wandering line, dark at the top
+   and paler below; the thumb a drop of watercolour, tilted a little. */
+html[data-paint-scroll] {scrollbar-width:none}
+html[data-paint-scroll]::-webkit-scrollbar {display:none}
+
+.scrollbar {
+  --tilt:-1.6deg;
+  position:fixed;
+  z-index:6;
+  top:max(14px, env(safe-area-inset-top));
+  bottom:max(14px, env(safe-area-inset-bottom));
+  right:max(2px, env(safe-area-inset-right));
+  width:18px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity var(--dur-scroll) var(--ease-fade);
+}
+.scrollbar[data-scrollable] {opacity:.75}
+.scrollbar[data-scrollable][data-active] {opacity:1}
+.scrollbar > * {position:absolute; left:0; width:100%}
+.scrollbar .rail {
+  inset:0;
+  left:25%;
+  width:50%;
+  background:var(--scroll-rail);
+  mask:var(--wash-scroll-rail) center / 100% 100% no-repeat;
+}
+.scrollbar .thumb {
+  top:0;
+  left:22%;
+  width:56%;
+  background:var(--scroll-thumb);
+  mask:var(--wash-scroll-thumb) center / 100% 100% no-repeat;
+  transform:translateY(var(--y, 0px)) rotate(var(--tilt));
+  transition:background-color var(--dur-hover) var(--ease-swell);
+  touch-action:none;
+}
+.scrollbar[data-dragging] .thumb {background:var(--scroll-thumb-active)}
+/* A mouse can take hold of it; on a touch screen it only shows where you are,
+   and rests again a moment after the last scroll. */
+@media (pointer:fine) {
+  .scrollbar[data-scrollable] {pointer-events:auto}
+  .scrollbar[data-over-thumb] {cursor:grab}
+  .scrollbar[data-dragging] {cursor:grabbing}
+  .scrollbar:hover {opacity:1}
+  .scrollbar[data-over-thumb] .thumb {background:var(--scroll-thumb-active)}
+}
+@media (pointer:coarse) {
+  .scrollbar {width:12px}
+  .scrollbar[data-scrollable] {opacity:0}
+  .scrollbar[data-scrollable][data-active] {opacity:1}
+}

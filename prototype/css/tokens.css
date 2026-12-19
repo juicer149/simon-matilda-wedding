@@ -14,6 +14,12 @@
   --focus:var(--slate);           /* the wash behind a field in focus */
   --focus-mark:var(--ink);        /* the brush stroke under it: 3:1 or more */
   --hairline:var(--gold);         /* rules beside headings, between guests */
+  --door-shade:var(--umber);      /* ?intro=dorr: the room and the turning leaves */
+  --door-light:var(--paper);      /* ...and the light from inside */
+  --scroll-thumb:var(--gold);     /* the scroll thumb: the same gold as the line under the chosen language... */
+  --scroll-thumb-active:var(--ink-soft);   /* ...held or under the pointer */
+  /* The rail is dark at the top and runs out towards the bottom. */
+  --scroll-rail:linear-gradient(var(--ink-soft), color-mix(in srgb, var(--ink-soft) 25%, transparent));
 
   /* Focus. Fields and choices get a brush stroke in --focus-mark under them;
      buttons and links a dashed ring. */
@@ -26,6 +32,8 @@
   --wash-pane:url(../assets/wash/pane.svg);     /* the same shape, denser */
   --wash-blot:url(../assets/wash/blot.svg);     /* buttons */
   --wash-stroke:url(../assets/wash/stroke.svg); /* a brush stroke: focus */
+  --wash-scroll-rail:url(../assets/wash/scroll-rail.svg);   /* the line the scroll thumb runs on */
+  --wash-scroll-thumb:url(../assets/wash/scroll-thumb.svg); /* the thumb: a drop of paint */
   /* Ticks and chosen answers: four dabs, one picked at random per mark. */
   --wash-dot-1:url(../assets/wash/dot-1.svg);
   --wash-dot-2:url(../assets/wash/dot-2.svg);
@@ -43,6 +51,8 @@
   --ease-swell:ease;
   --ease-glide:cubic-bezier(.45, 0, .2, 1);   /* space opening or closing: eases in and out */
   --ease-fade:cubic-bezier(.4, 0, .6, 1);     /* a part fading in or out, evenly */
+  --ease-door:cubic-bezier(.22, .08, .12, 1); /* a heavy door: moving at once, then swinging slowly to rest */
+  --ease-walk:cubic-bezier(.4, 0, .16, 1);    /* stepping through: setting off, then a long soft stop */
   --dur-tick:200ms;             /* a dab of paint on a choice */
   --dur-leave:300ms;            /* a removed guest */
   --dur-hover:500ms;            /* a button's wash swelling */
@@ -50,13 +60,18 @@
   --dur-appear:500ms;           /* ...which then fades in where it was made; views crossing */
   --dur-ink:700ms;              /* each part of the form being painted */
   --dur-reveal:1100ms;          /* OSA and the link under it, once ready */
+  --dur-scroll:400ms;           /* the scroll bar showing, or settling to rest */
+  --dur-scroll-rest:1400ms;     /* how long it stays after the last scroll on a touch screen */
   --dur-wash:1500ms;            /* the ivy washed onto the sheet */
   --dur-dissolve:2600ms;        /* the painting lifting off the paper */
   --dur-repaint:2200ms;         /* ...and painted back on, on the way back */
+  --dur-door-give:220ms;        /* ?intro=dorr: the latch gives at the tap */
+  --dur-door-swing:2400ms;      /* ...swing open as the light comes out */
+  --dur-door-walk:2600ms;       /* ...and the walk through to the form */
 }
 
 /* Less motion: small movements stop. The dissolve and the painting-in are
    skipped in app.js and transitions.css. */
 @media (prefers-reduced-motion:reduce) {
-  :root {--dur-tick:0ms; --dur-leave:0ms; --dur-hover:0ms; --dur-make-room:0ms; --dur-appear:0ms; --dur-ink:0ms; --dur-reveal:0ms; --dur-wash:0ms}
+  :root {--dur-tick:0ms; --dur-leave:0ms; --dur-hover:0ms; --dur-make-room:0ms; --dur-appear:0ms; --dur-ink:0ms; --dur-reveal:0ms; --dur-wash:0ms; --dur-scroll:0ms; --dur-door-give:0ms; --dur-door-swing:0ms; --dur-door-walk:0ms}
 }

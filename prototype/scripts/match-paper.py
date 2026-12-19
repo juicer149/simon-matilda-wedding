@@ -9,8 +9,7 @@ painting that already matches is left as it is.
 
     python3 scripts/match-paper.py
 
-Rewrites assets/generated/Fjelldalen-*.webp in place. Run it again after
-soften-details.py.
+Rewrites assets/generated/Fjelldalen-*.webp in place.
 """
 from pathlib import Path
 

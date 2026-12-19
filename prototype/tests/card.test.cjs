@@ -60,17 +60,6 @@ test('scroll and swipe do nothing; tap, Enter, space and arrow down enter', asyn
   }
 })
 
-test('painting I with ?port=i, in both formats', async () => {
-  for (const [width, art] of [[390, 'Fjelldalen-29B-I.webp'], [1440, 'Fjelldalen-29B-I-wide.webp']]) {
-    const page = await env.page({viewport: {width, height: 900}})
-    await page.open('?port=i'); await ready(page)
-    const shown = await page.evaluate(() => getComputedStyle(document.querySelector('.painting'), '::before').backgroundImage)
-    assert.match(shown, new RegExp(art.replace('.', '\\.')))
-    assert.deepEqual(page.errors, [])
-    await page.close()
-  }
-})
-
 test('with reduced motion the form opens at once', async () => {
   const page = await env.page({reducedMotion: 'reduce'})
   await page.open(); await page.waitForFunction(() => document.documentElement.hasAttribute('data-ready'))
