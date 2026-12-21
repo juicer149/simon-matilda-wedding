@@ -1,10 +1,9 @@
 {% extends "rsvp/form.html" %}
-{% load i18n %}
 {# The same form, filled in with the saved answer. #}
-{% block title %}{% translate "Mitt OSA" %}{% endblock %}
-{% block rsvp_title %}{% translate "Mitt OSA" %}{% endblock %}
+{% block title %}Mitt OSA{% endblock %}
+{% block rsvp_title %}Mitt OSA{% endblock %}
 {% block rsvp_submit_size %} wide{% endblock %}
-{% block rsvp_submit %}{% translate "Spara ändringar" %}{% endblock %}
+{% block rsvp_submit %}Spara ändringar{% endblock %}
 {% block rsvp_after %}
-<form class="not-you" method="post" action="{% url 'forget' %}">{% csrf_token %}<button class="text-link">{% translate "Inte du? Börja om" %}</button></form>
+<form class="not-you" method="post" action="{% url 'forget' %}">{% csrf_token %}<button class="text-link">Inte du? Börja om</button></form>
 {% endblock %}

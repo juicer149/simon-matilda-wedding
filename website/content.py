@@ -5,8 +5,6 @@ the same attributes, without changing the templates.
 """
 from dataclasses import dataclass
 
-from django.utils.translation import gettext_lazy as _
-
 
 @dataclass(frozen=True)
 class Course:
@@ -38,51 +36,57 @@ class Topic:
     questions: tuple
 
 
-BUS = _('Från Halmstad resecentrum går bussen kl. 15.30 till Fjelldalens slott. Tillbaka från slottet åker vi kl. 02.00. Kryssa i bussen för varje person som vill åka med.')
+BUS = 'Från Halmstad resecentrum går bussen kl. 15.30 till Fjelldalens slott. Tillbaka från slottet åker vi kl. 02.00. Kryssa i bussen för varje person som vill åka med.'
 
 # In programme order. A time earlier than the one before is after midnight.
 PROGRAM = (
-    Event('church', '12.30', _('Vigsel'), _('Vapnö kyrka'),
-          _('Kom gärna en stund före vigseln. Efteråt finns tid för lunch eller incheckning på hotellet.')),
-    Event('bus', '15.30', _('Partybuss'), _('Halmstad resecentrum'),
-          _('Partybussen avgår mot Fjelldalens slott.')),
-    Event('toast', '16.00', _('Mingel'), _('Fjelldalens slott'),
-          _('Vi samlas för mingel och en skål innan middagen.')),
+    Event('church', '12.30', 'Vigsel', 'Vapnö kyrka',
+          'Kom gärna en stund före vigseln. Efteråt finns tid för lunch eller incheckning på hotellet.'),
+    Event('bus', '15.30', 'Partybuss', 'Halmstad resecentrum',
+          'Partybussen avgår mot Fjelldalens slott.'),
+    Event('toast', '16.00', 'Mingel', 'Fjelldalens slott',
+          'Vi samlas för mingel och en skål innan middagen.'),
     # Only the start of the dinner is confirmed.
-    Event('dine', '17.00', _('Middag'), courses=(
-        Course('17.00', _('Till bords'), is_example=False),
-        Course('17.30', _('Förrätt')),
-        Course('18.30', _('Huvudrätt')),
-        Course('20.00', _('Efterrätt')),
+    Event('dine', '17.00', 'Middag', courses=(
+        Course('17.00', 'Till bords', is_example=False),
+        Course('17.30', 'Förrätt'),
+        Course('18.30', 'Huvudrätt'),
+        Course('20.00', 'Efterrätt'),
     )),
-    Event('party', '22.00', _('Fest'), _('Vi ses på dansgolvet!'),
-          _('Efter middagen fortsätter festen på slottet.')),
-    Event('night', '02.00', _('Tack för ikväll'), _('Hemresa från slottet'),
-          _('Partybussen kör tillbaka till Halmstad. Tack för att du firade med oss!')),
+    Event('party', '22.00', 'Fest', 'Vi ses på dansgolvet!',
+          'Efter middagen fortsätter festen på slottet.'),
+    Event('night', '02.00', 'Tack för ikväll', 'Hemresa från slottet',
+          'Partybussen kör tillbaka till Halmstad. Tack för att du firade med oss!'),
 )
 
 TOPICS = (
-    Topic(_('Resan dit och hem'), (
-        Question(_('Hur tar jag mig till vigseln?'), _('Vigseln börjar kl. 12.30 i Vapnö kyrka, 305 91 Halmstad. Kyrkan ligger omkring tio minuter med bil från centrala Halmstad. Du ordnar själv resan till och från kyrkan.'), 0),
-        Question(_('Var ligger festlokalen?'), _('Fjelldalens slott ligger på Fjelldalens Gård 602, 305 61 Harplinge. Från centrala Halmstad tar det ungefär 20 minuter med bil.'), 2),
-        Question(_('Varifrån går partybussen?'), BUS, 1),
+    Topic('Resan dit och hem', (
+        Question('Hur tar jag mig till vigseln?', 'Vigseln börjar kl. 12.30 i Vapnö kyrka, 305 91 Halmstad. Kyrkan ligger omkring tio minuter med bil från centrala Halmstad. Du ordnar själv resan till och från kyrkan.', 0),
+        Question('Var ligger festlokalen?', 'Fjelldalens slott ligger på Fjelldalens Gård 602, 305 61 Harplinge. Från centrala Halmstad tar det ungefär 20 minuter med bil.', 2),
+        Question('Varifrån går partybussen?', BUS, 1),
     )),
-    Topic(_('Festen'), (
-        Question(_('Vad innebär klädkoden kavaj?'), _('En kostym med skjorta och slips eller fluga passar bra, liksom en festfin klänning, kjol eller byxdress.'), 3),
-        Question(_('Är barn välkomna?'), _('Vi vill gärna fira i vuxet sällskap. Spädbarn är självklart välkomna. Lägg gärna till dem som extra gäster när du svarar.'), 4),
-        Question(_('Vem kontaktar jag om tal?'), _('Hör av dig till våra toastmasters Anton och Ronja om du vill hålla tal eller ordna ett spex.'), 5),
+    Topic('Festen', (
+        Question('Vad innebär klädkoden kavaj?', 'En kostym med skjorta och slips eller fluga passar bra, liksom en festfin klänning, kjol eller byxdress.', 3),
+        Question('Är barn välkomna?', 'Vi vill gärna fira i vuxet sällskap. Spädbarn är självklart välkomna. Lägg gärna till dem som extra gäster när du svarar.', 4),
+        Question('Vem kontaktar jag om tal?', 'Hör av dig till våra toastmasters Anton och Ronja om du vill hålla tal eller ordna ett spex.', 5),
     )),
-    Topic(_('Ditt svar'), (
-        Question(_('Hur meddelar jag specialkost?'), _('Ange allergier och kostönskemål för varje person i OSA. Du kan ändra dem senare i Mitt OSA.'), 6),
-        Question(_('Kan jag ändra mitt svar?'), _('Öppna Mitt OSA via länken i ditt bekräftelsemejl för att ändra uppgifterna för ditt sällskap.'), 7),
+    Topic('Ditt svar', (
+        Question('Hur meddelar jag specialkost?', 'Ange allergier och kostönskemål för varje person i OSA. Du kan ändra dem senare i Mitt OSA.', 6),
+        Question('Kan jag ändra mitt svar?', 'Öppna Mitt OSA via länken i ditt bekräftelsemejl för att ändra uppgifterna för ditt sällskap.', 7),
     )),
 )
 
 # Keys as in rsvp_rules.meals.MEALS.
-MEALS = (('meat', _('Kött')), ('fish', _('Fisk')), ('veg', _('Vegetariskt')))
+MEALS = (('meat', 'Kött'), ('fish', 'Fisk'), ('veg', 'Vegetariskt'))
 
-# Made-up people, shown in empty fields and in the preview's sample answer.
-EXAMPLE_NAMES = ('Astrid Exempel', 'Nils Provsson', 'Maja Testberg', 'Olle Mallgren')
+# Close friends of the couple: a little surprise, drawn at random as the
+# placeholder names in the RSVP form.
+EXAMPLE_NAMES = (
+    'Albin Larsson', 'Anton Zetterlund', 'Victor Nordqvist', 'Oliver Håkansson',
+    'Jonna Holmberg', 'Filippa Larsson', 'Alexandra Fröberg',
+)
+
+# Made up, for the design preview.
 SAMPLE_ANSWER = {
     'attending': 'yes', 'name': 'Astrid Exempel', 'email': 'astrid@example.se', 'message': '',
     'guests': [

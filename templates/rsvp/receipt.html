@@ -1,10 +1,9 @@
 {% extends "base.html" %}
-{% load i18n %}
-{% block title %}{% translate "Tack för ditt svar!" %}{% endblock %}
+{% block title %}Tack för ditt svar!{% endblock %}
 {% block content %}
 <section class="note" data-page="receipt">
-  <h1 class="heading">{% translate "Tack för ditt svar!" %}</h1>
-  <p class="sub">{% translate "Ditt provsvar visas bara här." %}</p>
-  <a class="action" href="{% url 'my_rsvp' %}" data-view="rsvp">{% translate "Mitt OSA" %}</a>
+  <h1 class="heading">Tack för ditt svar!</h1>
+  <p class="sub">Ditt provsvar visas bara här.</p>
+  <a class="action" href="{% url 'my_rsvp' %}" data-view="rsvp">Mitt OSA</a>
 </section>
 {% endblock %}

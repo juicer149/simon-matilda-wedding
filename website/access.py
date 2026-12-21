@@ -1,9 +1,9 @@
 """What a visitor may do with the RSVP.
 
-Provisional: an invitation is only remembered in the session once the card
-has been opened. Whether the QR code carries a shared or a personal code is
-still to be decided (context/django-handoff.md), and this module is the one
-place to change then.
+Every card carries the same QR code, so a visit can be known to come from an
+invitation but not from whom; guests give their name and email instead. For
+now an invitation is remembered in the session once the card has been opened,
+which decides what the menu shows but is no protection.
 """
 from datetime import datetime
 from zoneinfo import ZoneInfo

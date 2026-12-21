@@ -43,5 +43,3 @@ def painting(name):
 def clock(value):
     """12.30 as the 12:30 a <time> element wants."""
     return value.replace('.', ':')
-
-

@@ -1,5 +1,0 @@
-{% load i18n %}{% get_available_languages as LANGUAGES %}{% get_current_language as LANGUAGE_CODE %}
-<form class="lang" method="post" action="{% url 'set_language' %}" aria-label="Språk · Language">
-  {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-  {% for code, _ in LANGUAGES %}<button name="language" value="{{ code }}" lang="{{ code }}" aria-pressed="{% if code == LANGUAGE_CODE %}true{% else %}false{% endif %}">{{ code|language_name_local|capfirst }}</button>{% endfor %}
-</form>

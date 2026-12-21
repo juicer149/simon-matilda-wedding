@@ -1,41 +1,40 @@
 {% extends "base.html" %}
-{% load i18n %}
-{% block title %}{% translate "OSA" %}{% endblock %}
+{% block title %}OSA{% endblock %}
 {% block content %}
 <section class="rsvp" data-page="rsvp">
-<h1 class="visually-hidden">{% block rsvp_title %}{% translate "OSA" %}{% endblock %}</h1>
+<h1 class="visually-hidden">{% block rsvp_title %}OSA{% endblock %}</h1>
 {% block rsvp_intro %}{% endblock %}
 {# data-answer: waiting, yes or no. It decides which parts are shown (rsvp.css). #}
-<form class="rsvp-form" method="post" novalidate data-answer="{{ party.attending }}" data-guest="{% translate 'Gäst' %}" data-infant="{% translate 'Spädbarn' %}" data-max-extra="{{ party.guests.max_extra }}" data-max-guest="{{ party.guests.max_companions }}" data-max-infant="{{ party.guests.max_infants }}">
+<form class="rsvp-form" method="post" novalidate data-answer="{{ party.attending }}" data-guest="Gäst" data-infant="Spädbarn" data-max-extra="{{ party.guests.max_extra }}" data-max-guest="{{ party.guests.max_companions }}" data-max-infant="{{ party.guests.max_infants }}">
   {% csrf_token %}
   {{ party.guests.management_form }}
   {# Enter in a field sends the answer, not the first add or remove button. #}
   <button class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
   <div class="attendance" role="radiogroup" aria-labelledby="attending-question" aria-describedby="attending_error">
-    <h2 class="section-heading" id="attending-question">{% translate "Kan du komma på festen?" %}</h2>
+    <h2 class="section-heading" id="attending-question">Kan du komma på festen?</h2>
     <div class="answers">
       {% for value, label in party.answer.fields.attending.choices %}
       <label class="answer"><input type="radio" name="attending" value="{{ value }}"{% if party.attending == value %} checked{% endif %}><span>{{ label }}</span></label>
       {% endfor %}
     </div>
-    <p class="field-error" id="attending_error" role="alert"{% if not party.answer.attending.errors %} hidden{% endif %}>{% translate "Välj om du kan komma på festen." %}</p>
+    <p class="field-error" id="attending_error" role="alert"{% if not party.answer.attending.errors %} hidden{% endif %}>Välj om du kan komma på festen.</p>
   </div>
   <div class="party">
-    <h2 class="section-heading">{% translate "Gäster" %}</h2>
+    <h2 class="section-heading">Gäster</h2>
     {% for error in party.guests.non_form_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
     <div class="people">
       {% for form in party.guests %}{% include "partials/guest_panel.html" with order=forloop.counter %}{% endfor %}
     </div>
-    <button class="add-guest" name="add" value="guest"><svg aria-hidden="true" viewBox="0 0 28 28" stroke="currentColor" stroke-linecap="round" fill="none"><path d="M14 2C-2 1 -2 26 14 26S30 1 13 2" stroke-width="1.1"/><path d="M8 14Q13 13 20 14M14 8Q13 14 14 20" stroke-width="1.6"/></svg>{% translate "Lägg till gäst" %}</button>
-    <button class="add-infant" name="add" value="infant">{% translate "Har du ett spädbarn? Lägg till här" %}</button>
+    <button class="add-guest" name="add" value="guest"><svg aria-hidden="true" viewBox="0 0 28 28" stroke="currentColor" stroke-linecap="round" fill="none"><path d="M14 2C-2 1 -2 26 14 26S30 1 13 2" stroke-width="1.1"/><path d="M8 14Q13 13 20 14M14 8Q13 14 14 20" stroke-width="1.6"/></svg>Lägg till gäst</button>
+    <button class="add-infant" name="add" value="infant">Har du ett spädbarn? Lägg till här</button>
   </div>
   <div class="message-group">
-    <button class="message-toggle" type="button" aria-expanded="true" aria-controls="message-panel"><span>{% translate "Meddelande" %} <small>({% translate "valfritt" %})</small></span>{% include "partials/bloom.html" with open=False only %}</button>
+    <button class="message-toggle" type="button" aria-expanded="true" aria-controls="message-panel"><span>Meddelande <small>(valfritt)</small></span>{% include "partials/bloom.html" with open=False only %}</button>
     <div class="message-panel" id="message-panel"><div class="field" data-wash="3"><label class="visually-hidden" for="{{ party.answer.message.id_for_label }}">{{ party.answer.message.label }}</label>{{ party.answer.message }}</div></div>
   </div>
   <div class="send">
-    <button class="action{% block rsvp_submit_size %}{% endblock %}">{% block rsvp_submit %}{% translate "Skicka svar" %}{% endblock %}</button>
-    <p class="sub small">{% translate "Provsvar · Använd fiktiva uppgifter" %}</p>
+    <button class="action{% block rsvp_submit_size %}{% endblock %}">{% block rsvp_submit %}Skicka svar{% endblock %}</button>
+    <p class="sub small">Provsvar · Använd fiktiva uppgifter</p>
   </div>
 </form>
 {% block rsvp_after %}{% endblock %}

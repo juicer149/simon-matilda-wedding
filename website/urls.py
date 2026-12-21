@@ -2,7 +2,7 @@ from django.urls import path
 
 from . import views
 
-# One address per page in both languages. /osa/ is the permanent address
+# /osa/ is the permanent address
 # meant for the printed QR code.
 urlpatterns = [
     path('', views.home, name='home'),

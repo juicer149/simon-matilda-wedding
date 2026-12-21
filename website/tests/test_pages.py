@@ -1,7 +1,6 @@
 from datetime import date
 from unittest.mock import patch
 
-from django.conf import settings
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 
@@ -25,9 +24,6 @@ def extra(number, kind='guest', **fields):
 
 
 class PageCase(SimpleTestCase):
-    def setUp(self):
-        self.client.defaults['HTTP_ACCEPT_LANGUAGE'] = 'sv-SE,sv;q=0.9'
-
     def invite(self):
         self.client.get(reverse('invite'))
 
@@ -53,31 +49,14 @@ class GuideTests(PageCase):
                 now.return_value.date.return_value = day
                 self.assertContains(self.client.get(reverse('home')), text)
 
+    def test_the_site_is_swedish_whatever_the_browser_asks_for(self):
+        page = self.client.get(reverse('program'), headers={'accept-language': 'en-GB'})
+        self.assertContains(page, 'Lördag 7 augusti 2027')
+
     def test_bus_facts_are_the_same_everywhere(self):
         self.invite()
         for page in ('info', 'rsvp'):
             self.assertContains(self.client.get(reverse(page)), 'Från Halmstad resecentrum går bussen kl. 15.30')
-
-
-class LanguageTests(PageCase):
-    def language(self, header):
-        return self.client.get(reverse('home'), headers={'accept-language': header})['Content-Language']
-
-    def test_scandinavians_get_swedish_and_others_english(self):
-        for header, expected in (('sv-SE,sv;q=0.9,en;q=0.8', 'sv'), ('nb-NO', 'sv'), ('da', 'sv'), ('en-GB,en;q=0.9', 'en'), ('de-DE,de;q=0.9', 'en'), ('', 'sv')):
-            with self.subTest(header):
-                self.assertEqual(self.language(header), expected)
-
-    def test_a_choice_wins_over_the_browser(self):
-        response = self.client.post(reverse('set_language'), {'language': 'en', 'next': reverse('program')})
-        self.assertRedirects(response, reverse('program'), fetch_redirect_response=False)
-        self.assertContains(self.client.get(reverse('program')), 'Ceremony')
-
-    def test_every_text_is_translated(self):
-        catalogue = (settings.LOCALE_PATHS[0] / 'en/LC_MESSAGES/django.po').read_text(encoding='utf-8')
-        entries = catalogue.split('\n\n')[1:]
-        self.assertGreater(len(entries), 90)
-        self.assertEqual([entry for entry in entries if entry.rstrip().endswith('msgstr ""') or '#, fuzzy' in entry], [])
 
 
 class AccessTests(PageCase):
@@ -112,7 +91,6 @@ class AccessTests(PageCase):
 
 class RsvpTests(PageCase):
     def setUp(self):
-        super().setUp()
         self.invite()
 
     def saved(self):

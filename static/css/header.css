@@ -1,4 +1,4 @@
-/* The monogram, the language and the menu. It stays still while the page
+/* The monogram and the menu. It stays still while the page
    under it changes; only the painted marker moves. */
 .masthead {position:relative; padding-top:11px; text-align:center}
 .brand {display:block; width:88px; margin:0 auto}
@@ -41,10 +41,3 @@ html:not(.js) .site-nav a[aria-current]::after {content:""; inset-inline:-3px}
 }
 .site-nav .nav-ink[data-visible] {opacity:1}
 .site-nav .nav-ink[data-moving] {transition:width var(--dur-move) var(--ease-glide), transform var(--dur-move) var(--ease-glide), opacity .3s ease}
-
-.lang {position:absolute; top:max(2px, env(safe-area-inset-top)); right:0; z-index:5; display:flex}
-.lang button {padding:8px 6px; font:500 15px var(--serif); letter-spacing:.03em; color:var(--ink-soft)}
-.lang button[aria-pressed="true"] {color:var(--ink); text-decoration:underline; text-decoration-color:var(--gold); text-underline-offset:4px}
-/* On the narrow sheet there is room for the other language only. */
-.masthead .lang button[aria-pressed="true"] {display:none}
-.masthead .lang {right:-8px}

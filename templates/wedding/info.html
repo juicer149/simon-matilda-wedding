@@ -1,9 +1,8 @@
 {% extends "base.html" %}
-{% load i18n %}
-{% block title %}{% translate "Bra att veta" %}{% endblock %}
+{% block title %}Bra att veta{% endblock %}
 {% block content %}
 <section class="faq" data-page="info">
-  <h1 class="visually-hidden">{% translate "Bra att veta" %}</h1>
+  <h1 class="visually-hidden">Bra att veta</h1>
   {% for topic in topics %}
   <h2 class="heading">{{ topic.title }}</h2>
   {% for question in topic.questions %}{% include "wedding/question.html" %}{% endfor %}

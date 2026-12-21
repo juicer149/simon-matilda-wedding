@@ -1,9 +1,8 @@
 {% extends "base.html" %}
-{% load i18n %}
-{% block title %}{% translate "Program" %}{% endblock %}
+{% block title %}Program{% endblock %}
 {% block content %}
 <section class="program" data-page="program">
-  <h1 class="heading">{% translate "Program" %}</h1>
+  <h1 class="heading">Program</h1>
   <p class="sub"><time datetime="{{ wedding.date|date:'Y-m-d' }}">{{ wedding.date|date:"l j F Y"|capfirst }}</time></p>
   <div class="agenda" data-wedding-date="{{ wedding.date|date:'Y-m-d' }}" data-time-zone="{{ wedding.time_zone }}" data-preview-minutes="{{ preview_minutes }}">
     {% for event in events %}{% include "wedding/event.html" with order=forloop.counter0 last=forloop.last %}{% endfor %}

@@ -133,6 +133,7 @@ visit('a party of three replies, removes one and saves again', still, async page
   await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   const guests = page.locator('.guest-card')
+  assert.match(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).getAttribute('placeholder'), /^\S+ \S+$/)
   await guests.nth(0).getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
   await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('astrid@example.se')
   await guests.nth(0).getByRole('radio', {name: 'Fisk'}).check()
@@ -214,22 +215,19 @@ visit('everything can be read and sent without JavaScript', {javaScriptEnabled: 
 })
 
 for (const width of [320, 375, 1280]) {
-  visit(`nothing is wider than the page at ${width}px, in either language`, {viewport: {width, height: 800}, ...still}, async page => {
-    for (const locale of ['sv', 'en']) {
-      await page.context().addCookies([{name: 'django_language', value: locale, url: base}])
-      await page.request.get(base + '/inbjudan/')
-      for (const address of ['/', '/program/', '/bra-att-veta/', '/osa/', '/osa/ny-lank/']) {
-        await page.goto(base + address)
-        if (address === '/osa/') await page.locator('[name="attending"]').first().check()
-        const wide = await page.evaluate(() => {
-          const sheet = document.querySelector('.page').getBoundingClientRect()
-          return [...document.querySelectorAll('.page :is(a,button,h1,h2,p,strong,.field,.dish-name)')].filter(node => {
-            const box = node.getBoundingClientRect()
-            return box.width > 1 && (box.left < sheet.left - 1 || box.right > sheet.right + 1 || node.scrollWidth > node.clientWidth + 12 && node.clientWidth)
-          }).map(node => node.className + ':' + node.textContent.trim().slice(0, 30))
-        })
-        assert.deepEqual(wide, [], `${locale} ${address}`)
-      }
+  visit(`nothing is wider than the page at ${width}px`, {viewport: {width, height: 800}, ...still}, async page => {
+    await page.request.get(base + '/inbjudan/')
+    for (const address of ['/', '/program/', '/bra-att-veta/', '/osa/', '/osa/ny-lank/']) {
+      await page.goto(base + address)
+      if (address === '/osa/') await page.locator('[name="attending"]').first().check()
+      const wide = await page.evaluate(() => {
+        const sheet = document.querySelector('.page').getBoundingClientRect()
+        return [...document.querySelectorAll('.page :is(a,button,h1,h2,p,strong,.field,.dish-name)')].filter(node => {
+          const box = node.getBoundingClientRect()
+          return box.width > 1 && (box.left < sheet.left - 1 || box.right > sheet.right + 1 || node.scrollWidth > node.clientWidth + 12 && node.clientWidth)
+        }).map(node => node.className + ':' + node.textContent.trim().slice(0, 30))
+      })
+      assert.deepEqual(wide, [], address)
     }
   })
 }

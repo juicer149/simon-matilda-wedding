@@ -1,9 +1,9 @@
-{% load static i18n %}
+{% load static %}
 {# One guest's meal: a native radio group. #}
 <div class="meal-picker" role="radiogroup" aria-labelledby="{{ form.meal.auto_id }}_label" aria-describedby="{{ form.meal.auto_id }}_error" aria-required="true">
   <div class="meal-caption">
-    <h3 class="category" id="{{ form.meal.auto_id }}_label">{% translate "Matval" %}</h3>
-    <button type="button" class="text-link needs-js" data-dialog="menu-dialog">{% translate "Visa meny" %}</button>
+    <h3 class="category" id="{{ form.meal.auto_id }}_label">Matval</h3>
+    <button type="button" class="text-link needs-js" data-dialog="menu-dialog">Visa meny</button>
   </div>
   <div class="meal-options">
     {% for key, name in meals %}
@@ -14,5 +14,5 @@
     </label>
     {% endfor %}
   </div>
-  <p class="field-error" id="{{ form.meal.auto_id }}_error" role="alert"{% if not form.meal.errors %} hidden{% endif %}>{% translate "Välj kött, fisk eller vegetariskt." %}</p>
+  <p class="field-error" id="{{ form.meal.auto_id }}_error" role="alert"{% if not form.meal.errors %} hidden{% endif %}>Välj kött, fisk eller vegetariskt.</p>
 </div>

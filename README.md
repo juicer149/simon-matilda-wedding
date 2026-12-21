@@ -37,7 +37,6 @@ Open http://127.0.0.1:8000/ for the guide and `/inbjudan/` for the card. Add `?p
 | `website/access.py` | Who sees the RSVP, and whether it is open. |
 | `website/forms.py` | The RSVP form and its guests, checked with `rsvp_rules`. |
 | `static/css/`, `static/js/` | One small file per part. Values come from `palette.css` and `tokens.css`. |
-| `locale/en/` | English. Swedish is the source text. Run `makemessages` and `compilemessages` after changing a text (needs gettext). |
 
 Paintings, fonts and washes are served from `prototype/assets/` under `/static/assets/`, so new illustrations are picked up without copying.
 

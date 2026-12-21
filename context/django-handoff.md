@@ -11,7 +11,7 @@ Bröllopet är den 7 augusti 2027 i Halmstad. Sidan ska vara redo när inbjudnin
 | Matval | PR #7 (`design/osa-watercolor-controls`) innehåller vald ko, fisk och morot som frilagda PNG, dämpat viloläge, individuella färgmarkeringar och gemensam målarkomponent. |
 | Antal gäster | PR #8 (`design/rsvp-extra-guest-limit`) ändrar standardvärdet till två extra gäster och bevarar miljövariabel för gränsen. |
 | Sammanhållen design | Den sammanhållna guiden samlar Hem, Program, Bra att veta och OSA, inklusive gästsektioner, gemensamma dialoger, stabil navigation och en bistjälk för middagen. Öppna lokalt. Lägg till `?preview=1` för att prova olika behörighetslägen och tider. |
-| Django, första steget | Etablerat: mallar, gemensamma komponenter, statiskt innehåll, svenska och engelska. Se projektets README. |
+| Django, första steget | Etablerat: mallar, gemensamma komponenter, statiskt innehåll. Sidan är bara på svenska. Se projektets README. |
 | Modeller och PostgreSQL | Ännu ej etablerade. |
 
 PR #8 bygger vidare på PR #7. Båda dessa grenar ingår i den sammanhållna överlämningen. Undvik att lägga provbilder, referensbilder eller jämförelsevarianter i repot. Behåll valda, transparenta bildassets och använd Git-historiken för äldre genomarbetade alternativ.
@@ -26,8 +26,10 @@ PR #8 bygger vidare på PR #7. Båda dessa grenar ingår i den sammanhållna öv
 
 Utseendet finns nu i `templates/` och `static/` och är jämfört med den fristående guiden. Ändra det där framöver. Nya illustrationer läggs som tidigare i `prototype/assets/`. Guidens egna bilder (programmet, paret, laveringarna, rankan och monogrammet) finns i `static/images/`.
 
-Följande är **preliminärt** och väntar på besluten nedan:
+Övriga punkter är **preliminära** och väntar på besluten nedan:
 
+- **Beslutat:** alla kort får samma QR-kod, så att de kan beställas i en upplaga. Gästen identifieras därför med namn och mejl i OSA, och ändringar görs via den personliga länken i mejlet. Paret stämmer av svaren mot gästlistan.
+- **Beslutat:** ingen språkväxlare. Alla gäster kan svenska.
 - `/osa/` leder till kortet `/inbjudan/` tills kortet har öppnats i webbläsaren. Det styr vad menyn visar men är ingen åtkomstkontroll. Allt sitter i `website/access.py`.
 - Högst en medföljande gäst och ett spädbarn. Spädbarn har inget matval. Kontaktpersonen räknas alltid som deltagare vid ja.
 - Svaret finns bara i serverprocessens minne och inga mejl skickas.
@@ -106,7 +108,7 @@ Utgå från befintlig uppdelning i `prototype/css/` och `prototype/` och återan
 
 - Visa ny OSA bara när svarstiden är öppen och besökaren har nått sidan via den avsedda inbjudningsvägen. En gemensam ogenomskinlig inbjudningskod kan växlas in till en serverbaserad inträdessession och en ren URL. Vanliga besökare ska kunna läsa all bröllopsinformation.
 - En personlig OSA-länk eller auktoriserad session kopplas till precis ett OSA-svar. Visa då Mitt OSA. Efter deadline kan ägaren läsa sitt svar och får en kontaktväg för ändring. Servern avgör skrivbehörighet. Navigationsvisningen är en följd av den behörigheten.
-- En gemensam QR-kod per alla kort ger begränsad åtkomstkontroll och möjliggör inte spårning av unika nådda kort. Om individuella kort behöver kunna följas krävs olika inbjudningsidentiteter. Besluta gemensam eller individuell kod före tryck.
+- En gemensam QR-kod per alla kort ger begränsad åtkomstkontroll och möjliggör inte spårning av unika nådda kort. Om individuella kort behöver kunna följas krävs olika inbjudningsidentiteter. Beslutet är en gemensam kod.
 - `RSVP_INVITATION_COUNT` är ett förslag för antal utskickade kort. Följ antal unika registrerade svar, ja och nej, skilt från totalt antal deltagare. Ta beslut om en varningsgräns eller ett hårt tak med buffert och adminundantag. Om en hård kapacitetsgräns införs måste nya svar och kontrollen ligga i samma transaktion, och uppdatering av befintligt svar ska fungera även vid uppnådd gräns. Hantera trafik och spam med den redan föreslagna servervalideringen av Turnstile, frekvensbegränsning och teknisk loggning.
 
 ## Deltagare, kontaktperson och Alloy

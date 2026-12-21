@@ -35,7 +35,6 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'website.middleware.GuestLocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -51,7 +50,6 @@ TEMPLATES = [{
     'OPTIONS': {
         'context_processors': [
             'django.template.context_processors.request',
-            'django.template.context_processors.i18n',
             'website.context_processors.site',
         ],
     },
@@ -65,10 +63,8 @@ CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'
 SESSION_ENGINE = 'django.contrib.sessions.backends.cache'
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 
-# Swedish is the source language of every text; locale/en holds the English.
+# Swedish only. USE_I18N gives Swedish month names and Django's own messages.
 LANGUAGE_CODE = 'sv'
-LANGUAGES = [('sv', 'Svenska'), ('en', 'English')]
-LOCALE_PATHS = [BASE_DIR / 'locale']
 USE_I18N = True
 USE_TZ = True
 TIME_ZONE = WEDDING['timeZone']

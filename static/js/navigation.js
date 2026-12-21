@@ -57,8 +57,6 @@ export function navigation(mount) {
     shown = {path, title: page.title, view: page.view}
     if (push) history.pushState(null, '', path)
     document.title = page.title
-    const next = document.querySelector('.lang [name="next"]')
-    if (next) next.value = path
     for (const link of nav.querySelectorAll('a')) link.dataset.view === page.view ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')
     placeInk()
     scrollTo({top: push ? 0 : page.scroll, behavior: 'instant'})

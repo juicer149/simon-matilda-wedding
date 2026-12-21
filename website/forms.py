@@ -7,7 +7,6 @@ the rules here follow the approved design until then.
 from django import forms
 from django.conf import settings
 from django.forms import BaseFormSet, formset_factory
-from django.utils.translation import gettext_lazy as _
 
 from rsvp_rules.email import looks_like_email, normalise
 from rsvp_rules.meals import validate_meal
@@ -25,13 +24,13 @@ MAX_COMPANIONS = max(MAX_EXTRA - 1, MAX_INFANTS)
 def _name(value):
     value = clean_line(value, LIMITS.name_max_length)
     if not is_name(value):
-        raise forms.ValidationError(_('Skriv ett namn med bokstäver.'))
+        raise forms.ValidationError('Skriv ett namn med bokstäver.')
     return value
 
 
 def _email(value):
     if not looks_like_email(value, LIMITS.email_max_length):
-        raise forms.ValidationError(_('Skriv en hel mejladress, till exempel namn@example.se.'))
+        raise forms.ValidationError('Skriv en hel mejladress, till exempel namn@example.se.')
     return normalise(value)
 
 
@@ -39,7 +38,7 @@ class EmailField(forms.CharField):
     widget = forms.EmailInput(attrs={'autocomplete': 'email'})
 
     def __init__(self, **kwargs):
-        super().__init__(max_length=LIMITS.email_max_length, error_messages={'required': _('Skriv din mejladress.')}, **kwargs)
+        super().__init__(max_length=LIMITS.email_max_length, error_messages={'required': 'Skriv din mejladress.'}, **kwargs)
 
     def clean(self, value):
         return _email(super().clean(value))
@@ -47,18 +46,18 @@ class EmailField(forms.CharField):
 
 class AnswerForm(forms.Form):
     attending = forms.ChoiceField(
-        choices=[('yes', _('Ja, gärna')), ('no', _('Tyvärr inte'))],
-        error_messages={'required': _('Välj om du kan komma på festen.')},
+        choices=[('yes', 'Ja, gärna'), ('no', 'Tyvärr inte')],
+        error_messages={'required': 'Välj om du kan komma på festen.'},
     )
     name = forms.CharField(
-        label=_('Namn'), max_length=LIMITS.name_max_length,
+        label='Namn', max_length=LIMITS.name_max_length,
         widget=forms.TextInput(attrs={'autocomplete': 'name'}),
-        error_messages={'required': _('Skriv ditt namn.')},
+        error_messages={'required': 'Skriv ditt namn.'},
     )
-    email = EmailField(label=_('Mejl'))
+    email = EmailField(label='Mejl')
     message = forms.CharField(
-        label=_('Meddelande'), required=False, max_length=LIMITS.message_max_length,
-        widget=forms.Textarea(attrs={'rows': 2, 'placeholder': _('Skriv en hälsning till oss …')}),
+        label='Meddelande', required=False, max_length=LIMITS.message_max_length,
+        widget=forms.Textarea(attrs={'rows': 2, 'placeholder': 'Skriv en hälsning till oss …'}),
     )
 
     def clean_name(self):
@@ -71,15 +70,15 @@ class AnswerForm(forms.Form):
 class GuestForm(forms.Form):
     kind = forms.ChoiceField(choices=[(kind, kind) for kind in ('contact', 'guest', 'infant')], widget=forms.HiddenInput)
     name = forms.CharField(
-        label=_('Namn'), required=False, max_length=LIMITS.name_max_length,
+        label='Namn', required=False, max_length=LIMITS.name_max_length,
         widget=forms.TextInput(attrs={'autocomplete': 'off'}),
     )
     meal = forms.CharField(required=False)   # checked as the whole list in clean()
     diet = forms.CharField(
-        label=_('Allergier eller specialkost'), required=False, max_length=LIMITS.diet_max_length,
-        widget=forms.TextInput(attrs={'placeholder': _('Till exempel glutenfritt')}),
+        label='Allergier eller specialkost', required=False, max_length=LIMITS.diet_max_length,
+        widget=forms.TextInput(attrs={'placeholder': 'Till exempel glutenfritt'}),
     )
-    bus = forms.BooleanField(label=_('Åker med partybussen'), required=False)
+    bus = forms.BooleanField(label='Åker med partybussen', required=False)
 
     meals = MEALS
 
@@ -91,7 +90,7 @@ class GuestForm(forms.Form):
         kind = data.get('kind')
         if kind in ('guest', 'infant') and 'name' in data:
             if not data['name'].strip():
-                self.add_error('name', _('Ange gästens namn.'))
+                self.add_error('name', 'Ange gästens namn.')
             else:
                 try:
                     data['name'] = _name(data['name'])
@@ -103,7 +102,7 @@ class GuestForm(forms.Form):
             try:
                 data['meal'] = validate_meal(self.data.getlist(self.add_prefix('meal')), attending=True)
             except ValueError:
-                self.add_error('meal', _('Välj kött, fisk eller vegetariskt.'))
+                self.add_error('meal', 'Välj kött, fisk eller vegetariskt.')
         return data
 
 
@@ -127,14 +126,14 @@ class BaseGuestFormSet(BaseFormSet):
         extra = len(kinds) - 1
         if (kinds[:1] != ['contact'] or kinds.count('contact') != 1 or extra > MAX_EXTRA
                 or kinds.count('infant') > MAX_INFANTS or kinds.count('guest') > MAX_COMPANIONS):
-            raise forms.ValidationError(_('Sällskapet har fler gäster än inbjudan gäller för. Hör av dig till oss om något inte stämmer.'))
+            raise forms.ValidationError('Sällskapet har fler gäster än inbjudan gäller för. Hör av dig till oss om något inte stämmer.')
 
 
 GuestFormSet = formset_factory(GuestForm, formset=BaseGuestFormSet, extra=0, max_num=1 + MAX_EXTRA, absolute_max=1 + MAX_EXTRA)
 
 
 class RecoverForm(forms.Form):
-    email = EmailField(label=_('Mejl'))
+    email = EmailField(label='Mejl')
 
 
 class Party:

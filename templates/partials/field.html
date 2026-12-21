@@ -1,7 +1,6 @@
-{% load i18n %}
 {# A painted text field: field, wash (0–13), and optionally optional, placeholder. #}
 <div class="field" data-wash="{{ wash }}">
-  <label class="key" for="{{ field.id_for_label }}">{{ field.label }}{% if optional %} <small>({% translate "valfritt" %})</small>{% endif %}</label>
+  <label class="key" for="{{ field.id_for_label }}">{{ field.label }}{% if optional %} <small>(valfritt)</small>{% endif %}</label>
   {{ field }}
 </div>
 <p class="field-error" id="{{ field.auto_id }}_error" role="alert"{% if not field.errors %} hidden{% endif %}>{% if field.errors %}{{ field.errors.0 }}{% else %}{{ missing }}{% endif %}</p>

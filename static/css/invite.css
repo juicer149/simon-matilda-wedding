@@ -13,7 +13,6 @@ html:has(#invite),.card {height:100%; overflow:hidden}
   overflow:hidden;
 }
 .js[data-card="ready"] #invite {cursor:pointer}
-.card .lang {right:max(8px, env(safe-area-inset-right)); top:max(6px, env(safe-area-inset-top))}
 
 /* The painting, in the format of the screen. */
 .scene {
@@ -58,5 +57,5 @@ html:has(#invite),.card {height:100%; overflow:hidden}
 .js:is([data-card="painting"],[data-card="dissolving"],[data-card="gone"]) .painting::before,
 .js:is([data-card="painting"],[data-card="dissolving"],[data-card="gone"]) .painting::after {visibility:hidden}
 :is([data-card="painting"],[data-card="dissolving"]) .painting canvas {opacity:1}
-.js :is(.details,.lang) {transition:opacity var(--dur-appear) var(--ease-fade)}
-.js:not([data-card="ready"]) :is(.details,.lang) {opacity:0; pointer-events:none}
+.js .details {transition:opacity var(--dur-appear) var(--ease-fade)}
+.js:not([data-card="ready"]) .details {opacity:0; pointer-events:none}

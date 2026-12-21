@@ -64,7 +64,7 @@ async function enter(url) {
 // The whole card is a tap target. Scrolling and swiping do nothing, so the
 // long transition never starts by mistake.
 document.addEventListener('click', event => {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.target.closest('.lang, .preview-bar')) return
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.target.closest('.preview-bar')) return
   event.preventDefault()
   enter((event.target.closest('a') ?? portal).href)
 })

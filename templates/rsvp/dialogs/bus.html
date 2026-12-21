@@ -1,7 +1,7 @@
 {% extends "partials/dialog.html" %}
-{% load i18n wedding %}
+{% load wedding %}
 {% block dialog_id %}bus-dialog{% endblock %}
 {% block dialog_label %}bus-dialog-title{% endblock %}
 {% block dialog_title_id %}bus-dialog-title{% endblock %}
-{% block dialog_title %}{% translate "Partybussen" %}{% endblock %}
+{% block dialog_title %}Partybussen{% endblock %}
 {% block dialog_body %}<div class="dialog-art">{% painting "bus" %}</div><p class="dialog-copy">{{ bus_text }}</p>{% endblock %}

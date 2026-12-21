@@ -1,4 +1,4 @@
-{% load static i18n wedding %}
+{% load static wedding %}
 {# The dinner's own times, on an offshoot that program.js draws and grows. #}
 <div class="course-detail">
   <svg class="course-branch" viewBox="0 0 70 220" preserveAspectRatio="none" aria-hidden="true"><path class="course-stem stalk-wash" pathLength="1"/><path class="course-stem stalk-line" pathLength="1"/><path class="course-stem stalk-gilt" pathLength="1" transform="translate(.6 0)"/></svg>
@@ -10,5 +10,5 @@
     </li>
     {% endfor %}
   </ol>
-  <p class="course-label" id="course-note">{% translate "Tider efter 17.00 är exempel" %}</p>
+  <p class="course-label" id="course-note">Tider efter 17.00 är exempel</p>
 </div>
