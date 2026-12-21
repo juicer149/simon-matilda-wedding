@@ -71,6 +71,8 @@ Den aktiva menylänken fungerar som sidrubrik. Ja markeras med en blå fläck oc
 
 Den fristående skissen innehåller egna kopior av komponenterna, konfigurationen och bilderna. Uppdatera även skissen när gemensamma komponenter ändras. Nästa steg är att fortsätta finslipa OSA och fylla på menydialogen när rätterna är klara.
 
+Skissen använder standardgränsen två extra gäster utöver kontaktpersonen, från `RSVP_MAX_EXTRA_GUESTS` i `.env.example`.
+
 ## Matval i OSA
 
 Varje gäst i ett sällskap som tackat ja väljer en rätt. Inget matval är förvalt. Grupperna har olika namn, så ett byte för en gäst påverkar bara den gästen. Allergier och specialkost anges separat. När hela sällskapet tackar nej sparas inget matval.

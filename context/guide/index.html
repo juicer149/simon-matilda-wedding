@@ -695,6 +695,7 @@ function createDisclosureGroup({ paint } = {}) {
 
 
 const wedding = Object.freeze({"date":"2027-08-07","timeZone":"Europe/Stockholm"});
+const maxExtraGuests = 2;
 
 function renderWeddingDates(page) {
   const date = new Date(wedding.date);
@@ -1051,7 +1052,7 @@ function mount(stage,index){
      numberGuests()
      pigment(guest)
    }
-   find('[data-add]').hidden=find('.people').children.length>=6
+   find('[data-add]').hidden=find('.people').children.length-1>=maxExtraGuests
  }
  person(true)
  find('[data-add]').onclick=()=>person(false)
