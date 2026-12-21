@@ -2,9 +2,12 @@
 
 A mobile-first wedding website with a shared QR-code RSVP link, an animated watercolor entrance, and a guest photo gallery.
 
-The project starts with the RSVP flow for the printed invitations. The guests use a shared entry point and receive a personal link to manage their own party's response. The wedding guide and photo gallery follow in later stages.
+The current static design combines Home, Program, practical information and RSVP. The earlier prototype contains the watercolor entrance, simulated submission, personal editing and email flows. Open [the approved interactive guide](context/guide/index.html) locally, or add `?preview=1` to exercise invitation states and schedule times. Django and PostgreSQL are planned for the next implementation stage.
 
 ## Project notes
+
+- [Lead developer brief](BRIEF.md) and [Django handoff](context/django-handoff.md) describe the design baseline, component structure and outstanding model decisions.
+- [Wedding guide](context/guide/README.md) documents the current interactive design.
 
 - [RSVP rules](context/osa.md) covers guest access, deadlines, attendance lists, and the admin audit trail.
 - [Mobile prototype](context/design.md) describes the entrance animation and the screens to prototype.

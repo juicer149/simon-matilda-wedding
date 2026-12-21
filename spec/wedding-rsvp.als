@@ -5,6 +5,9 @@ sig Guest { party: one Response }
 // Abstract identities for opaque UUIDs. Values have no order.
 sig Version {}
 
+abstract sig Meal {}
+one sig Meat, Fish, Vegetarian extends Meal {}
+
 abstract sig Status {}
 one sig Coming, Declined extends Status {}
 
@@ -22,9 +25,12 @@ sig Answer {
   partyOf: one Response,
   status: one Status,
   busChoices: set Guest,
+  meals: Guest -> lone Meal,
   dietChoices: set Guest
 } {
   busChoices + dietChoices in party.partyOf
+  status = Coming implies meals.Meal = party.partyOf
+  status = Declined implies no meals
 }
 
 sig EditEvent {
@@ -62,6 +68,7 @@ pred sameAnswer[a, b: Answer] {
   a.status = b.status
   a.busChoices = b.busChoices
   a.dietChoices = b.dietChoices
+  a.meals = b.meals
 }
 
 pred sameData[prior, nextState: Snapshot] {
@@ -294,6 +301,13 @@ pred StaleAdminFormAfterDeadline {
   }
 }
 
+assert ExactlyOneMealPerAttendingGuest {
+  all s: Snapshot, g: Guest | let a = g.party.(s.answers) |
+    (a.status = Coming implies one g.(a.meals)) and
+    (a.status = Declined implies no g.(a.meals))
+}
+
+check ExactlyOneMealPerAttendingGuest for 5
 run LateGuestThenAdminCorrection for 5
 run ReceivedBeforeDeadlineProcessedAfter for 5
 run StaleTabCannotUndoBusChange for 5

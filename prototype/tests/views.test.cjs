@@ -34,6 +34,8 @@ test('an answer is remembered: OSA opens Mitt OSA, which can be forgotten', asyn
   await page.click('.bus')
   await page.click('#add'); await settle(page)
   await page.fill('.guest:nth-child(2) [name=guest]', 'Bo Berg')
+  await page.click('.guest:first-child [data-dish=meat]')
+  await page.click('.guest:nth-child(2) [data-dish=fish]')
   await page.click('#submit'); await shown(page, 'article')
   assert.match(await page.textContent('article h2'), /Tack för ditt svar/)
   await shot(page, 'thanks')
@@ -44,6 +46,8 @@ test('an answer is remembered: OSA opens Mitt OSA, which can be forgotten', asyn
   assert.equal(await page.inputValue('[name=contact]'), 'Albin Larsson')
   assert.equal(await page.locator('.guest').count(), 2)
   assert.equal(await page.isChecked('.guest:first-child [name=bus]'), true)
+  assert.equal(await page.isChecked('.guest:first-child [value=meat]'), true)
+  assert.equal(await page.isChecked('.guest:nth-child(2) [value=fish]'), true)
   assert.match(await page.textContent('.not-you'), /Albin Larsson/)
   await shot(page, 'mine')
 

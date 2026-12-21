@@ -43,7 +43,12 @@
   mask:var(--wash-field) 0 0 / 100% 100% no-repeat;
   transition:background-color var(--dur-hover) var(--ease-settle);
 }
-.field:focus-within::before {background:var(--focus); mask-image:var(--wash-pane); opacity:.45}
+.field::before {
+  mask-image:var(--wash-pane);
+  opacity:var(--field-wash-rest-opacity);
+  transition:background-color var(--dur-hover) var(--ease-settle), opacity var(--dur-hover) var(--ease-settle);
+}
+.field:focus-within::before {background:var(--focus); opacity:var(--field-wash-focus-opacity)}
 .choices label:has(:checked) {color:var(--on-action)}
 .choices label:has(:checked)::before {background:var(--chosen); mask-image:var(--wash-pane)}
 .choices label:has(:checked:is([value="Nej"]))::before {background:var(--declined)}

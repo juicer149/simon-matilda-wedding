@@ -1,0 +1,24 @@
+.meal-picker,.meal-menu { --meal-paper:#fff3e3; --meal-ink:#40596c; color:var(--meal-ink); font-family:var(--serif,SMText),Georgia,serif }
+.meal-picker { margin:12px auto 10px; width:100% }
+.meal-caption { display:flex;align-items:center;justify-content:space-between;padding:0 10px; }
+.meal-caption span,.meal-menu h2 { font:400 17px var(--display,SMCap),Georgia,serif;letter-spacing:.065em }
+.meal-caption button,.meal-menu .menu-close { color:inherit;background:none;border:0;font:italic 18px var(--serif,SMText),Georgia,serif;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#bb9355;cursor:pointer;min-height:44px }
+.meal-options { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:1px }
+.meal-options [data-dish] { position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;min-width:0;cursor:pointer;padding:9px 0;background:none;border:0;color:var(--meal-ink);font:500 clamp(15px,4.7vw,18px)/1.2 var(--serif,SMText),Georgia,serif }
+.meal-options [data-dish=meat] { --meal-mark:var(--meal-meat-mark);--meal-mark-ink:var(--meal-meat-text) }
+.meal-options [data-dish=fish] { --meal-mark:var(--meal-fish-mark);--meal-mark-ink:var(--meal-fish-text) }
+.meal-options [data-dish=veg] { --meal-mark:var(--meal-veg-mark);--meal-mark-ink:var(--meal-veg-text) }
+.meal-options .meal-painting { display:block;width:var(--meal-art-size);height:var(--meal-art-size);max-width:100%;object-fit:contain;opacity:var(--meal-idle-opacity);filter:saturate(var(--meal-idle-saturation)) brightness(1.04);transition:opacity .42s ease,filter .42s ease,transform .35s ease }
+.meal-options [data-dish]:is(:has(:checked),[aria-pressed=true]) .meal-painting { transform:scale(1.12);opacity:1;filter:none }
+.meal-options .dish-name { position:relative;isolation:isolate;display:block;text-align:center;min-width:min(76px,100%);max-width:100%;padding:4px 0;transition:color .35s ease }
+.meal-options .dish-name::before { content:"";position:absolute;z-index:-1;pointer-events:none;inset:-8px -8px;mask:var(--meal-dab) center/100% 100% no-repeat;background:var(--meal-mark);opacity:0;transform:rotate(-3deg) scale(.94);transition:opacity .35s ease,transform .35s ease }
+.meal-options [data-dish]:is(:has(:checked),[aria-pressed=true]) .dish-name { color:var(--meal-mark-ink);text-decoration:none }
+.meal-options [data-dish]:is(:has(:checked),[aria-pressed=true]) .dish-name::before { opacity:1;transform:rotate(-3deg) scale(1) }
+.meal-options label input[type=radio] { position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer }
+.meal-options label:has(:focus-visible) { outline:2px solid currentColor;outline-offset:1px }
+.meal-menu { padding:28px 14px 18px;box-sizing:border-box;width:min(92%,370px);max-height:90%;margin:auto;border:0;text-align:center;background:var(--meal-paper) var(--texture,none) repeat;background-size:230px;box-shadow:0 8px 40px #35425135 }
+.meal-menu::backdrop { background:#35425161 }
+.meal-menu h2 { font-size:23px;margin:0 0 24px }
+.meal-menu p { font:italic 19px/1.35 var(--serif,SMText),Georgia,serif;margin:26px 8px 14px }
+@media(prefers-reduced-motion:reduce){.meal-options .meal-painting,.meal-options .dish-name,.meal-options .dish-name::before { transition:none }}
+.meal-options [data-dish] { -webkit-tap-highlight-color:transparent }

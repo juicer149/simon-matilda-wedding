@@ -28,6 +28,12 @@ Busslistan är de deltagande gäster som valt buss. Specialkostlistan är de del
 
 Föreslaget skydd på publika formulär är Turnstile för nya OSA-svar och för att begära en ny mejllänk. Om vi använder det verifieras token på servern före transaktionen.
 
+## Ny designriktning före Django
+
+Den sammanhållna [guiden](guide/README.md) visar OSA med en närvarofråga först, kontaktpersonens namn och mejl, individuella matval, valfri buss och specialkost. Vid nej visas kontaktuppgifter och valfritt meddelande. Standardgränsen är två extra gäster. Designstudien visar en medföljande gäst och ett spädbarn, med måltidsval för vanliga deltagare.
+
+[Överlämning inför Django](django-handoff.md) beskriver de modellbeslut som återstår: behörighet via QR och personlig länk, antal inbjudningar och kapacitet, kontaktpersonens individuella närvaro, deltagartyp och spädbarns måltid och bussplats. Dessa förslag måste beslutas och föras in i Alloy och serverreglerna innan modellerna byggs. Tidigare transaktions- och loggregler gäller fortsatt.
+
 ## Förslag från prototypen
 
 Prototypen visar dessa tillägg. De behöver beslut och kompletteras i Alloy-modellen innan de byggs i Django.

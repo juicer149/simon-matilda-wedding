@@ -1,5 +1,7 @@
 # Mobilprototyp för Simon & Matildas bröllop
 
+[Bröllopsguiden före bröllopet](guide/README.md) visar aktuell design för Hem, Program, Bra att veta och OSA. [Överlämning inför Django](django-handoff.md) beskriver komponenter, navigation, dialoger, gästsektioner, akvarellblad och kvarvarande beslut. Beskrivningen nedan dokumenterar den tidigare entré- och OSA-prototypen.
+
 ## Första versionen
 
 QR-koden på inbjudningskortet öppnar OSA direkt. Den första mobilvyn ska skapa igenkänning med porten från inbjudan, bekräfta att gästen har kommit till rätt plats och göra det enkelt att svara.

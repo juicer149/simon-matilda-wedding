@@ -1,5 +1,7 @@
 # Granskning av bröllopsprototypen
 
+Historisk granskning av den tidigare prototypen. Se [aktuell guide](../context/guide/README.md) och [Django-överlämningen](../context/django-handoff.md) för den nya designen och återstående arbete.
+
 > **Status 19 december 2026:** Avsnitt 1.1, 1.2, 1.4, 1.5 (`--on-action`), 1.6 (`.visually-hidden`, `<time>`), 1.7, 2, 3 och 5 är åtgärdade, utom de punkter som nämns nedan. CSS:en är uppdelad i `css/` enligt 2.6, varianterna `?bild`, `?fonster`, `?logga` och `?amp` är borttagna tillsammans med filtret `#watercolour`, och fokus på fält och val visas med ett penseldrag i bläck. Kvar: 1.3 (fältens kanter, ett designbeslut som bör provas på telefon), beslutet H eller I (`?port=i`), `?intro=dorr` (finns kvar i `css/doors.css`) och hela avsnitt 4 (Django). Radnumren nedan gäller den gamla `style.css`.
 
 Granskat: `index.html`, `style.css`, `tokens.css`, `doors.css`, `fonts.css`, `app.js`, `i18n.js`, `dissolve.js`, `doors.js` och `assets/wash/*.svg`, som de ser ut ocommittade på `design/wedding-prototype` den 19 december 2026. En annan session ändrade `app.js`, `style.css` och `tokens.css` medan granskningen pågick: den lade till `reveal.js`, gjorde fokus blått (`--focus: var(--slate)`) och valt svar grönt (`--chosen: var(--sage)`), och införde `--chosen-mark` och `--declined-mark`. Radnumren och kontrastvärdena gäller läget efter de ändringarna. Ändras filerna igen kan raderna ha flyttats.
