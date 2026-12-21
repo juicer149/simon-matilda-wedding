@@ -1,0 +1,237 @@
+// The guide in a real browser, against its own Django server. PYTHON chooses
+// the interpreter and CHROME_PATH the browser.
+const {describe, test, before, after} = require('node:test')
+const assert = require('node:assert/strict')
+const {spawn} = require('node:child_process')
+const net = require('node:net')
+const path = require('node:path')
+const {chromium} = require('playwright-core')
+
+const ROOT = path.resolve(__dirname, '../..')
+let server, browser, base
+
+before(async () => {
+  const port = await new Promise(resolve => {
+    const probe = net.createServer().listen(0, '127.0.0.1', () => {
+      const {port} = probe.address()
+      probe.close(() => resolve(port))
+    })
+  })
+  base = `http://127.0.0.1:${port}`
+  server = spawn(process.env.PYTHON ?? 'python3', ['manage.py', 'runserver', '--noreload', `127.0.0.1:${port}`], {
+    cwd: ROOT, stdio: 'ignore',
+    env: {...process.env, DJANGO_DEBUG: '1', DJANGO_SECRET_KEY: 'browser-tests', RSVP_MAX_EXTRA_GUESTS: '2', RSVP_DEADLINE_DATE: ''},
+  })
+  for (let i = 0; ; i++) {
+    if (server.exitCode !== null || i > 100) throw new Error('The Django server did not start')
+    if (await fetch(base).then(response => response.ok, () => false)) break
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+  browser = await chromium.launch({
+    ...process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {channel: 'chrome'},
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  })
+})
+after(async () => {
+  await browser?.close()
+  server?.kill()
+})
+
+// A visit of its own that must end without script errors or missing files.
+function visit(name, options, steps) {
+  test(name, {timeout: 40000}, async () => {
+    const context = await browser.newContext({viewport: {width: 375, height: 800}, locale: 'sv-SE', ...options})
+    const page = await context.newPage()
+    page.setDefaultTimeout(9000)
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    page.on('response', response => response.status() >= 400 && response.status() !== 422 && !/favicon/.test(response.url()) && errors.push(`${response.status()} ${response.url()}`))
+    try {
+      await steps(page)
+      assert.deepEqual(errors, [])
+    } finally { await context.close() }
+  })
+}
+const invited = async page => {
+  await page.request.get(base + '/inbjudan/')
+  await page.goto(base + '/osa/')
+}
+const painted = page => page.waitForFunction(() => !document.querySelector('#content').style.maskImage && document.querySelector('#content').style.visibility !== 'hidden')
+const go = async (page, view) => {
+  await page.locator(`.masthead [data-view="${view}"]`).click()
+  await page.locator(`[data-page="${view}"]`).waitFor()
+  await painted(page)
+}
+const still = {reducedMotion: 'reduce'}
+
+// Every visit has its own session, so they can run side by side.
+describe('the guide', {concurrency: 3}, () => {
+
+visit('the card is painted in, dissolves into the form, and comes back', {}, async page => {
+  await page.goto(base + '/inbjudan/')
+  await page.waitForFunction(() => document.documentElement.dataset.card === 'ready')
+  await page.mouse.wheel(0, 500)
+  assert.equal(new URL(page.url()).pathname, '/inbjudan/')
+  await page.locator('.scene').click()
+  await page.waitForURL('**/osa/')
+  await page.getByText('Kan du komma på festen?').waitFor()
+  await page.goBack()
+  await page.waitForFunction(() => document.documentElement.dataset.card === 'ready')
+})
+
+visit('the header stays and pages keep their state between visits', {}, async page => {
+  await invited(page)
+  await page.evaluate(() => { document.querySelector('.masthead').dataset.same = '1' })
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  await page.getByRole('textbox', {name: 'Namn'}).fill('Test Person')
+  await go(page, 'info')
+  assert.equal(await page.title(), 'Bra att veta · Simon & Matilda')
+  assert.equal(await page.locator('.question.open').count(), 1)
+  await page.getByRole('button', {name: 'Är barn välkomna?'}).click()
+  await page.waitForFunction(() => document.querySelectorAll('.question.open').length === 1 && document.querySelector('#question-4').offsetHeight > 60)
+  await go(page, 'program')
+  await go(page, 'info')
+  assert.equal(await page.getByRole('button', {name: 'Är barn välkomna?'}).getAttribute('aria-expanded'), 'true')
+  await page.goBack()
+  await page.locator('[data-page="program"]').waitFor()
+  assert.equal(new URL(page.url()).pathname, '/program/')
+  await painted(page)
+  await go(page, 'rsvp')
+  assert.equal(await page.getByRole('textbox', {name: 'Namn'}).inputValue(), 'Test Person')
+  assert.equal(await page.locator('.masthead').getAttribute('data-same'), '1')
+  assert.equal(await page.locator('.site-nav [aria-current]').textContent(), 'OSA')
+})
+
+visit('a dialog opens in the middle, never scrolls the page and gives focus back', {}, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const guest = page.locator('.guest-card').first()
+  await guest.getByRole('radio', {name: 'Fisk'}).check()
+  const trigger = guest.getByRole('button', {name: 'Visa meny'})
+  await painted(page)
+  await page.waitForFunction(() => !document.querySelector('.party').style.maskImage)
+  await trigger.scrollIntoViewIfNeeded()
+  const scroll = await page.evaluate(() => scrollY)
+  await trigger.click()
+  const dialog = page.getByRole('dialog', {name: 'Meny'})
+  await page.waitForFunction(() => {
+    const dialog = document.querySelector('#menu-dialog')
+    return getComputedStyle(dialog).opacity === '1' && !dialog.querySelector('.dialog-content').style.maskImage
+  })
+  const box = await dialog.boundingBox()
+  assert(Math.abs(box.y + box.height / 2 - 400) < 3)
+  assert.equal(await dialog.locator('[aria-pressed="true"]').textContent(), 'Fisk')
+  await dialog.getByRole('button', {name: 'Kött'}).click()
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({state: 'hidden'})
+  assert.equal(await page.evaluate(() => scrollY), scroll)
+  assert.equal(await guest.getByRole('radio', {name: 'Fisk'}).isChecked(), true)
+  assert.equal(await trigger.evaluate(node => node === document.activeElement), true)
+})
+
+visit('a party of three replies, removes one and saves again', still, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const guests = page.locator('.guest-card')
+  await guests.nth(0).getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
+  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('astrid@example.se')
+  await guests.nth(0).getByRole('radio', {name: 'Fisk'}).check()
+  await page.getByRole('button', {name: 'Lägg till gäst'}).click()
+  await page.getByRole('button', {name: 'Har du ett spädbarn?'}).click()
+  await guests.nth(2).getByRole('textbox', {name: 'Namn'}).fill('Maja Testberg')
+  assert.equal(await page.locator('[name="add"]:visible').count(), 0)
+
+  // Guest two still lacks a name: its card opens and says so.
+  await page.getByRole('button', {name: 'Skicka svar'}).click()
+  await guests.nth(1).getByText('Ange gästens namn.').waitFor()
+  await guests.nth(1).getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
+  await guests.nth(1).getByRole('radio', {name: 'Vegetariskt'}).check()
+  await guests.nth(1).getByRole('checkbox', {name: 'Åker med partybussen'}).check()
+  await page.getByRole('button', {name: 'Skicka svar'}).click()
+  await page.waitForURL('**/osa/tack/')
+  await page.getByRole('main').getByRole('link', {name: 'Mitt OSA'}).click()
+
+  await guests.nth(2).waitFor()
+  assert.match(await guests.nth(1).locator('.guest-toggle').innerText(), /Nils Provsson/)
+  await guests.nth(1).locator('.guest-toggle').click()
+  assert.equal(await guests.nth(1).getByRole('radio', {name: 'Vegetariskt'}).isChecked(), true)
+  await guests.nth(1).getByRole('button', {name: 'Ta bort gäst'}).click()
+  await page.waitForFunction(() => document.querySelectorAll('.guest-card').length === 2)
+  await page.getByRole('button', {name: 'Spara ändringar'}).click()
+  await page.waitForURL('**/osa/tack/')
+  await page.goto(base + '/osa/mitt/')
+  assert.equal(await guests.count(), 2)
+  assert.equal(await guests.nth(1).getAttribute('data-kind'), 'infant')
+  assert.equal(await guests.nth(0).getByRole('radio', {name: 'Fisk'}).isChecked(), true)
+})
+
+visit('an error from the server opens the guest it concerns', still, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid')
+  await page.getByRole('textbox', {name: 'Mejl'}).fill('astrid')
+  await page.getByRole('radio', {name: 'Kött'}).check()
+  await page.getByRole('textbox', {name: 'Mejl'}).press('Enter')
+  await page.getByText('Skriv en hel mejladress').waitFor()
+  assert.equal(await page.getByRole('textbox', {name: 'Mejl'}).inputValue(), 'astrid')
+})
+
+visit('changing one’s mind quickly ends on the last answer', {}, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  await page.getByRole('radio', {name: 'Tyvärr inte'}).check()
+  await page.waitForFunction(() => document.querySelector('.rsvp-form').dataset.answer === 'no')
+  await page.getByRole('textbox', {name: 'Mejl'}).waitFor()
+  assert.equal(await page.getByRole('radio', {name: 'Fisk'}).isVisible(), false)
+})
+
+visit('the dinner is open during the dinner, on an offshoot growing upwards', {}, async page => {
+  await page.goto(base + '/forhandsvisning/?minutes=1110&next=/program/')
+  const dinner = page.locator('[data-event="dine"]')
+  await page.waitForFunction(() => document.querySelector('.course-stem').style.strokeDashoffset === '0')
+  const [from, to] = await dinner.locator('.course-stem').first().evaluate(stem => [0, stem.getTotalLength()].map(at => stem.getPointAtLength(at).y))
+  assert(from > to)
+  assert.equal(await page.locator('.event.is-past').count(), 3)
+  assert.equal(await dinner.locator('.course-row.is-past').count(), 2)
+  assert.equal(await dinner.locator('[aria-current="time"]').count(), 1)
+})
+
+visit('everything can be read and sent without JavaScript', {javaScriptEnabled: false}, async page => {
+  await page.goto(base + '/bra-att-veta/')
+  assert.equal(await page.getByText('Vi vill gärna fira i vuxet sällskap.').isVisible(), true)
+  await page.goto(base + '/inbjudan/')
+  await page.getByRole('link', {name: 'OSA', exact: true}).click()
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
+  await page.getByRole('textbox', {name: 'Mejl'}).fill('astrid@example.se')
+  await page.getByRole('radio', {name: 'Kött'}).check()
+  await page.getByRole('button', {name: 'Lägg till gäst'}).click()
+  const second = page.locator('.guest-card').nth(1)
+  await second.getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
+  await second.getByRole('radio', {name: 'Fisk'}).check()
+  await page.getByRole('button', {name: 'Skicka svar'}).last().click()
+  await page.getByText('Tack för ditt svar!').waitFor()
+})
+
+for (const width of [320, 375, 1280]) {
+  visit(`nothing is wider than the page at ${width}px, in either language`, {viewport: {width, height: 800}, ...still}, async page => {
+    for (const locale of ['sv', 'en']) {
+      await page.context().addCookies([{name: 'django_language', value: locale, url: base}])
+      await page.request.get(base + '/inbjudan/')
+      for (const address of ['/', '/program/', '/bra-att-veta/', '/osa/', '/osa/ny-lank/']) {
+        await page.goto(base + address)
+        if (address === '/osa/') await page.locator('[name="attending"]').first().check()
+        const wide = await page.evaluate(() => {
+          const sheet = document.querySelector('.page').getBoundingClientRect()
+          return [...document.querySelectorAll('.page :is(a,button,h1,h2,p,strong,.field,.dish-name)')].filter(node => {
+            const box = node.getBoundingClientRect()
+            return box.width > 1 && (box.left < sheet.left - 1 || box.right > sheet.right + 1 || node.scrollWidth > node.clientWidth + 12 && node.clientWidth)
+          }).map(node => node.className + ':' + node.textContent.trim().slice(0, 30))
+        })
+        assert.deepEqual(wide, [], `${locale} ${address}`)
+      }
+    }
+  })
+}
+
+})

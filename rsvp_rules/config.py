@@ -61,6 +61,16 @@ def wedding():
     return {'date': value, 'timeZone': zone}
 
 
+def deadline():
+    """The last day to reply, or None while it is undecided."""
+    _load_dotenv()
+    value = os.environ.get('RSVP_DEADLINE_DATE', '').strip()
+    try:
+        return date.fromisoformat(value) if value else None
+    except ValueError:
+        raise ValueError('RSVP_DEADLINE_DATE must be a valid YYYY-MM-DD date') from None
+
+
 def limits():
     _load_dotenv()
     return Limits(

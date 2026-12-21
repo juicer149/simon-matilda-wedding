@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "OSA är stängd" %}{% endblock %}
+{% block content %}
+<section class="note" data-page="closed">
+  <h1 class="heading">{% if saved %}{% translate "Mitt OSA" %}{% else %}{% translate "OSA är stängd" %}{% endif %}</h1>
+  {% if saved.attending == 'yes' %}
+  <ul class="saved-guests">
+    {% for guest in saved.guests %}
+    <li><strong>{{ guest.name }}</strong>{% if guest.meal %} <span>{{ guest.meal }}</span>{% endif %}{% if guest.bus %} <span>{% translate "Partybuss" %}</span>{% endif %}{% if guest.diet %} <span>{{ guest.diet }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% elif saved %}
+  <p>{% blocktranslate with name=saved.name %}{{ name }} har svarat: Tyvärr inte.{% endblocktranslate %}</p>
+  {% endif %}
+  <p>{% translate "Sista dagen att svara har passerat. Hör av dig till oss om något behöver ändras." %}</p>
+</section>
+{% endblock %}

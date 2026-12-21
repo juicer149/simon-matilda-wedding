@@ -1,0 +1,28 @@
+{% load static i18n %}<!doctype html>
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Simon &amp; Matilda</title>
+  {# With .js the page folds panels and hides what a script will paint in. #}
+  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% if show_preview %}{% include "partials/preview_bar.html" %}{% endif %}
+{% block body %}
+<div class="page">
+  {% block header %}{% include "partials/header.html" %}{% endblock %}
+  <main id="content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}
+{# If the script never arrives, the page falls back to being plainly readable. #}
+<script type="module" src="{% static 'js/main.js' %}" onerror="document.documentElement.classList.remove('js')"></script>
+{% endblock %}
+</body>
+</html>

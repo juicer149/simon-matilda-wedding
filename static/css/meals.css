@@ -1,0 +1,50 @@
+/* Meat, fish or vegetarian: pale at rest, painted when chosen. The same
+   dishes are buttons in the menu dialog. */
+.meal-caption {display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--gap-category)}
+.meal-options {display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); align-items:start; gap:1px}
+.meal-picker .meal-options {margin:2px -5px 0}
+[data-dish="meat"] {--mark:var(--rose-wash); --mark-ink:var(--rose-ink)}
+[data-dish="fish"] {--mark:var(--blue-wash); --mark-ink:var(--blue-ink)}
+[data-dish="veg"] {--mark:var(--sage-wash); --mark-ink:var(--sage-ink)}
+.meal-options [data-dish] {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  padding:9px 0;
+  font:500 clamp(15px, 4.6vw, 18px)/1.2 var(--serif);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.meal-options input {position:absolute; inset:0; z-index:1; width:100%; height:100%; opacity:0; cursor:pointer}
+.meal-options label:has(:focus-visible) {outline:2px solid currentColor; outline-offset:1px}
+.meal-painting {
+  display:block;
+  width:var(--meal-size);
+  height:var(--meal-size);
+  max-width:100%;
+  object-fit:contain;
+  opacity:var(--meal-idle-opacity);
+  filter:saturate(var(--meal-idle-saturation)) brightness(1.04);
+  transition:opacity var(--dur-ink) ease, filter var(--dur-ink) ease, transform var(--dur-tick) ease;
+}
+.dish-name {position:relative; isolation:isolate; min-width:min(76px, 100%); max-width:100%; padding:4px 0; text-align:center; transition:color var(--dur-tick) ease}
+.dish-name::before {
+  content:"";
+  position:absolute;
+  inset:-8px;
+  z-index:-1;
+  background:var(--mark);
+  mask:var(--dab, var(--blot)) center / 100% 100% no-repeat;
+  opacity:0;
+  transform:rotate(-3deg) scale(.94);
+  transition:opacity var(--dur-tick) ease, transform var(--dur-tick) ease;
+}
+[data-dish]:is(:has(:checked),[aria-pressed="true"]) {
+  .meal-painting {opacity:1; filter:none; transform:scale(1.12)}
+  .dish-name {color:var(--mark-ink)}
+  .dish-name::before {opacity:1; transform:rotate(-3deg)}
+}
+.meal-picker .field-error {margin-top:14px; text-align:center; font-size:17px}

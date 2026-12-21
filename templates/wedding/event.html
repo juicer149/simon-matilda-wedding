@@ -1,0 +1,9 @@
+{% extends "partials/disclosure.html" %}
+{% load wedding %}
+{% block kind %}event{% endblock %}
+{% block attributes %}data-event="{{ event.slug }}" data-time="{{ event.time|clock }}" data-wash="{{ order|add:8 }}" style="{% flower_place order %}"{% endblock %}
+{% block before %}{% stalk order last %}{% endblock %}
+{% block id %}event-{{ event.slug }}{% endblock %}
+{% block panel_id %}event-{{ event.slug }}{% endblock %}
+{% block label %}{% painting event.slug %}<span class="caption"><time datetime="{{ event.time|clock }}">{{ event.time }}</time><strong>{{ event.title }}</strong></span>{% endblock %}
+{% block panel %}{% if event.courses %}{% include "wedding/courses.html" with courses=event.courses %}{% else %}<p><span class="lead">{{ event.lead }}</span><span class="painted">{{ event.text }}</span></p>{% endif %}{% endblock %}

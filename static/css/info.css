@@ -1,0 +1,13 @@
+/* Questions and answers under centred topics. */
+.faq {max-width:332px; margin:0 auto 50px; padding:22px 0 30px}
+.faq .heading {margin:46px auto 15px; font-size:clamp(17px, 5.5cqw, 20px); letter-spacing:.07em}
+.faq h1 + .heading {margin-top:0}
+.faq .heading::before,.faq .heading::after {flex:1 1 0; max-width:58px}
+.question {border-bottom:1px solid var(--hairline)}
+.question:last-child,.question:has(+ .heading) {border-bottom:0}
+.question .disclosure-toggle {display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:64px; padding:12px 2px; font-size:20px; transition:color .22s ease}
+/* Heavier without taking more room, so the line never breaks differently. */
+.question.open .disclosure-toggle {color:#25465c; -webkit-text-stroke:.28px currentColor}
+.question .sprig {width:36px; height:40px}
+.question .disclosure-panel > p {padding:9px 16px 27px 12px; font-size:18px; line-height:1.42}
+.question .painted::before {inset:1px -2% 17px}

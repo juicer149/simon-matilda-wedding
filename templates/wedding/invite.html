@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+{# The painted card behind the QR code: one screen, no menu, one way in. #}
+{% block title %}{{ wedding.date|date:"j F Y" }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/invite.css' %}">{% endblock %}
+{% block body_class %}card{% endblock %}
+{% block body %}
+<main id="invite">
+  {% include "partials/language.html" %}
+  <div class="scene">
+    <h1 class="visually-hidden">Simon &amp; Matilda</h1>
+    <div class="painting"></div>
+  </div>
+  <div class="details">
+    {% if LANGUAGE_CODE == 'en' %}
+    <p class="date"><time datetime="{{ wedding.date|date:'Y-m-d' }}"><img src="{% static 'assets/generated/date-en.webp' %}" alt="{{ wedding.date|date:'j F Y' }}"></time></p>
+    <a class="portal" href="{% url rsvp_page %}"><img src="{% static 'assets/generated/rsvp-en.webp' %}" alt="{% translate 'OSA' %}"></a>
+    {% else %}
+    <p class="date"><time datetime="{{ wedding.date|date:'Y-m-d' }}"><img src="{% static 'assets/generated/date-sv.webp' %}" alt="{{ wedding.date|date:'j F Y' }}"></time></p>
+    <a class="portal" href="{% url rsvp_page %}"><img src="{% static 'assets/generated/rsvp-sv.webp' %}" alt="{% translate 'OSA' %}"></a>
+    {% endif %}
+    {% if rsvp_page != 'my_rsvp' %}<a class="lost-link" href="{% url 'recover' %}">{% translate "Har du redan svarat? Få en ny länk" %}</a>{% endif %}
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'js/invite.js' %}" onerror="document.documentElement.classList.remove('js')"></script>{% endblock %}

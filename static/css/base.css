@@ -1,0 +1,27 @@
+*,::before,::after {box-sizing:border-box}
+html {scrollbar-gutter:stable; background:var(--paper)}
+body {
+  margin:0;
+  color:var(--ink);
+  background:var(--paper);
+  font:500 19px/1.26 var(--serif);
+  color-scheme:light;
+}
+p,h1,h2,h3,ol,ul {margin:0; padding:0}
+ol,ul {list-style:none}
+a {color:inherit}
+button,input,textarea {font:inherit; color:inherit; background:none; border:0; margin:0; padding:0; min-width:0}
+button {cursor:pointer; min-height:44px}
+:is(a,button):focus-visible {outline:var(--focus-ring); outline-offset:3px; border-radius:3px}
+main:focus {outline:0}      /* focused by script on a new page */
+[hidden] {display:none!important}
+html:not(.js) .needs-js {display:none}
+.visually-hidden {
+  position:absolute!important;
+  width:1px;
+  height:1px;
+  min-height:0;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}

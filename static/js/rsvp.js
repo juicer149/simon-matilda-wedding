@@ -1,0 +1,246 @@
+// The RSVP form. The server draws and checks all of it; this shows one step
+// and one guest at a time, and adds and removes guests without a reload.
+import {dialogs} from './dialog.js'
+import {duration, pigment, reduced} from './motion.js'
+import {createPaintDab} from './paint-dab.js'
+
+const EASE = 'cubic-bezier(.45,0,.2,1)'
+
+// Opens or closes a panel and paints its content the same way. A newer turn
+// starts from the height the older one had reached.
+const turns = new WeakMap()
+async function setPanel(panel, open) {
+  const content = panel.firstElementChild
+  const start = panel.hidden ? 0 : panel.getBoundingClientRect().height
+  turns.get(panel)?.cancel()
+  panel.hidden = false
+  panel.inert = !open
+  if (reduced.matches) {
+    panel.hidden = !open
+    return
+  }
+  panel.style.overflow = 'hidden'
+  const time = duration('--dur-move')
+  const motion = panel.animate([{height: start + 'px'}, {height: (open ? content.scrollHeight : 0) + 'px'}], {duration: time, easing: EASE, fill: 'forwards'})
+  turns.set(panel, motion)
+  await Promise.all([motion.finished.catch(() => {}), pigment(content, {reverse: !open, time: time * (open ? .96 : .76)})])
+  if (turns.get(panel) !== motion) return
+  panel.hidden = !open
+  panel.style.overflow = ''
+  motion.cancel()
+}
+
+export function rsvp(page) {
+  const form = page.querySelector('.rsvp-form')
+  const people = form.querySelector('.people')
+  const total = form.querySelector('[name="guests-TOTAL_FORMS"]')
+  const examples = JSON.parse(page.querySelector('#example-names').textContent).sort(() => Math.random() - .5)
+  const guests = () => [...people.children]
+  const panelOf = guest => guest.querySelector('.guest-panel')
+  const nameOf = guest => guest.querySelector(guest.dataset.kind === 'contact' ? '[name="name"]' : '[name$="-name"]')
+  let active = null
+
+  function mark(toggle, open) {
+    toggle.setAttribute('aria-expanded', open)
+    toggle.querySelector('.sprig').classList.toggle('bloomed', open)
+    toggle.closest('.guest-card')?.classList.toggle('is-open', open)
+  }
+  function fold(guest, open) {     // at once, without motion
+    mark(guest.querySelector('.guest-toggle'), open)
+    panelOf(guest).hidden = panelOf(guest).inert = !open
+  }
+  function openGuest(next) {
+    if (next === active) return
+    const previous = active
+    active = next
+    return Promise.all([[previous, false], [next, true]].filter(([guest]) => guest?.isConnected).map(([guest, open]) => {
+      mark(guest.querySelector('.guest-toggle'), open)
+      return setPanel(panelOf(guest), open)
+    }))
+  }
+
+  // The closed card: name, dish, bus and a mark for special food.
+  function summarise(guest, order) {
+    const {kind} = guest.dataset
+    const name = nameOf(guest).value.trim()
+    const infant = kind === 'infant'
+    guest.querySelector('.guest-name').textContent = name || (infant ? form.dataset.infant : `${form.dataset.guest} ${order}`)
+    if (infant) guest.querySelector('.guest-role').textContent = name ? form.dataset.infant : ''
+    const dish = guest.querySelector('.meal-picker input:checked')?.value
+    for (const picture of guest.querySelectorAll('.summary-meal')) picture.hidden = picture.dataset.dish !== dish
+    const missing = guest.querySelector('.summary-missing')
+    if (missing) missing.hidden = Boolean(dish)
+    guest.querySelector('.summary-bus').hidden = !guest.querySelector('.bus input').checked
+    guest.querySelector('.summary-diet').hidden = !guest.querySelector('[name$="-diet"]').value.trim()
+  }
+
+  // Numbers the guests as Django's formset expects them, and offers more
+  // only while there is room.
+  const ATTRIBUTES = ['name', 'id', 'for', 'aria-controls', 'aria-labelledby', 'aria-describedby']
+  function refresh() {
+    guests().forEach((guest, i) => {
+      // Renaming a radio can cost it its choice, so choices are put back.
+      if (guest.dataset.number !== String(i)) {
+        const checked = [...guest.querySelectorAll('input')].filter(input => input.checked)
+        for (const element of [guest, ...guest.querySelectorAll('*')]) {
+          for (const attribute of ATTRIBUTES) {
+            const value = element.getAttribute(attribute)
+            if (value?.includes('guests-')) element.setAttribute(attribute, value.replace(/guests-(\d+|__prefix__)-/g, `guests-${i}-`))
+          }
+        }
+        for (const input of checked) input.checked = true
+        guest.dataset.number = i
+      }
+      summarise(guest, i + 1)
+    })
+    const extra = guests().length - 1
+    total.value = extra + 1
+    for (const button of form.querySelectorAll('[name="add"]')) {
+      const kind = button.value
+      const limit = Number(kind === 'infant' ? form.dataset.maxInfant : form.dataset.maxGuest)
+      button.hidden = extra >= Number(form.dataset.maxExtra) || guests().filter(guest => guest.dataset.kind === kind).length >= limit
+    }
+  }
+
+  // Paint and example texts, for each guest as they arrive.
+  function dress(guest) {
+    for (const dish of guest.querySelectorAll('[data-dish]:not(img)')) dish.style.setProperty('--dab', createPaintDab(true))
+    const {kind} = guest.dataset
+    if (kind === 'infant') return
+    const example = examples.pop() ?? ''
+    nameOf(guest).placeholder = example
+    if (kind === 'contact') guest.querySelector('[name="email"]').placeholder = example ? example.split(' ')[0].toLowerCase() + '@example.se' : ''
+  }
+
+  async function add(kind) {
+    const guest = page.querySelector(`template[data-guest-kind="${kind}"]`).content.querySelector('.guest-card').cloneNode(true)
+    dress(guest)
+    people.append(guest)
+    fold(guest, false)
+    refresh()
+    await openGuest(guest)
+    nameOf(guest).focus({preventScroll: true})
+    guest.querySelector('.guest-toggle').scrollIntoView({block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth'})
+  }
+  async function remove(guest) {
+    const next = guest.nextElementSibling ?? guest.previousElementSibling
+    await pigment(guest, {reverse: true, time: 280})
+    if (active === guest) active = null
+    if (nameOf(guest).placeholder) examples.push(nameOf(guest).placeholder)
+    guest.remove()
+    refresh()
+    next.querySelector('.guest-toggle').focus({preventScroll: true})
+  }
+
+  form.addEventListener('click', event => {
+    const button = event.target.closest('button')
+    if (!button) return
+    const guest = button.closest('.guest-card')
+    if (button.name === 'add') {
+      event.preventDefault()
+      add(button.value)
+    } else if (button.name === 'remove') {
+      event.preventDefault()
+      button.disabled = true
+      remove(guest)
+    } else if (button.matches('.guest-toggle')) openGuest(active === guest ? null : guest)
+  })
+  form.addEventListener('input', event => {
+    const guest = event.target.closest('.guest-card')
+    const error = event.target.closest('.field')?.nextElementSibling ?? event.target.closest('.meal-picker')?.querySelector('.field-error')
+    if (error?.matches('.field-error')) error.hidden = true
+    if (guest) summarise(guest, guests().indexOf(guest) + 1)
+  })
+
+  // The question first. After an answer it moves up and the rest is painted.
+  let turn = 0
+  const party = form.querySelector('.party')
+  const stage = form.querySelector('.attendance')
+  for (const radio of form.elements.attending) radio.addEventListener('change', async () => {
+    const mine = ++turn, first = form.dataset.answer === 'waiting'
+    form.querySelector('#attending_error').hidden = true
+    pigment(radio.parentElement, {time: 360})
+    if (first) {
+      stage.style.paddingTop = '0'
+      await new Promise(resolve => setTimeout(resolve, duration('--dur-move')))
+    }
+    if (mine !== turn) return
+    const {value} = [...form.elements.attending].find(input => input.checked)
+    if (value === 'no') {
+      if (active !== people.firstElementChild) await openGuest(people.firstElementChild)
+    } else if (!active) openGuest(people.firstElementChild)
+    if (mine !== turn) return
+    form.dataset.answer = value
+    stage.style.paddingTop = ''
+    await pigment(party, {time: duration('--dur-ink')})
+  })
+
+  // What can be seen to be missing is pointed out before sending. The server
+  // checks everything again.
+  async function pointOut(guest, field, error) {
+    await openGuest(guest)
+    error.hidden = false
+    field.focus()
+  }
+  form.addEventListener('submit', event => {
+    if (event.submitter?.name || form.dataset.answer !== 'yes') return
+    for (const guest of guests()) {
+      const name = nameOf(guest), picker = guest.querySelector('.meal-picker')
+      if (guest.dataset.kind !== 'contact' && !name.value.trim()) {
+        event.preventDefault()
+        return pointOut(guest, name, name.closest('.field').nextElementSibling)
+      }
+      if (picker && !picker.querySelector(':checked')) {
+        event.preventDefault()
+        return pointOut(guest, picker.querySelector('input'), picker.querySelector('.field-error'))
+      }
+    }
+  })
+
+  const messageToggle = form.querySelector('.message-toggle')
+  const messagePanel = form.querySelector('.message-panel')
+  const message = messagePanel.querySelector('textarea')
+  let messageSeen = false
+  messageToggle.addEventListener('click', () => {
+    const open = messageToggle.getAttribute('aria-expanded') !== 'true'
+    mark(messageToggle, open)
+    setPanel(messagePanel, open)
+    if (open && !messageSeen && !message.value.trim()) message.focus({preventScroll: true})
+    messageSeen = true
+  })
+
+  // Looking through the menu starts at the guest's dish and changes nothing.
+  const browse = (dialog, dish) => {
+    for (const button of dialog.querySelectorAll('[data-dish]')) {
+      const chosen = button.dataset.dish === dish
+      button.setAttribute('aria-pressed', chosen)
+      dialog.querySelector('#' + button.getAttribute('aria-controls')).hidden = !chosen
+    }
+  }
+  dialogs(page, {
+    'menu-dialog'(trigger, dialog) {
+      browse(dialog, trigger.closest('.meal-picker').querySelector(':checked')?.value ?? 'meat')
+      return dialog.querySelector('[aria-pressed="true"]')
+    },
+  })
+  const menu = page.querySelector('#menu-dialog')
+  menu.addEventListener('click', event => {
+    const dish = event.target.closest('[data-dish]')
+    if (dish) browse(menu, dish.dataset.dish)
+  })
+
+  // As the server drew it: the guest with something to correct open, else
+  // the first.
+  ;[...form.querySelectorAll('.answer')].forEach((answer, i) => {
+    answer.style.setProperty('--dab', createPaintDab(!i))
+    answer.style.setProperty('--tilt', Math.random() * 14 - 7 + 'deg')
+  })
+  for (const dish of menu.querySelectorAll('[data-dish]')) dish.style.setProperty('--dab', createPaintDab(true))
+  guests().forEach(dress)
+  const answered = form.dataset.answer === 'yes'
+  active = (answered && guests().find(guest => guest.hasAttribute('data-invalid'))) || people.firstElementChild
+  for (const guest of guests()) fold(guest, guest === active)
+  mark(messageToggle, Boolean(message.value))
+  messagePanel.hidden = messagePanel.inert = !message.value
+  refresh()
+}

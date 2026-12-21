@@ -1,0 +1,19 @@
+{# Design preview only, never in production: outside the paper, in Swedish. #}
+<form class="preview-bar" action="{% url 'preview' %}" lang="sv">
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <label>Besök
+    <select name="visit">
+      <option value="">Behåll</option>
+      <option value="public">Vanligt besök</option>
+      <option value="invited">Via inbjudan (OSA öppen)</option>
+      <option value="answered">Har svarat (exempelsvar)</option>
+      <option value="closed">OSA är stängd</option>
+      <option value="answered-closed">Har svarat, OSA är stängd</option>
+      <option value="end">Avsluta förhandsvisning</option>
+    </select></label>
+  <label>Tid
+    <select name="minutes">
+      {% for value, label in preview_times %}<option value="{{ value }}"{% if value == preview_minutes %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+  <button>Visa</button>
+</form>
