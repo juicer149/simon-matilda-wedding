@@ -1,5 +1,7 @@
 # Pappersbakgrunder
 
+Den här prototypen innehåller den tidigare entrén, OSA-, redigerings- och mejlflödet. Den aktuella visuella referensen för guiden och nya OSA är [den sammanhållna skissen](../context/guide/index.html). Se [Django-överlämningen](../context/django-handoff.md) för nästa implementation.
+
 Sidan är statisk. Bilderna i `assets/generated/` används direkt av CSS.
 Ingen installation behövs för att visa sidan.
 

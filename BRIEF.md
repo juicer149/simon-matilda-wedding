@@ -1,6 +1,8 @@
 # Överlämning: Simon & Matildas bröllopssida
 
-Den här överlämningen gäller för dig som tar över som lead för sidan. Den beskriver läget den 19 december 2026, efter att PR #1–#4 mergats till `main`.
+Den här överlämningen gäller för nästa lead. Den aktuella designreferensen är [den sammanhållna klickbara guiden](context/guide/index.html). Öppna den lokalt och använd `?preview=1` för att testa behörighetslägen och programtider. Sidan ska vara redo när korten skickas i mars 2027.
+
+För den senare bröllopsguiden, senaste designriktningen och planerade Django- och Alloy-arbetet, se [överlämning inför Django](context/django-handoff.md).
 
 ## Vad sidan är
 
@@ -8,7 +10,7 @@ Bröllopet är den 7 augusti 2027. Gästerna får ett tryckt kort med en QR-kod 
 
 Hittills finns en klickbar, statisk prototyp i `prototype/` som visar hela OSA-flödet och designen. Det riktiga bygget görs i **Django med PostgreSQL**, med mallar, CSS och JS. Översättningarna flyttas då till Djangos po/mo-filer. Fotodelen bygger på [Event Guestbook](https://github.com/juicer149/event-guestbook).
 
-## Läget i prototypen
+## Tidigare prototyp och återanvändbara byggstenar
 
 - **Kortet** (landningssidan) är en akvarell av fasaden, målning H, med namnen, datumet och OSA inmålade som bilder.
   - När sidan öppnas målas kortet fram på blankt papper, ljusa laveringar först och mörkt sist.
@@ -39,7 +41,9 @@ Hittills finns en klickbar, statisk prototyp i `prototype/` som visar hela OSA-f
 | Sökväg | Innehåll |
 | --- | --- |
 | `context/osa.md` | OSA-reglerna. Avsnittet *Förslag från prototypen* väntar på beslut. |
+| `context/guide/index.html` | Aktuell klickbar design för Hem, Program, Bra att veta och OSA. |
 | `context/design.md` | Designidén för entrén och skärmarna. |
+| `context/django-handoff.md` | Senaste designriktningen, mallkomponenter och beslut inför Django och Alloy. |
 | `spec/wedding-rsvp.als` | Alloy-modellen: deadline, versions-UUID, logg och planeringslistor. |
 | `rsvp_rules/` | Regler i ren Python utan Django: gränser från env, mejlkontroll och textstädning, med enhetstester. |
 | `prototype/README.md` | Hur prototypen körs och byggs, och vad varje del gör. |
@@ -81,7 +85,7 @@ Webbläsartesterna i `prototype/tests/` (node:test och playwright-core) täcker 
    - gränser från env.
    
    Uppdatera Alloy-modellen när besluten är tagna.
-3. **Fältens kanter** har ungefär 1,4:1 i kontrast mot pappret. Prova på en telefon i solljus och avgör om de behöver förstärkas.
+3. **Textfält** har fått tydligare pigment och blå fokusmarkering i den aktuella guiden. Kontrollera dem på riktig telefon i solljus.
 4. Faktiskt OSA-datum, och kontaktperson för sena ändringar (se `osa.md`).
 
 ## Inte gjort än

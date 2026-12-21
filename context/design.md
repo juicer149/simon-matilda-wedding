@@ -1,6 +1,6 @@
 # Mobilprototyp för Simon & Matildas bröllop
 
-[Bröllopsguiden före bröllopet](guide/README.md) visar nästa design för Hem, Program och Bra att veta samt hur QR-kortet och monogrammet fungerar i den versionen.
+[Bröllopsguiden före bröllopet](guide/README.md) visar aktuell design för Hem, Program, Bra att veta och OSA. [Överlämning inför Django](django-handoff.md) beskriver komponenter, navigation, dialoger, gästsektioner, akvarellblad och kvarvarande beslut. Beskrivningen nedan dokumenterar den tidigare entré- och OSA-prototypen.
 
 ## Första versionen
 

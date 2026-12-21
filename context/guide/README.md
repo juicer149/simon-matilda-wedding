@@ -1,14 +1,14 @@
 # Bröllopsguiden före bröllopet
 
-Öppna [index.html](index.html) lokalt i webbläsaren för den senaste klickbara skissen. Den startar på OSA och innehåller även Hem, Program och Bra att veta. Skissen är fristående och skickar inga svar. Bilderna visar den svenska mobilskissen vid 375 CSS-pixlar. Den klickbara OSA-prototypen i `prototype/` är en tidigare version med egen navigation.
+Öppna [index.html](index.html) lokalt i webbläsaren för den senaste klickbara skissen. Den startar på OSA och innehåller även Hem, Program och Bra att veta. Skissen är fristående och skickar inga svar. Lägg till `?preview=1` i webbläsarens adress för att testa olika besökslägen och provtider. Se [Django-överlämningen](../django-handoff.md) för gemensamma mallar och kvarvarande beslut. Bilderna visar den svenska mobilskissen vid 375 CSS-pixlar. Den klickbara OSA-prototypen i `prototype/` är en tidigare version med egen navigation.
 
 | Hem | Program | Bra att veta | OSA |
 | --- | --- | --- | --- |
-| ![Nedräkning och porträtt](home.webp) | ![Blomkvist med öppen vigselinformation](day.webp) | ![Frågor grupperade efter ämne](info.webp) | ![OSA med matval](osa.webp) |
+| ![Nedräkning och porträtt](home.webp) | ![Blomkvist med middagens bistjälk](day.webp) | ![Frågor grupperade efter ämne](info.webp) | ![OSA med matval](osa.webp) |
 
 ## Två ingångar
 
-Den vanliga adressen leder till Hem. QR-koden på kortet leder till akvarellporten där OSA öppnar dörrarna till formuläret. Monogrammet på undersidorna leder till Hem. Menyn rymmer Program, Bra att veta och OSA.
+Den vanliga adressen leder till Hem. QR-koden på kortet leder till akvarellporten där OSA öppnar dörrarna till formuläret. Monogrammet på undersidorna leder till Hem. Menyn rymmer Program, Bra att veta och OSA beroende på besökarens inträdesbehörighet. En personlig behörighet visar Mitt OSA. Headern ligger stilla vid sidbyten och den aktiva guldmarkeringen förflyttas.
 
 ## Hem
 
@@ -17,6 +17,8 @@ Placera antalet dagar till vänster om paret och skriv ”dagar kvar” under si
 ## Program
 
 Den valda varianten heter Blomkvist. En oregelbunden stjälk binder ihop händelserna. Knoppar sitter på korta sidoskott och slår ut till små målade blommor. En mindre illustration med fast storlek ligger till höger. Under händelsen står en centrerad rubrik, ett gyllene penseldrag och kursiv text.
+
+Middagens undertider sitter på en mindre bistjälk som växer nedifrån och upp från huvudstjälken. Den börjar långt ned, följer huvudstjälkens tangent och svänger mjukt ut. De små gröna akvarellbladen bygger på entréns vänstra ranka (`prototype/assets/generated/program-leaf.png`). Undertider efter 17.00 är exempel. Passerade händelser och undertider tonas ned men kan fortfarande läsas.
 
 Högst en händelse är öppen. Tryck igen för att stänga. Blomman, textens upplösning och höjden följer samma rörelse baklänges vid stängning. Vid snabba byten fortsätter rörelsen från aktuellt läge. Reservera det längsta svarets höjd för den aktuella bredden och språket. Stjälken fortsätter ned mot de nedre rankorna och slutar på samma plats när innehållet växlar. Visa slutläget direkt vid minskad rörelse.
 
@@ -65,17 +67,17 @@ for (const item of document.querySelectorAll('.question')) {
 
 Ladda även `disclosure.css` och ge varje panel ett unikt id. Prova snabba byten mellan ämnen, Enter, mellanslag och minskad rörelse. Låt gärna någon som inte har sett sidan hitta varifrån partybussen går utan att först visa hur frågorna öppnas.
 
-## Fortsätt med OSA
+## OSA
 
-Den aktiva menylänken fungerar som sidrubrik. Ja markeras med en blå fläck och nej med en varmgrå. Båda använder slumpade akvarellformer utan bock eller understrykning. Partybussens knopp slår ut till en salviagrön blomma. Exempelnamn och mejladresser är platshållare.
+Formuläret börjar med närvarofrågan. Vid ja öppnas Gäst 1 med namn, mejl och individuella val. En gästsektion är öppen åt gången. Ihopfällda kort visar namn och valda illustrationer. Vid nej visas namn och mejl direkt. Meddelande för hela sällskapet är valfritt och ihopfällt från början. Vid fokus målas textfälten blå. Transport är en egen frivillig kategori. Dialoger för meny och transport centreras i den aktuella viewporten och animerar först pappersarket och därefter innehållets dissolve. Vid stängning sker stegen i omvänd ordning.
 
-Den fristående skissen innehåller egna kopior av komponenterna, konfigurationen och bilderna. Uppdatera även skissen när gemensamma komponenter ändras. Nästa steg är att fortsätta finslipa OSA och fylla på menydialogen när rätterna är klara.
+Den fristående skissen innehåller egna kopior av komponenterna, konfigurationen och bilderna. Uppdatera även skissen när gemensamma komponenter ändras. Nästa steg är att föra över designen till Django-mallar och gemensamma statiska komponenter enligt överlämningen.
 
-Skissen använder standardgränsen två extra gäster utöver kontaktpersonen, från `RSVP_MAX_EXTRA_GUESTS` i `.env.example`.
+Den numeriska standardgränsen är två extra gäster utöver kontaktpersonen, från `RSVP_MAX_EXTRA_GUESTS` i `.env.example`. Skissen visar en extra gäst och ett spädbarn med separata tillägg. Deltagartyper och eventuella undantag behöver modelleras i nästa steg.
 
 ## Matval i OSA
 
-Varje gäst i ett sällskap som tackat ja väljer en rätt. Inget matval är förvalt. Grupperna har olika namn, så ett byte för en gäst påverkar bara den gästen. Allergier och specialkost anges separat. När hela sällskapet tackar nej sparas inget matval.
+Varje deltagare som omfattas av måltidskravet väljer en rätt. I skissen visas inget obligatoriskt matval för spädbarn. Regeln behöver beslutas före implementation. Inget matval är förvalt. Grupperna har olika namn, så ett byte för en gäst påverkar bara den gästen. Allergier och specialkost anges separat. När hela sällskapet tackar nej sparas inget matval.
 
 `prototype/meals.js` skapar radioknapparna och den gemensamma menydialogen. Dialogen visar gästens val eller börjar med kött. Den ändrar aldrig svaret. Ersätt texten för `pendingMenu` med menyinnehåll när det är klart.
 
