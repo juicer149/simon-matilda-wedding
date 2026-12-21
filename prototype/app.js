@@ -1,3 +1,4 @@
+import {mealPicker} from './meals.js'
 import {t, apply, setLang, translate} from './i18n.js'
 import {reveal, conceal} from './reveal.js'
 import {limit, checkEmail, countdown, guestLimit, looksLikeEmail, normalise} from './validate.js'
@@ -226,6 +227,7 @@ addEventListener('popstate', () => {
 // The person answering is the first guest: their name is already given, so
 // their part asks only for the bus and food. Further guests add a name and
 // may answer that they do not know yet.
+const addMealPicker = mealPicker(document.body, t)
 let guests = 0
 function renumber() {
   Array.from(people.children).forEach((guest, index) => {
@@ -260,6 +262,7 @@ function addGuest(first = false) {
     renumber()
     updateLimit()
   })
+  addMealPicker(guest)
   translate(guest)
   dab(guest)
   limit(guest)
@@ -336,16 +339,26 @@ find('#lost-form').onsubmit = event => {
 // signed cookie for the Mitt OSA link instead (context/osa.md). Either way,
 // OSA then leads straight to the saved answer.
 const SAVED = 'osa-svar'
+function selectedMeal(guest) {
+  return guest.disabled ? null : guest.querySelector('.meal-picker :checked')?.value ?? null
+}
+
+function restoreMeal(guest, value) {
+  for (const radio of guest.querySelectorAll('.meal-picker input')) radio.checked = radio.value === value
+}
+
 function save() {
   const guests = Array.from(people.children).slice(1).map(guest => ({
     name: guest.elements.guest.value,
     maybe: guest.querySelector('[value=Kanske]').checked,
     bus: guest.elements.bus.checked,
+    meal: selectedMeal(guest),
     diet: guest.elements.diet.value,
   }))
   const first = people.children[0].elements
   localStorage.setItem(SAVED, JSON.stringify({
     contact: fields.contact.value, email: fields.email.value, answer: fields.answer.value,
+    meal: selectedMeal(people.children[0]),
     bus: first.bus.checked, diet: first.diet.value, guests, message: fields.message.value,
   }))
 }
@@ -362,6 +375,7 @@ function restore() {
   for (const radio of form.querySelectorAll('[name=answer]')) radio.checked = radio.value === saved.answer
   while (people.children.length > 1) people.lastElementChild.remove()
   const first = people.children[0].elements
+  restoreMeal(people.children[0], saved.meal)
   first.bus.checked = saved.bus
   first.diet.value = saved.diet
   for (const guest of saved.guests) {
@@ -370,6 +384,7 @@ function restore() {
     row.getAnimations().forEach(animation => animation.cancel())
     row.elements.guest.value = guest.name
     row.querySelector(guest.maybe ? '[value=Kanske]' : '[value=Kommer]').checked = true
+    restoreMeal(row, guest.meal)
     row.elements.bus.checked = guest.bus
     row.elements.diet.value = guest.diet
   }

@@ -1,5 +1,7 @@
 # Mobilprototyp för Simon & Matildas bröllop
 
+[Bröllopsguiden före bröllopet](guide/README.md) visar nästa design för Hem, Program och Bra att veta samt hur QR-kortet och monogrammet fungerar i den versionen.
+
 ## Första versionen
 
 QR-koden på inbjudningskortet öppnar OSA direkt. Den första mobilvyn ska skapa igenkänning med porten från inbjudan, bekräfta att gästen har kommit till rätt plats och göra det enkelt att svara.

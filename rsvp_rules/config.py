@@ -6,6 +6,7 @@ lengths and the browser all read these, so a limit is changed in one place.
 """
 import os
 from dataclasses import asdict, dataclass
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,6 +46,19 @@ class Limits:
 
     def as_dict(self):
         return asdict(self)
+
+
+def wedding():
+    """Public calendar settings for the wedding guide."""
+    _load_dotenv()
+    value = os.environ.get('WEDDING_DATE', '').strip() or '2027-08-07'
+    try:
+        if date.fromisoformat(value).isoformat() != value:
+            raise ValueError
+    except ValueError:
+        raise ValueError('WEDDING_DATE must be a valid YYYY-MM-DD date') from None
+    zone = os.environ.get('WEDDING_TIME_ZONE', '').strip() or 'Europe/Stockholm'
+    return {'date': value, 'timeZone': zone}
 
 
 def limits():

@@ -1,0 +1,21 @@
+.meal-picker,.meal-menu { --meal-paper:#fff3e3; --meal-ink:#40596c; color:var(--meal-ink); font-family:var(--serif,SMText),Georgia,serif }
+.meal-picker { margin:12px auto 10px; width:100% }
+.meal-caption { display:flex;align-items:center;justify-content:space-between;padding:0 10px; }
+.meal-caption span,.meal-menu h2 { font:400 17px var(--display,SMCap),Georgia,serif;letter-spacing:.065em }
+.meal-caption button,.meal-menu .menu-close { color:inherit;background:none;border:0;font:italic 18px var(--serif,SMText),Georgia,serif;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#bb9355;cursor:pointer;min-height:44px }
+.meal-options { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:1px }
+.meal-options [data-dish] { position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;min-width:0;cursor:pointer;padding:9px 0;background:none;border:0;color:var(--meal-ink);font:500 clamp(15px,4.7vw,18px)/1.2 var(--serif,SMText),Georgia,serif }
+.meal-options [data-dish=meat] { --pigment:#bf7161 }
+.meal-options [data-dish=fish] { --pigment:#5388a5 }
+.meal-options [data-dish=veg] { --pigment:#d88b42 }
+.meal-options [data-dish] svg { width:46px;height:44px;--outline:#6f7975;--leaf:#b2b4a1;color:#afb4a9;transition:transform .35s ease,color .35s ease;opacity:.78 }
+.meal-options [data-dish]:is(:has(:checked),[aria-pressed=true]) svg { transform:scale(1.19);color:var(--pigment);--outline:color-mix(in srgb,var(--pigment) 64%,#33261c);--leaf:#728951;opacity:1 }
+.meal-options [data-dish]:is(:has(:checked),[aria-pressed=true]) span { text-decoration:underline;text-decoration-color:var(--pigment);text-underline-offset:5px;text-decoration-thickness:2px }
+.meal-options label input[type=radio] { position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer }
+.meal-options label:has(:focus-visible) { outline:2px solid currentColor;outline-offset:1px }
+.meal-menu { padding:28px 14px 18px;box-sizing:border-box;width:min(92%,370px);max-height:90%;margin:auto;border:0;text-align:center;background:var(--meal-paper) var(--texture,none) repeat;background-size:230px;box-shadow:0 8px 40px #35425135 }
+.meal-menu::backdrop { background:#35425161 }
+.meal-menu h2 { font-size:23px;margin:0 0 24px }
+.meal-menu p { font:italic 19px/1.35 var(--serif,SMText),Georgia,serif;margin:26px 8px 14px }
+@media(prefers-reduced-motion:reduce){.meal-options [data-dish] svg { transition:none }}
+.meal-options [data-dish] { -webkit-tap-highlight-color:transparent }

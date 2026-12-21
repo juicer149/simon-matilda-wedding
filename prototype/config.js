@@ -6,6 +6,10 @@ export default {
   "email_max_length": 254,
   "diet_max_length": 200,
   "message_max_length": 1000,
+  "wedding": {
+    "date": "2027-08-07",
+    "timeZone": "Europe/Stockholm"
+  },
   "domains": [
     "gmail.com",
     "hotmail.com",
