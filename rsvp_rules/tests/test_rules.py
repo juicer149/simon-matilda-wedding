@@ -66,13 +66,13 @@ class Text(unittest.TestCase):
 class Limits(unittest.TestCase):
     def test_defaults(self):
         with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(config, '_load_dotenv'):
-            self.assertEqual(config.limits().max_extra_guests, 5)
+            self.assertEqual(config.limits().max_extra_guests, 2)
 
     def test_environment_overrides(self):
-        env = {'RSVP_MAX_EXTRA_GUESTS': '2', 'RSVP_EMAIL_MAX_LENGTH': '999'}
+        env = {'RSVP_MAX_EXTRA_GUESTS': '4', 'RSVP_EMAIL_MAX_LENGTH': '999'}
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(config, '_load_dotenv'):
             limits = config.limits()
-        self.assertEqual(limits.max_extra_guests, 2)
+        self.assertEqual(limits.max_extra_guests, 4)
         self.assertEqual(limits.email_max_length, 254)  # SMTP's ceiling
 
     def test_negative_is_refused(self):

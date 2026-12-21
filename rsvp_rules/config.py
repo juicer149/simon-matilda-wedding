@@ -64,7 +64,7 @@ def wedding():
 def limits():
     _load_dotenv()
     return Limits(
-        max_extra_guests=_int('RSVP_MAX_EXTRA_GUESTS', 5),
+        max_extra_guests=_int('RSVP_MAX_EXTRA_GUESTS', 2),
         name_max_length=_int('RSVP_NAME_MAX_LENGTH', 100),
         email_max_length=min(_int('RSVP_EMAIL_MAX_LENGTH', 254), 254),
         diet_max_length=_int('RSVP_DIET_MAX_LENGTH', 200),
