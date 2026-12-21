@@ -13,6 +13,14 @@
   --field-text:var(--ink-deep);   /* what the guest types */
   --focus:var(--slate);           /* the wash behind a field in focus */
   --focus-mark:var(--ink);        /* the brush stroke under it: 3:1 or more */
+  --field-wash-rest-opacity:.72;
+  --field-wash-focus-opacity:.86;
+  --meal-meat-mark:var(--meal-rose);
+  --meal-meat-text:var(--meal-rose-ink);
+  --meal-fish-mark:var(--meal-blue);
+  --meal-fish-text:var(--meal-blue-ink);
+  --meal-veg-mark:var(--meal-sage);
+  --meal-veg-text:var(--meal-sage-ink);
   --hairline:var(--gold);         /* rules beside headings, between guests */
   --door-shade:var(--umber);      /* ?intro=dorr: the room and the turning leaves */
   --door-light:var(--paper);      /* ...and the light from inside */
@@ -44,6 +52,9 @@
   --serif:'Cormorant Garamond', Georgia, serif;
   --display:Cinzel, Georgia, serif;
   --field-font:500 19px/1.3 var(--serif);   /* what the guest types or the browser fills in */
+  --meal-art-size:68px;
+  --meal-idle-opacity:.81;
+  --meal-idle-saturation:.56;
 
   /* Motion. Paint settles: things arrive quickly and come to rest slowly. */
   --ease-settle:cubic-bezier(.22, .61, .36, 1);
