@@ -8,7 +8,7 @@ from django.views.decorators.http import require_GET
 
 from protection import code
 from rsvp import demo, links
-from rsvp.models import MEALS
+from rsvp.datatypes import MEALS
 
 from . import access, content
 

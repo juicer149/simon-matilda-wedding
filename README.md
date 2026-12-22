@@ -21,7 +21,7 @@ The current static design combines Home, Program, practical information and RSVP
 
 ```sh
 make setup      # .env, virtual environment, dependencies, database (SQLite)
-make seed       # made-up replies and cards
+make seed       # made-up replies and invitations
 make account    # a login for the hosts' pages
 make run        # http://127.0.0.1:8000/
 ```
@@ -31,7 +31,7 @@ make run        # http://127.0.0.1:8000/
 | Path | Contents |
 | --- | --- |
 | `website/` | The guide and the card. Texts are in `content.py`, who may see what in `access.py`. |
-| `rsvp/` | Replies: models, the services that write them, mails and personal links. |
+| `rsvp/` | Replies: models, rules, the services that write them, mails and personal links. |
 | `protection/` | The shared guest code, Turnstile and counting of tries. |
 | `hosts/` | The couple's own pages: guests, export, guest list and log. |
 | `audit/` | What happened, and how much the site is used. |

@@ -7,10 +7,10 @@ from django.test import Client, override_settings
 from django.urls import reverse
 
 from audit.models import Event
-from rsvp import links, services
+from rsvp import datatypes, links, rules, services
 from rsvp.models import Guest, Submission
 
-from .helpers import PageCase, adult, answer, as_form, contact, create, infant, row
+from .helpers import PageCase, adult, answer, as_form, as_saved, contact, create, infant, row
 
 MAIN = '<main'
 
@@ -55,7 +55,7 @@ class ReplyTests(PageCase):
     def test_special_food_is_chosen_and_written(self):
         self.post(answer(guests_0__allergies=['nuts', 'lactose'], guests_0__diet=' inte rå  lök '))
         contact = self.saved().contact
-        self.assertEqual((contact.allergies, contact.diet), (('lactose', 'nuts'), 'inte rå lök'))
+        self.assertEqual((contact.allergies, contact.diet), ({'lactose', 'nuts'}, 'inte rå lök'))
         page = self.client.get(reverse('my_rsvp'))
         self.assertContains(page, 'value="lactose" checked')
         self.assertContains(page, 'value="vegan">')
@@ -79,7 +79,7 @@ class ReplyTests(PageCase):
         data = answer(**{'guests-TOTAL_FORMS': '2'}, **row(1, 'infant', name='Maja Testberg', allergies=['lactose'], diet='ägg'))
         self.assertRedirects(self.post(data), reverse('receipt'))
         maja = Guest.objects.get(kind='infant')
-        self.assertEqual((maja.allergies, maja.diet, maja.meal, maja.bus), (('lactose',), 'ägg', '', False))
+        self.assertEqual((maja.allergies, maja.diet, maja.meal, maja.bus), ({'lactose'}, 'ägg', '', False))
 
     def test_one_companion_and_one_infant(self):
         party = answer(**{'guests-TOTAL_FORMS': '3'}, **row(1, name='Nils Provsson', meal='veg', bus='on'), **row(2, 'infant', name='Maja Testberg', bus='on'))
@@ -278,7 +278,7 @@ class MyRsvpTests(PageCase):
         self.save(restore='1')
         self.save(**{'guests-1-status': 'coming'})
         nils = Guest.objects.get(pk=self.nils.pk)
-        self.assertEqual((nils.status, nils.allergies, nils.diet), ('coming', ('gluten', 'shellfish'), 'kiwi'))
+        self.assertEqual((nils.status, nils.allergies, nils.diet), ('coming', {'gluten', 'shellfish'}, 'kiwi'))
         with override_settings(RSVP_DEADLINE_DATE=date(2020, 1, 1)):
             self.assertContains(self.client.get(reverse('my_rsvp')), 'Gluten/celiaki, Skaldjur, kiwi')
 
@@ -328,7 +328,9 @@ class MyRsvpTests(PageCase):
         self.save(email='ny@example.se')
         create(contact('Olle'), email='ny@example.se')
         link = links.url(self.now(), for_pending_email=True).removeprefix('http://127.0.0.1:8000')
-        self.assertContains(self.client.post(link), 'används redan för ett annat svar', status_code=409)
+        owner = Client()    # who reads the mail has a reply of their own, and gets no further into this one
+        self.assertContains(owner.post(link), 'används redan för ett annat svar', status_code=409)
+        self.assertRedirects(owner.get(reverse('my_rsvp')), reverse('recover'))
         self.assertEqual(self.now().email, 'astrid@example.se')
 
     def test_a_taken_address_looks_the_same(self):
@@ -350,9 +352,9 @@ class MyRsvpTests(PageCase):
         self.assertEqual(other.name, 'Olle')
 
     def test_a_host_s_larger_party_can_be_saved_by_the_guest(self):
-        with patch.object(services, 'room', return_value=services.Room(9, 9, 9)):
-            services.change(self.reply.pk, services.Party('astrid@example.se', '', (
-                *(services._as_saved(guest) for guest in self.reply.guests.all()), adult('Olle'), adult('Pia'))), self.reply.version, received_at=self.reply.created_at)
+        with patch.object(rules, 'room', return_value=datatypes.Room(9, 9, 9)):
+            services.change(self.reply.pk, datatypes.Party('astrid@example.se', '', (
+                *(as_saved(guest) for guest in self.reply.guests.all()), adult('Olle'), adult('Pia'))), self.reply.version, received_at=self.reply.created_at)
         self.assertContains(self.save(message='Tack!'), 'Vi har sparat det.')
 
     def test_start_over_forgets_only_this_browser(self):

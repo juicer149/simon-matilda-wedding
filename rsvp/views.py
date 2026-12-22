@@ -17,8 +17,11 @@ from protection.views import ask_for_code
 from website import access, content
 
 from . import links, mails, services
+from .datatypes import MEALS, Status
+from .errors import AlreadyReplied, DeadlinePassed, InvalidParty, StaleVersion
 from .forms import RecoverForm, ReplyForm, edited
-from .models import MEALS, Guest, Submission, food_needs
+from .models import Submission
+from .rules import before_deadline, food_needs
 
 RECEIPT = 'rsvp_receipt'
 
@@ -40,7 +43,7 @@ def _lines(people):
     """People as the guest reads them: name, dish, bus and special food."""
     meals = dict(MEALS)
     return [{
-        'name': person.name, 'is_coming': person.status == Guest.Status.COMING,
+        'name': person.name, 'is_coming': person.status == Status.COMING,
         'meal': meals.get(person.meal), 'bus': person.bus,
         'food': food_needs(person.allergies, person.diet),
     } for person in people]
@@ -87,11 +90,11 @@ def rsvp(request):
     party = form.party()
     try:
         submission = services.create(party, received_at)
-    except services.InvalidParty as error:
+    except InvalidParty as error:
         return _invalid_page(request, template, form, error)
-    except services.DeadlinePassed:
+    except DeadlinePassed:
         return redirect('rsvp')
-    except services.AlreadyReplied:
+    except AlreadyReplied:
         request.session.cycle_key()     # as for a new reply; this browser is given nothing
         return _receipt(request, party.email, lambda: _tell_owner(party.email))
     links.attach(request, submission)
@@ -118,13 +121,13 @@ def my_rsvp(request):
     party = form.party()
     try:
         submission = services.change(submission.pk, party, form.version, received_at=received_at)
-    except services.InvalidParty as error:
+    except InvalidParty as error:
         return _invalid_page(request, template, form, error)
-    except services.DeadlinePassed:
+    except DeadlinePassed:
         return redirect('my_rsvp')
-    except services.StaleVersion:
+    except StaleVersion:
         # The reply as it is now, with what was sent beside it to compare.
-        sent = [person for person in party.people if person.status == Guest.Status.COMING]
+        sent = [person for person in party.people if person.status == Status.COMING]
         current = Submission.objects.get(pk=submission.pk)
         return _form_page(request, template, ReplyForm(submission=current), status=409,
                           stale=True, sent=_lines(sent), sent_message=party.message)
@@ -161,15 +164,15 @@ def open_link(request, token):
     submission, new_email = links.open_token(token)
     if not submission:
         return redirect(f'{reverse("recover")}?gammal')
-    new_email = new_email if services.before_deadline(received_at) else ''
+    new_email = new_email if before_deadline(received_at) else ''
     if new_email and request.method != 'POST':
         return render(request, 'rsvp/new_address.html', {'email': new_email})
-    links.attach(request, submission)
     if new_email:
         try:
-            services.use_pending_email(submission.pk, new_email, received_at=received_at)
-        except services.AlreadyReplied:     # told only to somebody who reads its mail
+            submission = services.use_pending_email(submission.pk, new_email, received_at=received_at)
+        except AlreadyReplied:     # told only to somebody who reads its mail, who gets no further
             return render(request, 'rsvp/new_address.html', {'email': new_email, 'taken': True}, status=409)
+    links.attach(request, submission)
     return redirect('my_rsvp')
 
 

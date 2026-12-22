@@ -6,12 +6,13 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import Client, TransactionTestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from protection.models import Attempt
-from rsvp import links, mails, services
+from rsvp import errors, links, mails, services
 from rsvp.models import Submission
 
-from .helpers import PageCase, adult, answer, contact, create
+from .helpers import PageCase, adult, answer, as_saved, contact, create, party
 
 
 def path(submission):
@@ -43,6 +44,16 @@ class LinkTests(PageCase):
         self.assertRedirects(self.other.get(reverse('my_rsvp')), reverse('recover'))
         self.assertContains(self.other.get(path(self.reply), follow=True), 'Länken gäller inte längre')
         self.assertContains(self.other.get(path(replaced), follow=True), 'Astrid Exempel')
+
+    def test_a_replaced_link_drops_a_waiting_address_and_stops_a_save_on_its_way(self):
+        guest = self.reply.guests.get()
+        asked = services.change(self.reply.pk, party(as_saved(guest), email='fel@example.se'), self.reply.version, received_at=timezone.now())
+        waiting = links.url(asked, for_pending_email=True).removeprefix(settings.SITE_URL)
+        replaced = services.replace_link(self.reply.pk, host=get_user_model().objects.create_user('vard'))
+        self.assertEqual((replaced.email, replaced.pending_email), ('astrid@example.se', ''))
+        self.assertRedirects(self.other.post(waiting), reverse('recover') + '?gammal')
+        with self.assertRaises(errors.StaleVersion):
+            services.change(self.reply.pk, party(as_saved(guest), message='Hej'), asked.version, received_at=timezone.now())
 
     def test_made_up_links(self):
         for token in ('x', 'x:y', path(self.reply).split('/')[-2] + 'x'):

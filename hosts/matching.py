@@ -1,6 +1,6 @@
-"""Which reply answers which card. Pure functions over names.
+"""Which reply answers which invitation. Pure functions over names.
 
-Only an exact name ticks a card off by itself, and only when nobody else has
+Only an exact name ticks an invitation off by itself, and only when nobody else has
 that name and no host has said no to it. Everything less certain is a suggestion for a host to confirm.
 """
 import difflib
@@ -27,7 +27,7 @@ def sort_key(name):
     return normalise(name).translate(str.maketrans('åäö', '{|}'))
 
 
-@lru_cache(maxsize=2048)   # every card is compared with every reply
+@lru_cache(maxsize=2048)   # every invitation is compared with every reply
 def _bare(name):
     """Also without the dots, to catch names typed on a foreign keyboard."""
     return normalise(name).translate(str.maketrans('åäö', 'aao'))
@@ -49,7 +49,7 @@ def similar(a, b):
 
 
 def with_borrowed_surnames(names):
-    """"Anna och Erik Berg" leaves Anna without a surname: offer the card's."""
+    """"Anna och Erik Berg" leaves Anna without a surname: offer the invitation's."""
     surnames = {name.split()[-1] for name in names if len(name.split()) > 1}
     return names + [f'{name} {surname}' for name in names if len(name.split()) == 1 for surname in surnames]
 
@@ -63,37 +63,37 @@ def _owners(names_by_key):
     return owners
 
 
-def match(cards, replies, confirmed, dismissed=()):
-    """cards and replies: {id: [names]}. confirmed: {reply id: card id}, the hosts' yes.
-    dismissed: (card id, reply id) pairs the hosts have said no to.
+def match(invitations, replies, confirmed, dismissed=()):
+    """invitations and replies: {id: [names]}. confirmed: {reply id: invitation id}, the hosts' yes.
+    dismissed: (invitation id, reply id) pairs the hosts have said no to.
 
     Returns (answered, suggestions, loose):
-        answered     {card id: {reply id: 'exact' or 'confirmed'}}
-        suggestions  {card id: [reply ids]}, only for cards nobody answered
-        loose        reply ids that are on no card
+        answered     {invitation id: {reply id: 'exact' or 'confirmed'}}
+        suggestions  {invitation id: [reply ids]}, only for invitations nobody answered
+        loose        reply ids that are on no invitation
     """
     answered = {}
-    for reply, card in confirmed.items():
-        answered.setdefault(card, {})[reply] = 'confirmed'
-    card_owners, reply_owners = _owners(cards), _owners(replies)
+    for reply, invitation in confirmed.items():
+        answered.setdefault(invitation, {})[reply] = 'confirmed'
+    invitation_owners, reply_owners = _owners(invitations), _owners(replies)
     placed = set(confirmed)
-    for name, on_cards in card_owners.items():
+    for name, on_invitations in invitation_owners.items():
         in_replies = reply_owners.get(name, set())
-        # The same name on two cards or in two replies is for a host to decide.
-        if len(on_cards) == 1 and len(in_replies) == 1:
-            (card,), (reply,) = on_cards, in_replies
-            if (card, reply) not in dismissed:
-                answered.setdefault(card, {}).setdefault(reply, 'exact')
+        # The same name on two invitations or in two replies is for a host to decide.
+        if len(on_invitations) == 1 and len(in_replies) == 1:
+            (invitation,), (reply,) = on_invitations, in_replies
+            if (invitation, reply) not in dismissed:
+                answered.setdefault(invitation, {}).setdefault(reply, 'exact')
                 placed.add(reply)
 
     loose = [reply for reply in replies if reply not in placed]
     suggestions = {}
-    for card, names in cards.items():
-        if card in answered:
+    for invitation, names in invitations.items():
+        if invitation in answered:
             continue
         candidates = with_borrowed_surnames(names)
-        open_to_it = [reply for reply in loose if (card, reply) not in dismissed]
+        open_to_it = [reply for reply in loose if (invitation, reply) not in dismissed]
         near = [reply for reply in open_to_it if any(similar(a, b) for a in candidates for b in replies[reply])]
         if near:
-            suggestions[card] = near
+            suggestions[invitation] = near
     return answered, suggestions, loose

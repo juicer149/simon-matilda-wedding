@@ -10,14 +10,18 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from audit import stats
+from audit import selectors as usage
 from audit.models import Event
-from rsvp import mails, services
-from rsvp.models import Guest, Submission, food_needs
+from rsvp import mails
+from rsvp import services as replies
+from rsvp.datatypes import Meal, Status
+from rsvp.errors import AlreadyReplied, InvalidParty, StaleVersion
+from rsvp.models import Submission
+from rsvp.rules import food_needs
 
-from . import cards, events, export, forms, replies
-from . import guests as table
-from .models import Card, Match
+from . import events, export, forms, selectors, services
+from .guests import Query, allergy_totals, totals
+from .models import Invitation, Match
 
 EVENTS_PER_PAGE = 50
 
@@ -31,17 +35,17 @@ def host_page(method):
 
 @host_page(require_GET)
 def guests(request):
-    query = table.Query(request.GET)
-    rows = table.rows(query)
+    query = Query(request.GET)
+    rows = selectors.guest_rows(query)
     return render(request, 'hosts/guests.html', {
-        'query': query, 'rows': rows, 'totals': table.totals(rows),
-        'allergy_totals': table.allergy_totals(rows), 'replies': replies.details(rows),
+        'query': query, 'rows': rows, 'totals': totals(rows),
+        'allergy_totals': allergy_totals(rows), 'replies': selectors.reply_details(rows),
         'export_query': query.address(),
     })
 
 
 def _reply_row(pk):
-    rows = [row for row in table.rows(table.Query({})) if row['submission'].pk == pk]
+    rows = [row for row in selectors.guest_rows(Query({})) if row['submission'].pk == pk]
     if not rows:
         raise Http404
     return rows
@@ -49,14 +53,16 @@ def _reply_row(pk):
 
 @host_page(require_GET)
 def reply(request, pk):
-    return render(request, 'hosts/reply.html', {'reply': replies.details(_reply_row(pk))[0], 'cards': cards.of_reply(pk)})
+    return render(request, 'hosts/reply.html', {
+        'reply': selectors.reply_details(_reply_row(pk))[0], 'invitations': selectors.invitations_of_reply(pk),
+    })
 
 
 def _sent(party):
     """What a host sent, listed like a saved reply (rsvp/people.html)."""
-    meals = dict(Guest.Meal.choices)
+    meals = dict(Meal.choices)
     return [{
-        'name': person.name, 'is_coming': person.status == Guest.Status.COMING,
+        'name': person.name, 'is_coming': person.status == Status.COMING,
         'meal': person.meal and meals[person.meal], 'bus': person.bus,
         'food': food_needs(person.allergies, person.diet),
     } for person in party.people]
@@ -79,63 +85,69 @@ def edit_reply(request, pk):
         return page(form, status=422)
     party = form.party()
     try:
-        services.change(pk, party, form.version, host=request.user, received_at=received_at)
-    except services.InvalidParty as error:
+        saved = replies.change(pk, party, form.version, host=request.user, received_at=received_at)
+    except InvalidParty as error:
         form.error = str(error)
-    except services.AlreadyReplied:
+    except AlreadyReplied:
         form.error = 'Mejladressen används redan av ett annat svar.'
-    except services.StaleVersion:
+    except StaleVersion:
         # The reply as it is now, with what was sent beside it to compare.
         submission = Submission.objects.get(pk=pk)
         return page(forms.saved(submission), status=409, sent=party, sent_people=_sent(party))
     else:
-        messages.success(request, 'Svaret är sparat.')
+        if saved.email == submission.email:
+            messages.success(request, 'Svaret är sparat.')
+        else:   # which also replaced the link
+            _mail_new_link(request, saved, 'Svaret är sparat. ')
         return redirect('hosts:reply', pk)
     return page(form, status=422)
+
+
+def _mail_new_link(request, submission, told=''):
+    if mails.send(mails.replaced_link, submission):
+        messages.success(request, f'{told}En ny länk har skickats till {submission.email}. Den gamla fungerar inte längre.')
+    else:
+        messages.error(request, f'{told}Den gamla länken fungerar inte längre, men mejlet med den nya kom inte iväg. '
+                                'Gästen kan be om länken på sidan Din länk.')
 
 
 @host_page(require_POST)
 def replace_link(request, pk):
     get_object_or_404(Submission, pk=pk)
-    submission = services.replace_link(pk, host=request.user)
-    if mails.send(mails.replaced_link, submission):
-        messages.success(request, f'En ny länk har skickats till {submission.email}. Den gamla fungerar inte längre.')
-    else:
-        messages.error(request, 'Den gamla länken fungerar inte längre, men mejlet med den nya kom inte iväg. '
-                                'Gästen kan be om länken på sidan Din länk.')
+    _mail_new_link(request, replies.replace_link(pk, host=request.user))
     return redirect('hosts:reply', pk)
 
 
 @host_page(require_GET)
 def export_guests(request):
-    return export.response(table.rows(table.Query(request.GET)))
+    return export.response(selectors.guest_rows(Query(request.GET)))
 
 
 @host_page(require_GET)
-def card_list(request):
-    return render(request, 'hosts/cards.html', cards.overview())
+def invitation_list(request):
+    return render(request, 'hosts/invitations.html', selectors.invitation_overview())
 
 
 @host_page(require_POST)
-def add_cards(request):
-    added, skipped, too_long = cards.add(request.POST.get('lines', ''), request.user)
-    messages.success(request, f'{added} nya kort.' + (f' {skipped} fanns redan.' if skipped else ''))
+def add_invitations(request):
+    added, skipped, too_long = services.add_invitations(request.POST.get('lines', ''), request.user)
+    messages.success(request, f'{added} nya inbjudningar.' + (f' {skipped} fanns redan.' if skipped else ''))
     for line in too_long:
         messages.error(request, f'Raden är för lång och lades inte till: {line[:60]}…')
-    return redirect('hosts:cards')
+    return redirect('hosts:invitations')
 
 
 @host_page(require_POST)
-def change_card(request, pk):
-    if not cards.change(get_object_or_404(Card, pk=pk), request.POST.get('names', ''), request.user):
-        messages.error(request, 'Kortet ändrades inte. Namnen saknas, är för långa eller finns redan på ett annat kort.')
-    return redirect('hosts:cards')
+def change_invitation(request, pk):
+    if not services.change_invitation(get_object_or_404(Invitation, pk=pk), request.POST.get('names', ''), request.user):
+        messages.error(request, 'Inbjudan ändrades inte. Namnen saknas, är för långa eller finns redan på en annan inbjudan.')
+    return redirect('hosts:invitations')
 
 
 @host_page(require_POST)
-def remove_card(request, pk):
-    cards.remove(get_object_or_404(Card, pk=pk), request.user)
-    return redirect('hosts:cards')
+def remove_invitation(request, pk):
+    services.remove_invitation(get_object_or_404(Invitation, pk=pk), request.user)
+    return redirect('hosts:invitations')
 
 
 def _posted(request, model, key):
@@ -146,28 +158,28 @@ def _posted(request, model, key):
 
 
 def _back(request, submission_pk):
-    """To the page the button was pressed on: the reply's or the cards."""
-    return redirect('hosts:reply', submission_pk) if request.POST.get('back') == 'reply' else redirect('hosts:cards')
+    """To the page the button was pressed on: the reply's or the invitations."""
+    return redirect('hosts:reply', submission_pk) if request.POST.get('back') == 'reply' else redirect('hosts:invitations')
 
 
 @host_page(require_POST)
 def add_match(request):
-    card, submission = _posted(request, Card, 'card'), _posted(request, Submission, 'submission')
-    cards.add_match(card, submission, request.user)
+    invitation, submission = _posted(request, Invitation, 'invitation'), _posted(request, Submission, 'submission')
+    services.add_match(invitation, submission, request.user)
     return _back(request, submission.pk)
 
 
 @host_page(require_POST)
 def remove_match(request, pk):
     match = get_object_or_404(Match.objects.select_related('submission'), pk=pk)
-    cards.remove_match(match, request.user)
+    services.remove_match(match, request.user)
     return _back(request, match.submission.pk)
 
 
 @host_page(require_POST)
 def dismiss_match(request):
-    card, submission = _posted(request, Card, 'card'), _posted(request, Submission, 'submission')
-    cards.dismiss(card, submission, request.user)
+    invitation, submission = _posted(request, Invitation, 'invitation'), _posted(request, Submission, 'submission')
+    services.dismiss(invitation, submission, request.user)
     return _back(request, submission.pk)
 
 
@@ -190,6 +202,6 @@ def log(request):
     return render(request, 'hosts/log.html', {
         'page': page, 'events': events.describe(page.object_list), 'kind': kind,
         'kinds': [(value, events.kind_name(value)) for value in kinds],
-        'pages': _bars(stats.views_per_page(), 'views'), 'days': _bars(stats.visits_per_day()[::-1], 'visits'),
-        'visits': stats.distinct_visits(),
+        'pages': _bars(usage.views_per_page(), 'views'), 'days': _bars(usage.visits_per_day()[::-1], 'visits'),
+        'visits': usage.distinct_visits(),
     })

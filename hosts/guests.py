@@ -1,14 +1,13 @@
-"""The guest table: one row per person, filtered and sorted from the address.
+"""The guest table's filters, sorting and totals. selectors.guest_rows() reads it.
 
-The whole list is read in one query and worked through here: a wedding is a
-couple of hundred people, and SQLite cannot compare å, ä and ö ignoring case.
+Worked through in Python: a wedding is a couple of hundred people, and SQLite
+cannot compare å, ä and ö ignoring case.
 """
 from urllib.parse import urlencode
 
-from rsvp.models import MEALS, Guest
-from rsvp.selectors import all_guests
+from rsvp.datatypes import MEALS, Allergy, Kind
 
-from .matching import normalise, sort_key
+from .matching import normalise
 
 # key in the address: ((value, label), ...)
 FILTERS = {
@@ -64,32 +63,9 @@ class Query:
             and ('mat' not in chosen or guest.meal == chosen['mat'])
             and ('buss' not in chosen or guest.bus)
             and ('kost' not in chosen or bool(guest.food_needs))
-            and ('barn' not in chosen or guest.kind == Guest.Kind.INFANT)
+            and ('barn' not in chosen or guest.kind == Kind.INFANT)
             and all(word in row['searched'] for word in normalise(self.search).split())
         )
-
-
-def rows(query):
-    """One dict per person who matches, in the order asked for."""
-    households = {}
-    for guest in all_guests():
-        households.setdefault(guest.submission_id, []).append(guest)
-    everyone = []
-    for household in households.values():
-        contact = next((guest for guest in household if guest.is_contact), household[0])
-        for guest in household:
-            everyone.append({
-                'guest': guest, 'submission': guest.submission, 'contact': contact, 'household': household,
-                'others': ', '.join(other.name for other in household if other.pk != guest.pk),
-                'searched': f'{normalise(guest.name)} {normalise(guest.submission.email)}',
-            })
-    found = [row for row in everyone if query.keeps(row)]
-    found.sort(key=lambda row: sort_key(row['guest'].name))
-    if query.sort == 'sallskap':
-        found.sort(key=lambda row: (sort_key(row['contact'].name), row['guest'].submission_id, row['guest'].position))
-    elif query.sort == 'senast':
-        found.sort(key=lambda row: (row['submission'].updated_at, row['guest'].submission_id, -row['guest'].position), reverse=True)
-    return found
 
 
 def totals(found):
@@ -101,7 +77,7 @@ def totals(found):
         *((sum(guest.meal == meal for guest in coming), name.lower()) for meal, name in MEALS),
         (sum(guest.bus for guest in coming), 'på bussen'),
         (sum(bool(guest.food_needs) for guest in coming), 'med specialkost'),
-        (sum(guest.kind == Guest.Kind.INFANT for guest in coming), 'spädbarn'),
+        (sum(guest.kind == Kind.INFANT for guest in coming), 'spädbarn'),
     ]
     return [{'number': number, 'label': label} for number, label in counts]
 
@@ -109,7 +85,7 @@ def totals(found):
 def allergy_totals(found):
     """For the kitchen: each allergy among those who come."""
     coming = [row['guest'] for row in found if row['guest'].is_coming]
-    counts = [(sum(key in guest.allergies for guest in coming), name.lower()) for key, name in Guest.Allergy.choices]
+    counts = [(sum(key in guest.allergies for guest in coming), name.lower()) for key, name in Allergy.choices]
     # A text is not read as an allergy, so the kitchen has to see that there are some.
     counts.append((sum(bool(guest.diet) for guest in coming), 'med egen text'))
     return [{'number': number, 'label': label} for number, label in counts]

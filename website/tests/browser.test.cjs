@@ -340,14 +340,15 @@ visit('opening a row does not make the page taller', {}, async page => {
 
 visit('turning the phone and back leaves the page as tall as it was', still, async page => {
   await page.goto(base + '/program/')
-  const heights = []
-  for (const width of [375, 700, 375, 700, 375]) {
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight)
+  const before = await height()
+  for (const width of [700, 375, 700, 375]) {
     await page.setViewportSize({width, height: 800})
     await page.waitForTimeout(250)
-    heights.push(await page.evaluate(() => document.documentElement.scrollHeight))
+    // A busy computer may need longer to lay the page out again.
+    if (width === 375) for (let i = 0; i < 30 && await height() !== before; i++) await page.waitForTimeout(100)
+    if (width === 375) assert.equal(await height(), before)
   }
-  assert.equal(heights[2], heights[0])
-  assert.equal(heights[4], heights[0])
 })
 
 visit('the menu in the programme leaves the answer alone', still, async page => {
@@ -848,7 +849,7 @@ for (const width of [375, 1280]) {
     await shot(page, 'dialog')
     await dialog.getByRole('button', {name: 'Stäng'}).click()
     await dialog.waitFor({state: 'hidden'})
-    for (const address of ['/vardar/kort/', '/vardar/logg/', '/vardar/svar/1/', '/vardar/svar/1/andra/']) {
+    for (const address of ['/vardar/inbjudningar/', '/vardar/logg/', '/vardar/svar/1/', '/vardar/svar/1/andra/']) {
       await page.goto(base + address)
       assert(await narrow(page), address)
       await shot(page, address.split('/').filter(part => part && part !== 'vardar').join('-'))

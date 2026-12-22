@@ -6,9 +6,8 @@ rsvp.services, as for a guest. A new row without a name is left out.
 from django import forms
 from django.conf import settings
 
-from rsvp import services
+from rsvp.datatypes import Allergy, Kind, Meal, Party, Person, Status
 from rsvp.forms import MAX_ROWS, EmailField, MessageField
-from rsvp.models import Guest
 from rsvp_rules.text import clean_line, is_name
 
 LIMITS = settings.RSVP_LIMITS
@@ -17,11 +16,11 @@ LIMITS = settings.RSVP_LIMITS
 class PersonForm(forms.Form):
     guest_id = forms.IntegerField(required=False, widget=forms.HiddenInput)
     name = forms.CharField(label='Namn', required=False, max_length=LIMITS.name_max_length)
-    kind = forms.ChoiceField(label='Vuxen eller spädbarn', choices=Guest.Kind, initial=Guest.Kind.ADULT)
-    status = forms.ChoiceField(label='Svar', choices=Guest.Status, initial=Guest.Status.COMING)
-    meal = forms.ChoiceField(label='Mat', choices=Guest.Meal, required=False)
+    kind = forms.ChoiceField(label='Vuxen eller spädbarn', choices=Kind, initial=Kind.ADULT)
+    status = forms.ChoiceField(label='Svar', choices=Status, initial=Status.COMING)
+    meal = forms.ChoiceField(label='Mat', choices=Meal, required=False)
     allergies = forms.MultipleChoiceField(
-        label='Allergier', choices=Guest.Allergy.choices, required=False, widget=forms.CheckboxSelectMultiple,
+        label='Allergier', choices=Allergy.choices, required=False, widget=forms.CheckboxSelectMultiple,
     )
     diet = forms.CharField(label='Annan allergi eller specialkost', required=False, max_length=LIMITS.diet_max_length)
     bus = forms.BooleanField(label='Åker med partybussen', required=False)
@@ -32,7 +31,7 @@ class PersonForm(forms.Form):
 
     @property
     def is_infant(self):
-        return self['kind'].value() == Guest.Kind.INFANT
+        return self['kind'].value() == Kind.INFANT
 
     def clean(self):
         data = super().clean()
@@ -43,9 +42,9 @@ class PersonForm(forms.Form):
             return data
         if not is_name(data['name']):
             self.add_error('name', 'Skriv ett namn med bokstäver.')
-        if data.get('kind') == Guest.Kind.INFANT:
+        if data.get('kind') == Kind.INFANT:
             data.update(meal='', bus=False)
-        elif data.get('status') == Guest.Status.COMING and not data.get('meal'):
+        elif data.get('status') == Status.COMING and not data.get('meal'):
             self.add_error('meal', 'Välj mat.')
         return data
 
@@ -87,19 +86,21 @@ class HostReply:
     def party(self):
         facts = ('guest_id', 'name', 'kind', 'status', 'meal', 'allergies', 'diet', 'bus')
         people = tuple(
-            services.Person(**{fact: form.cleaned_data[fact] for fact in facts}, is_contact=str(number) == self.contact)
+            Person(**{fact: form.cleaned_data[fact] for fact in facts}, is_contact=str(number) == self.contact)
             for number, form in enumerate(self.people) if form.cleaned_data and not form.cleaned_data['blank']
         )
-        return services.Party(email=self.reply.cleaned_data['email'], message=self.reply.cleaned_data['message'], people=people)
+        return Party(email=self.reply.cleaned_data['email'], message=self.reply.cleaned_data['message'], people=people)
 
 
 def saved(submission):
     """The form for the reply as it is stored, the contact first."""
     guests = sorted(submission.guests.prefetch_related('allergy_rows'), key=lambda guest: not guest.is_contact)
-    fields = ('name', 'kind', 'status', 'meal', 'allergies', 'diet', 'bus')
+    fields = ('name', 'kind', 'status', 'meal', 'diet', 'bus')
     initial = {
         'email': submission.email, 'message': submission.message, 'contact': '0',
-        'people': [{'guest_id': guest.pk, **{field: getattr(guest, field) for field in fields}} for guest in guests],
+        'people': [{
+            'guest_id': guest.pk, 'allergies': list(guest.allergies), **{field: getattr(guest, field) for field in fields},
+        } for guest in guests],
     }
     return HostReply(initial=initial, version=submission.version)
 

@@ -9,7 +9,7 @@
     {% endfor %}
   </ul>
   <p class="reply-actions"><a class="button" href="{% url 'hosts:edit_reply' reply.submission.pk %}">Ändra svaret</a>
-    <a class="text-link" href="{% url 'hosts:reply' reply.submission.pk %}#kort">Inbjudningskort</a></p>
+    <a class="text-link" href="{% url 'hosts:reply' reply.submission.pk %}#inbjudan">Inbjudan</a></p>
   <details class="new-link">
     <summary>Byt personlig länk</summary>
     <p class="quiet">Gästen får en ny länk i ett mejl. Den gamla slutar fungera, också i webbläsare som redan öppnat den.</p>

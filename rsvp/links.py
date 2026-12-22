@@ -1,7 +1,8 @@
 """The personal link to Mitt OSA, and the reply this browser has opened.
 
 A link holds the reply's id and link_key, signed, so asking for it again gives
-the same link. Only a host replaces the key (services.replace_link). The old
+the same link. Only a host replaces the key (services.replace_link, or by
+correcting the address). The old
 link then stops working, and so does every browser that opened it. That is how
 a lost phone is shut out, without a list of browsers. The session holds the same
 two values and nothing of the reply.
@@ -23,8 +24,8 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from protection import attempts
 from protection.models import Attempt
 
-from . import services
 from .models import Submission
+from .rules import address
 
 SESSION_KEY = 'rsvp_reply'
 _signer = signing.Signer(salt='rsvp.link')
@@ -82,7 +83,7 @@ def may_mail(email):
     Counted alike whether or not the address has a reply. The reply's row is
     locked, so that many requests at once can not slip past the limit.
     """
-    email = services.address(email)
+    email = address(email)
     Submission.objects.select_for_update().filter(email=email).first()
     if attempts.count(Attempt.Kind.LINK, email, timedelta(hours=1)) >= settings.LINK_MAILS_PER_HOUR:
         return False

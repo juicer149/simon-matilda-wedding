@@ -3,7 +3,7 @@ import logging
 from protection.code import visit
 
 from .models import PageView
-from .stats import PAGES
+from .selectors import PAGES
 
 logger = logging.getLogger(__name__)
 

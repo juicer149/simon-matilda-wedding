@@ -27,6 +27,7 @@
     {% for field in form.reply %}
     <div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="field-problem" role="alert">{{ error }}</p>{% endfor %}</div>
     {% endfor %}
+    <p class="quiet">Rättar du mejladressen får gästen en ny personlig länk dit, och den gamla slutar fungera.</p>
     {% if submission.pending_email %}<p class="quiet">Gästen vill byta till {{ submission.pending_email }} men har inte bekräftat det än.</p>{% endif %}
   </fieldset>
 

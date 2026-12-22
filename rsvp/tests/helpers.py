@@ -1,3 +1,4 @@
+from dataclasses import replace
 from unittest.mock import patch
 
 from django.conf import settings
@@ -6,11 +7,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from rsvp import services
-from rsvp.models import Guest
-from rsvp.services import Party, Person
+from rsvp.datatypes import Kind, Party, Person, Status
+from rsvp.selectors import person_of
 
-COMING, NOT_COMING = Guest.Status.COMING, Guest.Status.NOT_COMING
-INFANT = Guest.Kind.INFANT
+COMING, NOT_COMING = Status.COMING, Status.NOT_COMING
+INFANT = Kind.INFANT
 
 
 def adult(name='Astrid Exempel', **fields):
@@ -23,6 +24,10 @@ def contact(name='Astrid Exempel', **fields):
 
 def infant(name='Maja Testberg', **fields):
     return Person(**{'name': name, 'status': COMING, 'kind': INFANT, **fields})
+
+
+def as_saved(guest, **changes):
+    return replace(person_of(guest), **changes)
 
 
 def party(*people, email='astrid@example.se', message=''):

@@ -11,7 +11,7 @@ from audit.models import Event
 from rsvp import links, services
 from rsvp.models import Guest, Submission
 
-from .helpers import adult, contact, create, party
+from .helpers import adult, as_saved, contact, create, party
 
 pytestmark = [
     pytest.mark.postgresql,
@@ -51,7 +51,7 @@ class ConcurrencyTests(TransactionTestCase):
         guest = reply.guests.get()
 
         def change(diet):
-            person = services._as_saved(guest, diet=diet, allergies=('nuts',))
+            person = as_saved(guest, diet=diet, allergies=frozenset({'nuts'}))
             return services.change(reply.pk, party(person), reply.version, received_at=timezone.now())
         results = at_once(lambda: change('Ägg'), lambda: change('Nötter'), lambda: change('Fisk'))
         self.assertEqual(sorted(type(result).__name__ for result in results), ['StaleVersion', 'StaleVersion', 'Submission'])
@@ -61,7 +61,7 @@ class ConcurrencyTests(TransactionTestCase):
         now = timezone.now()
         reply = create(contact(), adult('Nils'))
         with override_settings(RSVP_DEADLINE_DATE=now.date() - timedelta(days=1)):
-            services.change(reply.pk, party(services._as_saved(reply.contact)), reply.version, received_at=now - timedelta(days=2))
+            services.change(reply.pk, party(as_saved(reply.contact)), reply.version, received_at=now - timedelta(days=2))
         self.assertEqual(Guest.objects.filter(status='not_coming').count(), 1)
 
     def test_many_requests_do_not_slip_past_the_mail_limit(self):

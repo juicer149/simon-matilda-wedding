@@ -8,7 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import resolve
 from django.utils import timezone
 
-from audit import stats
+from audit import selectors
 from audit.models import PageView
 from protection.models import Attempt
 
@@ -59,7 +59,7 @@ class PageViewTests(TestCase):
 
     def test_every_counted_page_exists(self):
         paths = ('/', '/program/', '/bra-att-veta/', '/inbjudan/', '/osa/', '/osa/tack/', '/osa/mitt/', '/osa/ny-lank/')
-        self.assertEqual({resolve(path).view_name for path in paths}, set(stats.PAGES))
+        self.assertEqual({resolve(path).view_name for path in paths}, set(selectors.PAGES))
 
 
 class StatsTests(TestCase):
@@ -69,20 +69,20 @@ class StatsTests(TestCase):
             PageView.objects.create(page=page, visit=visit, seen_at=self.now - timedelta(days=days))
 
     def test_pages(self):
-        rows = stats.views_per_page()
+        rows = selectors.views_per_page()
         self.assertEqual(rows[0], {'page': 'home', 'title': 'Hem', 'views': 4, 'visits': 1})
         self.assertEqual(rows[1], {'page': 'program', 'title': 'Program', 'views': 1, 'visits': 1})
-        self.assertEqual(len(rows), len(stats.PAGES))
+        self.assertEqual(len(rows), len(selectors.PAGES))
         self.assertEqual(sum(row['views'] for row in rows), 5)
 
     def test_days(self):
-        rows = stats.visits_per_day(3)
+        rows = selectors.visits_per_day(3)
         today = timezone.localdate()
         self.assertEqual([tuple(row.values()) for row in rows], [(today - timedelta(days=2), 0, 0), (today - timedelta(days=1), 1, 1), (today, 4, 2)])
 
     def test_visits(self):
-        self.assertEqual(stats.distinct_visits(), 2)
-        self.assertEqual(stats.distinct_visits(60), 3)
+        self.assertEqual(selectors.distinct_visits(), 2)
+        self.assertEqual(selectors.distinct_visits(60), 3)
 
 
 class PruneTests(TestCase):

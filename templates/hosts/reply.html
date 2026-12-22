@@ -5,27 +5,27 @@
 <div class="reply-page">
   {% include "hosts/reply_body.html" %}
 
-  <section id="kort">
-    <h2 class="section-title">Inbjudningskort</h2>
-    <ul class="card-list">
-      {% for card, answer in cards.linked %}
-      <li class="suggestion"><span>{{ card.names }}{% if answer.how == "confirmed" %} · kopplat av er{% else %} · namnet stämmer{% endif %}</span>
+  <section id="inbjudan">
+    <h2 class="section-title">Inbjudan</h2>
+    <ul class="invitation-list">
+      {% for invitation, answer in invitations.linked %}
+      <li class="suggestion"><span>{{ invitation.names }}{% if answer.how == "confirmed" %} · kopplat av er{% else %} · namnet stämmer{% endif %}</span>
         {% include "hosts/undo_match.html" with back="reply" %}
       </li>
       {% endfor %}
-      {% for card in cards.suggested %}
-      <li class="suggestion"><span>Förslag: {{ card.names }}</span>
+      {% for invitation in invitations.suggested %}
+      <li class="suggestion"><span>Förslag: {{ invitation.names }}</span>
         {% include "hosts/answer_suggestion.html" with submission=reply.submission.pk back="reply" %}
       </li>
       {% endfor %}
-      {% if not cards.linked and not cards.suggested %}<li class="quiet">Svaret finns inte på något kort.</li>{% endif %}
+      {% if not invitations.linked and not invitations.suggested %}<li class="quiet">Svaret hör inte till någon inbjudan.</li>{% endif %}
     </ul>
-    {% if cards.others %}
+    {% if invitations.others %}
     <form class="link-form" method="post" action="{% url 'hosts:add_match' %}">
       {% csrf_token %}
       <input type="hidden" name="submission" value="{{ reply.submission.pk }}"><input type="hidden" name="back" value="reply">
-      <label for="card">Koppla till ett kort</label>
-      <select id="card" name="card">{% for card in cards.others %}<option value="{{ card.pk }}">{{ card.names }}</option>{% endfor %}</select>
+      <label for="invitation">Koppla till en inbjudan</label>
+      <select id="invitation" name="invitation">{% for invitation in invitations.others %}<option value="{{ invitation.pk }}">{{ invitation.names }}</option>{% endfor %}</select>
       <button class="button">Koppla</button>
     </form>
     {% endif %}

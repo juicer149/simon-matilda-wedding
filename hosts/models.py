@@ -1,7 +1,7 @@
 from django.db import models
 
 
-class Card(models.Model):
+class Invitation(models.Model):
     """One printed invitation: a household, as the couple wrote it."""
 
     names = models.CharField(max_length=300)   # "Anna Berg, Erik Berg"
@@ -11,7 +11,7 @@ class Card(models.Model):
         ordering = ['names']
 
     def __str__(self):
-        return f'Card {self.pk}'
+        return f'Invitation {self.pk}'
 
     @property
     def people(self):
@@ -19,9 +19,9 @@ class Card(models.Model):
 
 
 class Match(models.Model):
-    """A host said: this reply answers this card. Exact names need none."""
+    """A host said: this reply answers this invitation. Exact names need none."""
 
-    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name='matches')
+    invitation = models.ForeignKey(Invitation, on_delete=models.CASCADE, related_name='matches')
     submission = models.OneToOneField('rsvp.Submission', on_delete=models.CASCADE, related_name='match')
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -30,13 +30,13 @@ class Match(models.Model):
 
 
 class Dismissed(models.Model):
-    """A host said: this reply is not this card. Never suggest it again."""
+    """A host said: this reply is not this invitation. Never suggest it again."""
 
-    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name='+')
+    invitation = models.ForeignKey(Invitation, on_delete=models.CASCADE, related_name='+')
     submission = models.ForeignKey('rsvp.Submission', on_delete=models.CASCADE, related_name='+')
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=['card', 'submission'], name='hosts_dismissed_once')]
+        constraints = [models.UniqueConstraint(fields=['invitation', 'submission'], name='hosts_dismissed_once')]
 
     def __str__(self):
         return f'Dismissed {self.pk}'

@@ -4,13 +4,16 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from . import datatypes
+from .rules import food_needs
+
 LIMITS = settings.RSVP_LIMITS
 
 
 class Submission(models.Model):
     """One household's reply. Whether it comes follows from its guests."""
 
-    email = models.EmailField(max_length=254, unique=True)   # stored as services.address() writes it
+    email = models.EmailField(max_length=254, unique=True)   # stored as rules.address() writes it
     # Asked for by the guest, and used once confirmed from its mail. A
     # typo can not shut anybody out, and an address in use is not revealed.
     pending_email = models.EmailField(max_length=254, blank=True)
@@ -40,26 +43,7 @@ class Submission(models.Model):
 class Guest(models.Model):
     """One person in a reply, coming or not."""
 
-    class Kind(models.TextChoices):
-        ADULT = 'adult', 'Vuxen'
-        INFANT = 'infant', 'Spädbarn'
-
-    class Status(models.TextChoices):
-        COMING = 'coming', 'Kommer'
-        NOT_COMING = 'not_coming', 'Kommer inte'
-
-    class Meal(models.TextChoices):
-        NONE = '', 'Inget valt'
-        MEAT = 'meat', 'Kött'
-        FISH = 'fish', 'Fisk'
-        VEG = 'veg', 'Vegetariskt'
-
-    class Allergy(models.TextChoices):   # the common ones; diet holds the rest
-        GLUTEN = 'gluten', 'Gluten/celiaki'
-        LACTOSE = 'lactose', 'Laktos'
-        NUTS = 'nuts', 'Nötter'
-        SHELLFISH = 'shellfish', 'Skaldjur'
-        VEGAN = 'vegan', 'Vegan'
+    Kind, Status, Meal, Allergy = datatypes.Kind, datatypes.Status, datatypes.Meal, datatypes.Allergy
 
     submission = models.ForeignKey(Submission, on_delete=models.CASCADE, related_name='guests')
     position = models.PositiveSmallIntegerField()
@@ -89,9 +73,8 @@ class Guest(models.Model):
 
     @property
     def allergies(self):
-        """The chosen keys, in the order of the list. Prefetch allergy_rows for many guests."""
-        chosen = {row.allergy for row in self.allergy_rows.all()}
-        return tuple(key for key in self.Allergy.values if key in chosen)
+        """The chosen ones, each a row. Prefetch allergy_rows for many guests."""
+        return frozenset(self.Allergy(row.allergy) for row in self.allergy_rows.all() if row.allergy in self.Allergy.values)
 
     @property
     def food_needs(self):
@@ -109,13 +92,3 @@ class GuestAllergy(models.Model):
 
     def __str__(self):
         return f'GuestAllergy {self.pk}'
-
-
-# The meals there are to choose, as (key, name).
-MEALS = tuple((meal.value, meal.label) for meal in Guest.Meal if meal)
-
-
-def food_needs(allergies, diet):
-    """As people read it: the chosen words, then the text."""
-    chosen = [name for key, name in Guest.Allergy.choices if key in allergies]
-    return ', '.join([*chosen, diet] if diet else chosen)
