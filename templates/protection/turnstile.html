@@ -1,0 +1,9 @@
+{% load protection %}
+{# Cloudflare's check, inside a form. Include it only when it is needed: it loads their script. #}
+<div class="check">
+  <div class="cf-turnstile" data-sitekey="{% turnstile_site_key %}" data-language="sv" data-theme="light" data-size="flexible"></div>
+  {# Shown after a while if the box above is still empty (check.css). #}
+  <p class="check-help">Syns ingen ruta här? Stäng av annonsblockeraren, prova en annan webbläsare eller byt mellan wifi och mobilnät. Öppna sedan sidan igen. Hör annars av dig till oss.</p>
+  <noscript><p>Kontrollen behöver JavaScript. Slå på det och öppna sidan igen, eller hör av dig till oss.</p></noscript>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</div>

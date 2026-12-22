@@ -1,6 +1,7 @@
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
+from protection.views import ask_for_code
 from website import access, content
 
 from .forms import Party, RecoverForm, edited_rows
@@ -32,7 +33,7 @@ def rsvp(request):
     if not access.is_open(request):
         return render(request, 'rsvp/closed.html')
     if not access.is_invited(request):
-        return redirect('invite')
+        return ask_for_code(request)
     return _handle(request, 'rsvp/form.html')
 
 

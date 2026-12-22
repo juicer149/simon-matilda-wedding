@@ -6,6 +6,8 @@ from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET
 
+from protection import code
+
 from . import access, content
 
 
@@ -56,8 +58,7 @@ def info(request):
 
 @require_GET
 def invite(request):
-    """The painted card. Opening it is, for now, what makes a guest invited."""
-    request.session[access.INVITED] = True
+    """The painted card, for anyone. Its OSA asks for the code if needed."""
     return render(request, 'wedding/invite.html', {'rsvp_page': access.rsvp_page(request) or 'rsvp'})
 
 
@@ -70,10 +71,11 @@ def preview(request):
         return redirect('home')
     session['preview_on'] = True
     if visit:
-        for key in (access.INVITED, access.ANSWER, access.PREVIEW_CLOSED):
+        code.forget(request)
+        for key in (access.ANSWER, access.PREVIEW_CLOSED):
             session.pop(key, None)
         if visit == 'invited':
-            session[access.INVITED] = True
+            code.remember(request)
         if visit in ('answered', 'answered-closed'):
             session[access.ANSWER] = content.SAMPLE_ANSWER
         if visit in ('closed', 'answered-closed'):

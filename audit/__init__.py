@@ -10,5 +10,11 @@ A page view carries a random visit id only for browsers that have given the
 guest code (they have a session anyway); nobody else gets a cookie for being
 counted. Page views are never linked to a reply.
 
-Imports no other app of the project.
+Modules
+    services.py    the only code that writes events, and prunes page views
+    middleware.py  counts page views
+    stats.py       how much the site is used, for the hosts' log page
+
+models.py and services.py import no other app of the project. The page views
+ask protection whether the browser has the guest code.
 """

@@ -24,13 +24,14 @@ DEBUG = os.environ.get('DJANGO_DEBUG') == '1'
 
 
 def env(name, local=''):
-    """A value every deploy must set. local is used only while debugging."""
+    """A value every deploy must set. local is used only while debugging: it is
+    published here, so a deploy that copied it would be without protection."""
     value = os.environ.get(name, '').strip()
-    if value:
+    if value and (DEBUG or value != local):
         return value
     if DEBUG and local:
         return local
-    raise ImproperlyConfigured(f'Set {name} (see .env.example)')
+    raise ImproperlyConfigured(f'Set {name} to a value of your own (see .env.example)')
 
 
 def env_list(name):
@@ -69,8 +70,10 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'hosts.auth.HostSessionMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'audit.middleware.PageViewMiddleware',
     'axes.middleware.AxesMiddleware',   # last
 ]
 
@@ -120,7 +123,7 @@ if not DEBUG:
 # One code for all guests, inside the QR codes. This repository is public:
 # the real code only ever lives in the environment.
 GUEST_CODE = env('GUEST_CODE', '123456')
-if not re.fullmatch(r'\d{6}', GUEST_CODE):
+if not re.fullmatch(r'[0-9]{6}', GUEST_CODE):
     raise ImproperlyConfigured('GUEST_CODE must be six digits')
 
 ON_RAILWAY = bool(os.environ.get('RAILWAY_ENVIRONMENT_ID') or os.environ.get('RAILWAY_ENVIRONMENT_NAME'))
@@ -135,6 +138,7 @@ TURNSTILE_TIMEOUT_SECONDS = 4
 
 ATTEMPT_WINDOW = timedelta(minutes=15)
 CODE_FAILURES_BEFORE_CHECK = 3
+CODE_FAILURES_IN_ALL = 50      # from all addresses, before everyone is asked for the check
 LINK_MAILS_PER_HOUR = 3        # to one address
 
 # The hosts' login: locked per name and address, counted in the database.
@@ -144,6 +148,13 @@ AXES_COOLOFF_TIME = timedelta(minutes=15)
 AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]
 AXES_RESET_ON_SUCCESS = True
 AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
+AXES_CLIENT_IP_CALLABLE = 'protection.client.counted_ip'
+AXES_WHITELIST_CALLABLE = 'protection.client.is_unknown'
+AXES_LOCKOUT_CALLABLE = 'hosts.auth.locked_out'
+AXES_DISABLE_ACCESS_LOG = True   # it keeps addresses for good; the audit log has the logins
+LOGIN_FAILURES_BEFORE_CHECK = 3          # for one name from one address
+LOGIN_FAILURES_BEFORE_CHECK_IP = 10      # for any names from one address
+HOST_SESSION_IDLE = timedelta(days=30)   # the cookie lives longer, for the guest code
 LOGIN_URL = 'hosts:login'
 LOGIN_REDIRECT_URL = 'hosts:guests'
 LOGOUT_REDIRECT_URL = 'hosts:login'
@@ -194,6 +205,10 @@ STORAGES = {
 
 LOGGING = {
     'version': 1, 'disable_existing_loggers': False,
-    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'formatters': {'hide_codes': {'()': 'protection.logs.HideCodes'}},
+    'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'hide_codes'}},
     'root': {'handlers': ['console'], 'level': 'WARNING'},
+    # Axes writes out the name as typed, which may be a password in the wrong
+    # field. hosts/auth.py logs failed logins instead.
+    'loggers': {'axes': {'level': 'ERROR'}},
 }

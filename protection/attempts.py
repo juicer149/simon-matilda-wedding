@@ -14,13 +14,24 @@ def _key(value):
     return salted_hmac('protection.attempt', value).hexdigest()
 
 
+def prune():
+    return Attempt.objects.filter(made_at__lt=timezone.now() - KEEP).delete()[0]
+
+
 def add(kind, value):
     """value is an IP or email address; only its keyed hash is stored."""
-    now = timezone.now()
-    Attempt.objects.filter(made_at__lt=now - KEEP).delete()
-    Attempt.objects.create(kind=kind, key=_key(value), made_at=now)
+    prune()
+    return Attempt.objects.create(kind=kind, key=_key(value))
 
 
 def count(kind, value, window=None):
-    since = timezone.now() - (window or settings.ATTEMPT_WINDOW)
-    return Attempt.objects.filter(kind=kind, key=_key(value), made_at__gt=since).count()
+    return _recent(kind, window).filter(key=_key(value)).count()
+
+
+def count_all(kind, window=None):
+    """From all addresses together."""
+    return _recent(kind, window).count()
+
+
+def _recent(kind, window):
+    return Attempt.objects.filter(kind=kind, made_at__gt=timezone.now() - (window or settings.ATTEMPT_WINDOW))

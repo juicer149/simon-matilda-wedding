@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Skriv koden{% endblock %}
+{% block content %}
+<section class="note" data-page="code">
+  <h1 class="heading">Skriv koden</h1>
+  <p>Den står på din inbjudan, sex siffror.</p>
+  {% if wrong_link %}<p class="field-error" role="alert">Koden i länken stämmer inte. Skriv den från inbjudan i stället.</p>{% endif %}
+  <form method="post" action="{% url 'protection:code' %}" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "partials/field.html" with field=form.code wash=4 missing="" %}
+    {% if ask_check %}<p class="field-error" role="alert">Vi behöver se att du inte är en robot. Vänta tills rutan här under är klar och tryck sedan på Fortsätt.</p>{% endif %}
+    {% if check %}{% include "protection/turnstile.html" %}{% endif %}
+    <button class="action">Fortsätt</button>
+  </form>
+  <p><a class="text-link" href="{% url 'recover' %}">Har du redan svarat? Få en ny länk</a></p>
+</section>
+{% endblock %}

@@ -63,7 +63,7 @@ function visit(name, options, steps) {
   })
 }
 const invited = async page => {
-  await page.request.get(base + '/inbjudan/')
+  await page.request.get(base + '/osa/123456/')     // the QR code's address
   await page.goto(base + '/osa/')
 }
 const painted = page => page.waitForFunction(() => !document.querySelector('#content').style.maskImage && document.querySelector('#content').style.visibility !== 'hidden')
@@ -78,7 +78,7 @@ const still = {reducedMotion: 'reduce'}
 describe('the guide', {concurrency: 3}, () => {
 
 visit('the card is painted in, dissolves into the form, and comes back', {}, async page => {
-  await page.goto(base + '/inbjudan/')
+  await page.goto(base + '/osa/123456/')
   await page.waitForFunction(() => document.documentElement.dataset.card === 'ready')
   await page.mouse.wheel(0, 500)
   assert.equal(new URL(page.url()).pathname, '/inbjudan/')
@@ -283,6 +283,8 @@ visit('everything can be read and sent without JavaScript', {javaScriptEnabled: 
   assert.equal(await page.locator('.help:visible').count(), 0)
   await page.goto(base + '/inbjudan/')
   await page.getByRole('link', {name: 'OSA', exact: true}).click()
+  await page.getByRole('textbox', {name: 'Kod'}).fill('123456')
+  await page.getByRole('button', {name: 'Fortsätt'}).click()
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
   await page.getByRole('textbox', {name: 'Mejl'}).fill('astrid@example.se')
@@ -297,8 +299,10 @@ visit('everything can be read and sent without JavaScript', {javaScriptEnabled: 
 
 for (const width of [320, 375, 1280]) {
   visit(`nothing is wider than the page at ${width}px`, {viewport: {width, height: 800}, ...still}, async page => {
-    await page.request.get(base + '/inbjudan/')
-    for (const address of ['/', '/program/', '/bra-att-veta/', '/osa/', '/osa/ny-lank/']) {
+    await page.goto(base + '/kod/')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.request.get(base + '/osa/123456/')
+    for (const address of ['/', '/program/', '/bra-att-veta/', '/osa/', '/osa/ny-lank/', '/vardar/logga-in/']) {
       await page.goto(base + address)
       if (address === '/osa/') await page.locator('[name="attending"]').first().check()
       if (address === '/bra-att-veta/') {
@@ -322,5 +326,76 @@ async function inside(page, address) {
       })
       assert.deepEqual(wide, [], address)
 }
+
+})
+
+// Last and one at a time: wrong codes are counted for the whole machine.
+describe('the guest code', () => {
+
+const give = async (page, code) => {
+  await page.getByRole('textbox', {name: 'Kod'}).fill(code)
+  await page.getByRole('button', {name: 'Fortsätt'}).click()
+}
+const cloudflare = 'https://challenges.cloudflare.com/**'
+
+visit('the code opens the RSVP, also after a wrong one', still, async page => {
+  await page.goto(base + '/osa/')
+  assert.equal(new URL(page.url()).pathname, '/kod/')
+  const field = page.getByRole('textbox', {name: 'Kod'})
+  assert.equal(await field.getAttribute('inputmode'), 'numeric')
+  await give(page, '999999')
+  await page.getByText('Den koden stämmer inte.').waitFor()
+  assert.equal(await field.inputValue(), '999999')
+  await give(page, '123 456')
+  await page.waitForURL('**/osa/')
+  await page.getByText('Kan du komma på festen?').waitFor()
+})
+
+visit('after three wrong codes a link shows the check and says nothing about the code', {viewport: {width: 320, height: 800}, ...still}, async page => {
+  const asked = []
+  await page.route(cloudflare, route => {
+    asked.push(route.request().headers())
+    route.fulfill({contentType: 'text/javascript', body: `
+      const box = document.querySelector('.cf-turnstile')
+      box.innerHTML = '<div style="width:300px;height:65px"></div><input type="hidden" name="cf-turnstile-response" value="">'`})
+  })
+  await page.goto(base + '/osa/999999/')
+  await page.getByText('Koden i länken stämmer inte.').waitFor()
+  assert.equal(asked.length, 0)
+  await give(page, '999999')
+  await page.locator('.cf-turnstile input').waitFor({state: 'attached'})
+  await page.locator('.check-help').waitFor({state: 'hidden'})
+
+  await page.goto(base + '/osa/123456/')
+  assert.equal(await page.getByRole('textbox', {name: 'Kod'}).inputValue(), '123456')
+  await page.locator('.cf-turnstile input').waitFor({state: 'attached'})
+  const box = await page.locator('.cf-turnstile').boundingBox()
+  assert(box.x >= 0 && box.width >= 300 && box.x + box.width <= 320)
+  await page.getByRole('button', {name: 'Fortsätt'}).click()
+  await page.waitForURL('**/kod/')
+  await page.getByText('Vi behöver se att du inte är en robot.').waitFor()
+  assert(asked.every(headers => !/\d{6}/.test(headers.referer ?? '')), 'the code is not told to Cloudflare')
+
+  // Away and back: the check only works in a page loaded for real.
+  await page.locator('.masthead [data-view="program"]').click()
+  await page.locator('[data-page="program"]').waitFor()
+  await page.goBack()
+  await page.locator('.cf-turnstile input').waitFor({state: 'attached'})
+})
+
+visit('a check that never shows is explained', still, async page => {
+  await page.route(cloudflare, route => route.abort())
+  await page.goto(base + '/kod/')
+  const help = page.getByText('Syns ingen ruta här?')
+  assert.equal(await help.isVisible(), false)
+  await help.waitFor()
+})
+
+visit('without JavaScript the check says what it needs', {javaScriptEnabled: false}, async page => {
+  await page.route(cloudflare, route => route.abort())
+  await page.goto(base + '/kod/')
+  assert.equal(await page.locator('.check noscript p').isVisible(), true)
+  assert.equal(await page.getByText('Syns ingen ruta här?').isVisible(), false)
+})
 
 })

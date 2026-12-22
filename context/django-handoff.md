@@ -37,6 +37,8 @@ Besluten som har tagits därefter:
 - **Gästlistan** har en rad per kort. Exakta namn prickas av automatiskt, liknande namn godkänns av paret.
 - **Nedräkningen** går till vigseln 12.30. Därefter ska Hem bli ett gemensamt bildflöde.
 - **Ingen språkväxlare.** Alla gäster kan svenska.
+- `/osa/` leder till `/kod/` tills webbläsaren har fått gästkoden, i fältet eller genom QR-kodens adress `/osa/<koden>/`. Reglerna står i `protection/__init__.py` och vem som ser vad i `website/access.py`.
+- `RSVP_DEADLINE_DATE` är tom, vilket betyder öppet. Servern nekar svar och ändringar efter datumet.
 
 Kvar att bestämma: sista OSA-datum, domän, gästkod, hur Anton och Ronja vill bli nådda, hur länge bilder kan laddas upp samt svar om boende, presenter, parkering, taxi, fotografering under vigseln och kontaktperson.
 

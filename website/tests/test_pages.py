@@ -1,12 +1,11 @@
 import re
 from datetime import date, datetime
-from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from protection import code
 from website import access
 from website.content import PROGRAM, SAMPLE_ANSWER, TOPICS
 
@@ -28,7 +27,7 @@ def extra(number, kind='guest', **fields):
 
 class PageCase(TestCase):
     def invite(self):
-        self.client.get(reverse('invite'))
+        self.client.get(reverse('protection:card_link', args=[settings.GUEST_CODE]))
 
     def reply(self, data, page='rsvp'):
         return self.client.post(reverse(page), data)
@@ -87,27 +86,21 @@ class InfoTests(PageCase):
     'Anton': 'sms:+46700000000', 'Ronja': 'https://example.se/r?a=1&b="x"',
 })
 class ContactTests(PageCase):
-    def give_code(self):
-        session = self.client.session
-        code.remember(SimpleNamespace(session=session))
-        session.save()
-
     def test_without_the_code_the_names_are_plain_text(self):
-        self.invite()
         page = self.client.get(reverse('info'))
         self.assertContains(page, 'toastmasters Anton och Ronja.')
         for secret in ('+4670', 'sms:', 'example.se/r'):
             self.assertNotContains(page, secret)
 
     def test_with_the_code_the_names_are_links(self):
-        self.give_code()
+        self.invite()
         page = self.client.get(reverse('info'))
         self.assertContains(page, 'href="sms:+46700000000">Anton</a> och <a')
         self.assertContains(page, 'href="https://example.se/r?a=1&amp;b=&quot;x&quot;">Ronja</a>.')
 
     @override_settings(TOASTMASTER_CONTACTS={'Anton': 'javascript:alert(1)', 'Ronja': 'http://example.se'})
     def test_other_kinds_of_links_are_left_out(self):
-        self.give_code()
+        self.invite()
         page = self.client.get(reverse('info'))
         self.assertContains(page, 'toastmasters Anton och Ronja.')
         self.assertNotContains(page, 'javascript:')
@@ -152,9 +145,13 @@ class CountdownTests(PageCase):
 class AccessTests(PageCase):
     def test_ordinary_visitors_see_the_guide_without_rsvp(self):
         self.assertNotContains(self.client.get(reverse('home')), 'data-view="rsvp"')
-        self.assertRedirects(self.client.get(reverse('rsvp')), reverse('invite'))
+        self.assertRedirects(self.client.get(reverse('rsvp')), '/kod/?next=/osa/')
 
-    def test_the_card_opens_the_rsvp(self):
+    def test_the_card_alone_does_not_open_the_rsvp(self):
+        self.assertContains(self.client.get(reverse('invite')), 'href="/osa/"')
+        self.assertRedirects(self.client.get(reverse('rsvp')), '/kod/?next=/osa/')
+
+    def test_the_code_opens_the_rsvp(self):
         self.invite()
         self.assertContains(self.client.get(reverse('home')), 'data-view="rsvp"')
         self.assertEqual(self.client.get(reverse('rsvp')).status_code, 200)
@@ -177,6 +174,13 @@ class AccessTests(PageCase):
             self.assertContains(page, 'Astrid Exempel')
             self.assertNotContains(page, 'Spara ändringar')
         self.assertEqual(self.client.session[access.ANSWER]['name'], 'Astrid Exempel')
+
+    def test_an_answer_is_kept_when_the_code_changes(self):
+        self.invite()
+        self.reply(answer())
+        with override_settings(GUEST_CODE='654321'):
+            self.assertContains(self.client.get(reverse('home')), 'Mitt OSA')
+            self.assertContains(self.client.get(reverse('my_rsvp')), 'Astrid Exempel')
 
 
 class RsvpTests(PageCase):
@@ -252,6 +256,18 @@ class PreviewTests(PageCase):
     @override_settings(DESIGN_PREVIEW=False)
     def test_nothing_is_shown_in_production(self):
         self.assertNotContains(self.client.get('/?preview=1'), 'preview-bar')
+
+    @override_settings(DESIGN_PREVIEW=True)
+    def test_the_kinds_of_visit(self):
+        for visit, label in (('public', None), ('invited', 'OSA'), ('answered', 'Mitt OSA'), ('closed', None), ('answered-closed', 'Mitt OSA')):
+            with self.subTest(visit):
+                if not self.preview(visit):
+                    self.skipTest('The preview is only there with DJANGO_DEBUG=1')
+                page = self.client.get('/').content.decode()
+                self.assertEqual(re.findall(r'data-view="rsvp"[^>]*>([^<]+)', page), [label] if label else [])
+
+    def preview(self, visit):
+        return self.client.get('/forhandsvisning/', {'visit': visit}).status_code == 302
 
     def test_sample_answer_is_a_valid_shape(self):
         self.assertEqual({guest['kind'] for guest in SAMPLE_ANSWER['guests']}, {'contact', 'guest'})

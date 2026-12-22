@@ -1,7 +1,12 @@
 """The only way to write to the log."""
-from django.db import connection
+from datetime import timedelta
 
-from .models import Event
+from django.db import connection
+from django.utils import timezone
+
+from .models import Event, PageView
+
+KEEP_PAGE_VIEWS = timedelta(days=400)
 
 
 def record(kind, *, actor, host=None, subject=None, details=None):
@@ -20,3 +25,9 @@ def record(kind, *, actor, host=None, subject=None, details=None):
         subject_id=str(subject.pk) if subject else '',
         details=details or {},
     )
+
+
+def prune_page_views():
+    """Events are kept; page views have been useful long before this."""
+    # The base manager, as the append-only one refuses.
+    return PageView._base_manager.filter(seen_at__lt=timezone.now() - KEEP_PAGE_VIEWS).delete()[0]

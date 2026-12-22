@@ -87,6 +87,7 @@
 .note .heading {margin-bottom:16px; font-size:clamp(19px, 6.4cqw, 24px); white-space:nowrap}
 .note > p {padding:0 10px; line-height:1.4; overflow-wrap:anywhere}
 .note form {margin-top:26px; text-align:left}
+.note .field-error + .field {margin-top:var(--gap-field)}
 .saved-guests {display:grid; gap:10px; margin:0 0 22px}
 .saved-guests strong {display:block; font-size:21px}
 .saved-guests span {font-style:italic}

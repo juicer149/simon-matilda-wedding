@@ -1,11 +1,13 @@
 """Keeps strangers and guessing machines out, without getting in guests' way.
 
 Modules
-    client.py     client_ip(request): the one source of a visitor's address
+    client.py     client_ip(request): the one source of a visitor's address,
+                  and counted_ip(request), what tries are counted under
     turnstile.py  Cloudflare's check, asked on the server
     attempts.py   counts attempts per address in the database
     code.py       the shared guest code, in the session or in a QR link
-    views.py      /kod/ and the QR address
+    views.py      /kod/, the QR address, and ask_for_code(request)
+    logs.py       keeps codes in addresses out of our logs
 
 The guest code
     Six digits, the same for everyone, printed on the card and inside the QR
@@ -16,7 +18,10 @@ The guest code
     from that address need a solved Turnstile check. An address is NEVER
     locked: the guests may share one (the venue's wifi, a mobile network), so
     a right code with a solved check always gets in. A QR link is a try like
-    any other, or it would be a way around the check.
+    any other, or it would be a way around the check. Many wrong codes from
+    all addresses together ask everyone for the check, for a while.
+
+    Until a needed check is solved nothing tells whether the code was right.
 
 Lessons brought from SwedeSweets (Railway)
     - The address is X-Real-IP, which Railway's edge overwrites. Never read
