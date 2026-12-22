@@ -16,6 +16,26 @@ guest's form and the host's page save the same way. Each real change writes
 exactly one audit event in the same transaction, naming the changed fields but
 never their values. Mails are sent with transaction.on_commit.
 """
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Person:
+    name: str
+    status: str                 # Guest.Status
+    kind: str = 'adult'         # Guest.Kind
+    meal: str = ''
+    diet: str = ''
+    bus: bool = False
+    is_contact: bool = False
+    guest_id: int | None = None   # the Guest being changed; None adds one
+
+
+@dataclass(frozen=True)
+class Party:
+    email: str
+    message: str = ''
+    people: tuple[Person, ...] = field(default_factory=tuple)
 
 
 class ReplyError(Exception):
