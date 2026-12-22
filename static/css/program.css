@@ -1,0 +1,96 @@
+/* The day as a stalk with a flower for each event. */
+.program > .heading {margin:29px auto 8px; font-size:clamp(23px, 7.3cqw, 28px)}
+.program > .sub {margin:5px 0 23px}
+.agenda {position:relative; display:flex; flex-direction:column; max-width:385px; margin:0 auto 20px; padding-left:54px}
+.agenda .event:last-child {flex-grow:1}
+
+/* One of the paintings in program.webp; --place comes from the template. */
+.art {
+  display:block;
+  aspect-ratio:1;
+  background:var(--paper) url(../images/program.webp) var(--place) / 300% 200% no-repeat;
+  background-blend-mode:multiply;
+  mask-image:radial-gradient(ellipse 66% 66%, black 65%, transparent 100%);
+  pointer-events:none;
+}
+
+.event {--mid:max(54px, 16.5cqw)}   /* the middle of the row; program.js measures it */
+.event .disclosure-toggle {
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) 33%;
+  align-items:center;
+  gap:6px;
+  min-height:clamp(109px, 33cqw, 125px);
+  padding:10px 0;
+}
+.event .art {grid-area:1/2; transform:scale(.92)}
+.event .caption {grid-area:1/1; display:grid; gap:6px}
+.event .caption time {font:600 17px/1.1 var(--serif); font-variant-numeric:lining-nums; letter-spacing:.085em; color:var(--umber)}
+.event .caption strong {font:400 clamp(16px, 5.6cqw, 21px)/1.22 var(--display); letter-spacing:.035em; color:#324e62}
+.event:last-child .caption strong {font-size:clamp(15px, 4.7cqw, 18px)}
+.event.open .caption strong {color:#25465c}
+.event .disclosure-toggle > .sprig {
+  position:absolute;
+  top:50%;
+  left:-51px;
+  z-index:2;
+  width:44px;
+  height:44px;
+  translate:var(--shift) 0;
+  transform:translateY(-50%) rotate(var(--lean));
+}
+.event .disclosure-panel > p {padding:0 12px 24px; font-size:19px; font-style:italic; line-height:1.35; text-align:center; text-wrap:pretty}
+.event .disclosure-panel > p > span {display:block}
+.lead {margin-bottom:5px; font-size:20px; font-style:normal; color:#324e62}
+.lead::after {content:""; display:block; width:75px; height:7px; margin:7px auto; background:var(--gold); mask:var(--stroke) center / 100% 100% no-repeat}
+
+/* The stalk: a pale wash, the line itself and a broken thread of gold. */
+.branch,.shoot {position:absolute; top:var(--mid); left:-57px; width:56px; overflow:visible; pointer-events:none}
+.branch {height:calc(100% + var(--next, var(--mid)) - var(--mid))}
+.event:last-child .branch {height:calc(100% - var(--mid) + 35px); mask-image:linear-gradient(black 24%, #000b 53%, transparent 99%)}
+.shoot {height:50px; margin-top:-10px}
+:is(.branch,.shoot,.course-branch) path {fill:none; stroke-linecap:round; stroke-linejoin:round}
+.stalk-wash {stroke:var(--sage-pale); stroke-width:2.8; opacity:.27}
+.stalk-line {stroke:var(--stalk-blue); stroke-width:1.25; opacity:.87}
+.stalk-gilt {stroke:#b48e50; stroke-width:.8; stroke-dasharray:7 2 14 6 3 2; opacity:.65}
+
+/* What has passed fades but can still be read; what is on now stands out. */
+.event .disclosure-toggle :is(.caption,.art,.sprig) {transition:opacity .45s ease, filter .45s ease}
+.is-past > .disclosure-toggle:not(:focus-visible) {
+  .caption {opacity:.69}
+  .art {opacity:.52; filter:saturate(.6)}
+  .sprig {opacity:.53}
+}
+.event.is-past > .disclosure-panel {opacity:.84}
+.event [aria-current="time"] .caption time {font-weight:700; color:#68451e}
+
+/* The dinner's own times, on an offshoot that joins the stalk further down.
+   The panel reaches out to the stalk so the join is not cut off. */
+.event .disclosure-panel:has(.course-detail) {margin-left:-54px; padding-left:54px}
+.course-detail {position:relative; padding:12px 0 34px}
+.course-detail ol {margin:4px 0 5px}
+.course-branch {position:absolute; top:0; left:-40px; width:70px; height:100%; overflow:visible; pointer-events:none}
+.course-branch .stalk-wash {stroke-width:2.6}
+.course-branch .stalk-line {stroke:var(--sage); stroke-width:1.23; opacity:.88}
+.course-branch .stalk-gilt {stroke-width:.7; opacity:.54}
+.course-row {display:grid; grid-template-columns:24px minmax(0, 1fr); align-items:center; gap:8px; min-height:39px}
+.course-mark {position:relative; width:20px; height:26px; translate:var(--nudge, 0) 0}
+.course-row:nth-child(4n+1) .course-mark {--nudge:-1px; --leaf-angle:-25deg}
+.course-row:nth-child(4n+2) .course-mark {--nudge:3px; --leaf-angle:75deg}
+.course-row:nth-child(4n+3) .course-mark {--nudge:0px; --leaf-angle:-39deg}
+.course-row:nth-child(4n) .course-mark {--nudge:-4px; --leaf-angle:85deg}
+.course-leaf {position:absolute; top:50%; left:50%; width:22px; height:22px; object-fit:contain; translate:-28% -23%; transform-origin:28% 23%; rotate:var(--leaf-angle)}
+.course-text {display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 14px; min-width:0}
+.course-text time {min-width:43px; font:600 16px/1.25 var(--serif); font-variant-numeric:lining-nums; color:var(--umber)}
+.course-name {line-height:1.25}
+.course-label {margin-left:28px; font:italic 500 14px/1.25 var(--serif); color:#6f654c}
+.course-row.is-past .course-text {opacity:.68}
+.course-row.is-past .course-mark {opacity:.58}
+
+@container (max-width:310px) {
+  .event .disclosure-toggle {grid-template-columns:minmax(0, 1fr) 29%; gap:3px}
+  .event .caption strong {font-size:15px; letter-spacing:.01em}
+  .event .disclosure-panel > p {font-size:17px}
+}
+@media (prefers-reduced-motion:reduce) {.event .disclosure-toggle :is(.caption,.art,.sprig) {transition:none}}

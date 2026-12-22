@@ -1,0 +1,51 @@
+/* Shared design tokens: roles, type, spacing and motion. A new part uses
+   these instead of its own values. */
+:root {
+  --action:var(--slate);
+  --focus-ring:1.5px dashed var(--ink-soft);
+  --hairline:color-mix(in srgb, var(--gold) 30%, transparent);
+  --rule:linear-gradient(90deg, transparent, var(--gold));   /* beside headings */
+  --error:var(--brick);
+
+  /* Wash shapes, used as masks over a colour. */
+  --stroke:url(../assets/wash/stroke.svg);
+  --blot:url(../assets/wash/blot.svg);
+  --petal-shape:url(../images/petal.svg);
+
+  /* Type. */
+  --serif:'Cormorant Garamond', Georgia, serif;
+  --display:Cinzel, Georgia, serif;
+  --font-section:400 18px/1.35 var(--display);
+  --font-category:400 16px/1.35 var(--display);
+  --font-note:italic 500 16px/1.26 var(--serif);
+
+  /* Space in the RSVP form. */
+  --gap-section:34px;
+  --gap-field:29px;
+  --gap-heading:22px;
+  --gap-category:12px;
+  --gap-control:10px;
+
+  --meal-size:68px;
+  --meal-idle-opacity:.81;
+  --meal-idle-saturation:.56;
+
+  /* Motion. The scripts read the ones they animate with. */
+  --ease-glide:cubic-bezier(.45, 0, .2, 1);
+  --ease-settle:cubic-bezier(.22, .61, .36, 1);
+  --ease-fade:cubic-bezier(.4, 0, .6, 1);
+  --dur-tick:350ms;
+  --dur-ink:420ms;
+  --dur-move:460ms;
+  --dur-page:540ms;          /* a page painted in; it leaves in two thirds of that */
+  --dur-dialog-paper:170ms;
+  --dur-dialog-in:480ms;
+  --dur-dialog-out:340ms;
+  --dur-appear:500ms;
+  --dur-reveal:1100ms;
+  --dur-dissolve:2600ms;     /* the card lifting off the paper */
+  --dur-repaint:2200ms;
+}
+@media (prefers-reduced-motion:reduce) {
+  :root {--dur-tick:0ms; --dur-ink:0ms; --dur-move:0ms; --dur-page:0ms; --dur-dialog-paper:0ms; --dur-dialog-in:0ms; --dur-dialog-out:0ms; --dur-appear:0ms; --dur-reveal:0ms}
+}

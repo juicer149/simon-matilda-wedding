@@ -1,0 +1,27 @@
+/* A painted bud that opens into a flower. disclosure.js moves it along with
+   the panel it belongs to; a ticked box opens it with a transition. */
+.sprig {display:grid; place-items:center; flex:none; pointer-events:none}
+.sprig > * {grid-area:1/1; display:block; position:relative; mask:var(--petal-shape) center / 100% 100% no-repeat}
+.sprig b {
+  z-index:1;
+  width:14px;
+  height:15px;
+  background:radial-gradient(ellipse at 38% 30%, #eac58b, #b5813e 68%, #895927);
+  transform:scale(.94, 1.14) rotate(-12deg);
+}
+.sprig em {
+  --turn:calc(var(--petal) * 360deg / 7);
+  width:14px;
+  height:20px;
+  background:radial-gradient(ellipse at 50% 80%, #be7c3a 6%, #f2c586 43%, #d19c57 68%, #c58536);
+  transform:rotate(var(--turn)) scale(.32);
+  opacity:0;
+}
+.bloomed b {background:radial-gradient(#945c28 15%, #b07b38 38%, #e3ac56 60%); transform:scale(.83)}
+.bloomed em {opacity:.94; transform:rotate(var(--turn)) translateY(-9px) scale(1.09)}
+.bloomed em:nth-of-type(even) {opacity:.84; transform:rotate(var(--turn)) translateY(-8px) scale(.99)}
+.bloomed em:nth-of-type(3n) {filter:saturate(1.12); transform:rotate(var(--turn)) translateY(-8.5px) scale(1.18)}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  [aria-expanded] .sprig {transition:scale 200ms ease}
+  [aria-expanded="false"]:hover .sprig {scale:1.2}
+}

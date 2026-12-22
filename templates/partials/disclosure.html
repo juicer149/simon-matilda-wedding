@@ -1,0 +1,9 @@
+{# A row that opens its answer. Extend it and fill label and panel. #}
+<div class="disclosure {% block kind %}{% endblock %}" {% block attributes %}{% endblock %}>
+  {% block before %}{% endblock %}
+  <button type="button" class="disclosure-toggle" aria-expanded="true" aria-controls="{% block id %}{% endblock %}">
+    {% block label %}{% endblock %}
+    {% include "partials/bloom.html" with open=False only %}
+  </button>
+  <div class="disclosure-panel" id="{% block panel_id %}{% endblock %}">{% block panel %}{% endblock %}</div>
+</div>

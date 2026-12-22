@@ -1,0 +1,43 @@
+/* The monogram and the menu. It stays still while the page
+   under it changes; only the painted marker moves. */
+.masthead {position:relative; padding-top:11px; text-align:center}
+.brand {display:block; width:88px; margin:0 auto}
+.brand img {display:block; width:88px; height:auto}
+.site-nav {
+  position:relative;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:clamp(17px, 7cqw, 31px);
+  min-height:44px;
+  margin-top:11px;
+}
+.site-nav a {
+  position:relative;
+  flex:none;
+  display:grid;
+  align-items:center;
+  min-height:44px;
+  padding:0 2px 6px;
+  font:500 clamp(17px, 5.6cqw, 19px)/1.3 var(--serif);
+  text-decoration:none;
+}
+.site-nav a:hover,.site-nav a[aria-current] {color:var(--ink-deep)}
+/* Without a script the marker sits under the link itself. */
+.site-nav .nav-ink,html:not(.js) .site-nav a[aria-current]::after {
+  position:absolute;
+  bottom:3px;
+  left:0;
+  height:7px;
+  background:var(--gold);
+  mask:var(--stroke) center / 100% 100% no-repeat;
+  pointer-events:none;
+}
+html:not(.js) .site-nav a[aria-current]::after {content:""; inset-inline:-3px}
+.site-nav .nav-ink {
+  width:var(--nav-width, 0);
+  transform:translateX(var(--nav-left, 0));
+  opacity:0;
+}
+.site-nav .nav-ink[data-visible] {opacity:1}
+.site-nav .nav-ink[data-moving] {transition:width var(--dur-move) var(--ease-glide), transform var(--dur-move) var(--ease-glide), opacity .3s ease}

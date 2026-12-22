@@ -1,0 +1,22 @@
+/* The palette, taken from the paintings. Raw colours only: what each one is
+   for is decided in tokens.css. */
+:root {
+  --paper:#fff3e3;        /* the sheet itself (also read by dissolve.js) */
+  --ink:#40596c;          /* slate blue: text */
+  --ink-deep:#304f61;     /* chosen, open, pressed */
+  --ink-soft:#5d7384;     /* secondary text, focus rings */
+  --slate:#6d8aa0;        /* blue wash: action */
+  --slate-deep:#405f77;   /* the line under a field in focus */
+  --gold:#bd9958;         /* hairlines and ornament */
+  --gold-deep:#ad8c59;    /* the line under a field */
+  --umber:#805e32;        /* clock times */
+  --russet:#795343;       /* remove, missing */
+  --brick:#87452d;        /* errors */
+  --sage:#697c69;         /* the stalk */
+  --sage-pale:#8e9469;
+  --stalk-blue:#667e81;
+  --night:#354251;        /* shadows and the dimmed page behind a dialog */
+  --rose-wash:#c58b85;  --rose-ink:#402625;
+  --blue-wash:#88a8bf;  --blue-ink:#203b50;
+  --sage-wash:#90ab85;  --sage-ink:#243d2a;
+}

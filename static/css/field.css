@@ -1,0 +1,50 @@
+/* A text field: its label and what is typed on a brush stroke, blue in focus. */
+.field {position:relative; isolation:isolate; width:100%; padding:0 10px 6px}
+.field::before {
+  content:"";
+  position:absolute;
+  inset:18px -3px -4px;
+  z-index:-1;
+  background:var(--wash) center / 100% 100% no-repeat;
+  opacity:.88;
+  filter:saturate(1.2) brightness(.85);
+  transition:opacity .32s ease, filter .42s ease;
+}
+.field::after {
+  content:"";
+  position:absolute;
+  bottom:0;
+  left:1%;
+  width:98%;
+  height:4px;
+  background:var(--gold-deep);
+  mask:var(--stroke) center / 100% 100% no-repeat;
+  opacity:.95;
+  transition:background .42s ease, height var(--dur-tick) ease;
+}
+.field:focus-within::before {opacity:1; filter:brightness(.68) sepia(1) hue-rotate(169deg) saturate(1.7)}
+.field:focus-within::after {height:5px; background:var(--slate-deep); opacity:1}
+.field:has([aria-invalid="true"])::after {background:var(--error)}
+.key {display:block; margin-bottom:var(--gap-control)}
+.key,.category {font:var(--font-category); letter-spacing:.065em; color:#385568}
+.key small,.message-toggle small {font:var(--font-note); letter-spacing:0}
+.field :is(input,textarea) {
+  display:block;
+  width:100%;
+  height:42px;
+  padding:5px 0 0;
+  font:500 20px/1.3 var(--serif);
+  color:#2e485b;
+  outline:0;
+}
+.field textarea {height:auto; min-height:56px; max-height:210px; padding-top:9px; resize:none; field-sizing:content}
+.field :is(input,textarea)::placeholder {font:italic 500 19px var(--serif); color:#526373; opacity:.82}
+/* The browser's autofill, without its yellow box. */
+.field input:is(:-webkit-autofill,:autofill) {
+  -webkit-text-fill-color:#2e485b;
+  -webkit-background-clip:text;
+  background-clip:text;
+  transition:background-color 600000s;
+}
+.field-error {margin:7px 3px 0; font:var(--font-note); color:var(--error)}
+@media (prefers-reduced-motion:reduce) {.field::before,.field::after {transition:none}}

@@ -1,0 +1,61 @@
+/* The card: the painting with the names over it, the date and OSA. One
+   screen that never scrolls. */
+html:has(#invite),.card {height:100%; overflow:hidden}
+.card {background:var(--paper) url(../images/paper.webp); background-size:230px; text-align:center}
+#invite {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-height:100svh;
+  padding:12px 0 22px;
+  overflow:hidden;
+}
+.js[data-card="ready"] #invite {cursor:pointer}
+
+/* The painting, in the format of the screen. */
+.scene {
+  position:relative;
+  flex:none;
+  width:min(107vw, max(256px, 66.667svh - 119px));
+  aspect-ratio:2/3;
+  --art:url(../assets/generated/Fjelldalen-29B-H.webp);
+  --names:url(../assets/generated/names.webp);
+}
+@media (min-aspect-ratio:1/1) {
+  .scene {
+    width:min(98vw, max(450px, 150svh - 300px));
+    aspect-ratio:3/2;
+    --art:url(../assets/generated/Fjelldalen-29B-H-wide.webp);
+    --names:url(../assets/generated/names-wide.webp);
+  }
+}
+/* The names are an image exactly over the painting. invite.js reads both
+   from here for the dissolve. */
+.painting {position:absolute; inset:0}
+.painting::before,.painting::after {content:""; position:absolute; inset:0; background:var(--art) 0 0 / 100% 100%}
+.painting::after {background-image:var(--names)}
+/* Soft edges, so the painting's paper runs into the page's. */
+.painting::before,.painting canvas {
+  mask-image:linear-gradient(transparent, #0006 2.5%, black 7%, black 93%, #0006 97.5%, transparent),
+             linear-gradient(90deg, transparent, #0006 3%, black 8%, black 92%, #0006 97%, transparent);
+  mask-composite:intersect;
+}
+.painting canvas {position:absolute; inset:0; width:100%; height:100%; opacity:0; pointer-events:none}
+
+.details {margin-top:5px}
+.date img {display:block; width:auto; height:calc(clamp(20px, 3svh, 32px) * 1.62); margin:auto}
+.portal {position:relative; isolation:isolate; display:block; width:fit-content; margin:18px auto 0; padding:16px 58px}
+.portal::before {content:""; position:absolute; inset:0 4px; z-index:-1; background:var(--action); mask:var(--blot) center / 100% 100% no-repeat}
+.portal img {display:block; width:auto; height:29px}
+.lost-link {display:block; margin:10px auto 0; padding:8px 10px; font:italic 500 17px var(--serif); color:var(--ink-soft); text-decoration-color:var(--gold); text-underline-offset:4px}
+
+/* data-card on <html>: none until invite.js runs, then painting, ready or
+   dissolving. The canvas stands in for the images while it moves. */
+.js:not([data-card]) .painting,
+.js:is([data-card="painting"],[data-card="dissolving"],[data-card="gone"]) .painting::before,
+.js:is([data-card="painting"],[data-card="dissolving"],[data-card="gone"]) .painting::after {visibility:hidden}
+:is([data-card="painting"],[data-card="dissolving"]) .painting canvas {opacity:1}
+.js .details {transition:opacity var(--dur-appear) var(--ease-fade)}
+.js:not([data-card="ready"]) .details {opacity:0; pointer-events:none}

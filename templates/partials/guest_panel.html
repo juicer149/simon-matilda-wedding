@@ -1,0 +1,42 @@
+{% load static wedding %}
+{# One guest: form, order (1 for the contact person), party, meals, examples. #}
+{% with kind=form.kind.value %}
+<article class="guest-card" data-kind="{{ kind }}"{% if form.errors or kind == 'contact' and party.answer.errors %} data-invalid{% endif %}>
+  {{ form.kind }}
+  <button class="guest-toggle" type="button" aria-expanded="true" aria-controls="{{ form.prefix }}-panel">
+    <span><span class="guest-name">{% if kind == 'infant' %}Spädbarn{% else %}Gäst {{ order }}{% endif %}</span>
+      <span class="guest-role">{% if kind == 'contact' %}Kontaktperson{% endif %}</span></span>
+    <span class="guest-summary">
+      {% if kind != 'infant' %}
+      {% for key, name in meals %}<img class="summary-meal" data-dish="{{ key }}" src="{% static 'assets/generated/meals/' %}{{ key }}.png" alt="{{ name }}" width="40" height="40" hidden>{% endfor %}
+      <span class="summary-missing" hidden>Matval saknas</span>
+      {% endif %}
+      <span class="summary-bus" hidden>{% painting "bus" %}<span class="visually-hidden">Partybuss</span></span>
+      <span class="summary-diet" hidden><span class="visually-hidden">Specialkost angiven</span></span>
+    </span>
+    {% include "partials/bloom.html" with open=False only %}
+  </button>
+  <div class="guest-panel" id="{{ form.prefix }}-panel">
+    <div class="guest-content">
+      {% if kind == 'contact' %}
+        {% include "partials/field.html" with field=party.answer.name wash=4 missing="" %}
+        {% include "partials/field.html" with field=party.answer.email wash=2 missing="" %}
+      {% else %}
+        {% include "partials/field.html" with field=form.name wash=10 missing="Ange gästens namn." %}
+      {% endif %}
+      <div class="guest-attending">
+        {% if kind != 'infant' %}{% include "partials/meal_picker.html" %}{% endif %}
+        {% include "partials/field.html" with field=form.diet wash=7 optional=True missing="" %}
+        <div class="transport">
+          <h3 class="category">Transport</h3>
+          <div class="bus">
+            <label>{{ form.bus }}{% include "partials/bloom.html" with open=form.bus.value only %}{{ form.bus.label }}</label>
+            <button type="button" class="help needs-js" data-dialog="bus-dialog" aria-label="Om partybussen">i</button>
+          </div>
+        </div>
+        {% if kind != 'contact' %}<button class="remove-guest" name="remove" value="{{ order|add:-1 }}">Ta bort gäst</button>{% endif %}
+      </div>
+    </div>
+  </div>
+</article>
+{% endwith %}

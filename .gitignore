@@ -3,3 +3,7 @@ __pycache__/
 prototype/emails/preview/
 prototype/shots/
 .claude/
+
+db.sqlite3
+staticfiles/
+.venv/

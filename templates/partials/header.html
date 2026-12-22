@@ -1,0 +1,5 @@
+{% load static %}
+<header class="masthead">
+  <a class="brand" href="{% url 'home' %}" data-view="home" aria-label="Hem"><img src="{% static 'images/monogram.webp' %}" width="145" height="75" alt="Simon &amp; Matilda"></a>
+  {% include "partials/navigation.html" %}
+</header>

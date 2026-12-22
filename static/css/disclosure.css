@@ -1,0 +1,15 @@
+/* Rows that open one at a time. Without a script every answer is shown. */
+.disclosure {position:relative}
+.disclosure-toggle {width:100%; text-align:left}
+.js .disclosure-panel {height:0; overflow:hidden}
+.js .open > .disclosure-panel {height:auto}
+/* The brush strokes behind an answer. */
+.painted {position:relative; isolation:isolate}
+.painted::before {
+  content:"";
+  position:absolute;
+  inset:-5px -5%;
+  z-index:-1;
+  background:var(--wash) center / 100% 100% no-repeat;
+  pointer-events:none;
+}

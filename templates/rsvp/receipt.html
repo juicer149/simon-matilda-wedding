@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Tack för ditt svar!{% endblock %}
+{% block content %}
+<section class="note" data-page="receipt">
+  <h1 class="heading">Tack för ditt svar!</h1>
+  <p class="sub">Ditt provsvar visas bara här.</p>
+  <a class="action" href="{% url 'my_rsvp' %}" data-view="rsvp">Mitt OSA</a>
+</section>
+{% endblock %}

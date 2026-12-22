@@ -1,0 +1,23 @@
+/* The days left beside the dancing couple, and the date and place below. */
+.welcome {position:relative; height:clamp(420px, 128cqw, 500px); margin-top:22px; text-align:center}
+.couple {
+  position:absolute;
+  top:11%;
+  left:33%;
+  width:78%;
+  aspect-ratio:1;
+  background:var(--paper) url(../images/couple.webp) center / contain no-repeat;
+  background-blend-mode:multiply;
+  mask-image:radial-gradient(ellipse 58% 64%, black 68%, transparent);
+}
+.count {position:absolute; top:20.5%; left:0; z-index:1; width:46%}
+.days {
+  display:block;
+  font:400 21cqw/.96 var(--serif);
+  font-variant-numeric:lining-nums;
+  letter-spacing:-.04em;
+  color:#3e586c;
+}
+.until {margin-top:3px; font:italic 500 clamp(18px, 6cqw, 23px)/1.3 var(--serif); letter-spacing:.02em}
+.place {position:absolute; bottom:clamp(7px, 2.4cqw, 12px); width:100%; font:400 clamp(18px, 5.6cqw, 22px)/1.3 var(--display); letter-spacing:.055em}
+.place span {display:block; margin-top:5px; font:italic 500 20px var(--serif); letter-spacing:.02em}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Hem{% endblock %}
+{% block content %}
+<section class="welcome" data-page="home">
+  <h1 class="visually-hidden">Simon &amp; Matilda</h1>
+  <div class="couple" aria-hidden="true"></div>
+  <div class="count" data-wedding-date="{{ wedding.date|date:'Y-m-d' }}" data-time-zone="{{ wedding.time_zone }}" data-today="Idag" data-one="dag kvar" data-many="dagar kvar">
+    <span class="days">{% if days_left %}{{ days_left }}{% else %}Idag{% endif %}</span>
+    <p class="until">{% if days_left == 1 %}dag kvar{% elif days_left %}dagar kvar{% endif %}</p>
+  </div>
+  <p class="place"><time datetime="{{ wedding.date|date:'Y-m-d' }}">{{ wedding.date|date:"j F Y" }}</time><span>Halmstad</span></p>
+</section>
+{% endblock %}
