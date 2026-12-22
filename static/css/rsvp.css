@@ -36,7 +36,7 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
 .party {margin-top:var(--gap-section)}
 .guest-card {position:relative; padding-bottom:7px; border-bottom:1px solid var(--hairline)}
 .guest-card + .guest-card {margin-top:8px}
-.guest-toggle,.message-toggle {
+.guest-toggle,.optional-toggle {
   display:grid;
   grid-template-columns:minmax(0, 1fr) auto 28px;
   align-items:center;
@@ -46,7 +46,14 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
   padding:7px 3px 8px 8px;
   text-align:left;
 }
-:is(.guest-toggle,.message-toggle) .sprig {justify-self:center; width:28px; height:35px}
+:is(.guest-toggle,.optional-toggle) .sprig {justify-self:center; width:28px; height:35px}
+/* The bud of a folded guest: champagne, green when all is filled in, rust
+   where something was missing when they tried to send. Never colour alone:
+   the row says it in words too. */
+.guest-toggle .sprig canvas {filter:hue-rotate(0deg) saturate(1.09) brightness(1); transition:filter var(--dur-bloom) ease}
+.guest-toggle[aria-expanded="false"][data-state="done"] .sprig canvas {filter:hue-rotate(46deg) saturate(.58) brightness(.84)}
+.guest-toggle[aria-expanded="false"][data-state="missing"] .sprig canvas {filter:hue-rotate(-30deg) saturate(1.35) brightness(.8)}
+.guest-toggle[data-state="missing"] .summary-missing {color:var(--error)}
 .guest-name {display:block; font-size:22px; line-height:1.2; overflow-wrap:anywhere}
 .guest-role {display:block; margin-top:3px; font:italic 500 15px/1.15 var(--serif); color:#687b84}
 .guest-role:empty {display:none}
@@ -61,20 +68,53 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
 .guest-content > .field ~ .field,.guest-attending {margin-top:var(--gap-field)}
 .guest-attending > * + :not(.field-error) {margin-top:var(--gap-field)}
 
-.transport .category {margin-bottom:var(--gap-category)}
-.bus {display:flex; align-items:center; gap:3px; font-size:clamp(17px, 5.25cqw, 18px)}
-.bus label {position:relative; flex:1; display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer}
-.bus input {appearance:none; flex:none; width:34px; height:34px; border:1px solid #99947b99; border-radius:49% 53% 46% 52%; cursor:pointer}
-.bus input:checked {border-color:transparent}
-.bus input:focus-visible {outline:2px solid currentColor; outline-offset:3px}
-.bus .sprig {
+
+/* Special food: words to choose, as many as one likes, painted like the
+   answer at the top. */
+.diet {margin-inline:-8px -10px; .optional-panel {padding-inline:8px 10px}}
+.diet .field-note {margin:0 0 6px}
+.diet-options {display:grid; grid-template-columns:repeat(3, auto); justify-content:space-between; gap:6px 4px; padding-bottom:8px}
+.diet-options label {position:relative; display:grid; place-items:center; min-height:46px; padding:0 9px; font-size:18px; cursor:pointer; -webkit-tap-highlight-color:transparent}
+.diet-options input {position:absolute; inset:0; z-index:1; width:100%; height:100%; opacity:0; cursor:pointer}
+.diet-options span {position:relative; isolation:isolate; white-space:nowrap}
+.diet-options span::before,.bus-words::before {
+  content:"";
   position:absolute;
-  top:50%;
-  left:0;
-  width:34px;
-  height:34px;
-  translate:0 -50%;
+  inset:-11px -14px;
+  z-index:-1;
+  background:var(--dab, var(--slate)) center / 100% 100% no-repeat;
+  opacity:0;
+  transform:rotate(var(--tilt, -2deg)) scale(.94);
+  transition:opacity var(--dur-tick) ease, transform var(--dur-tick) ease;
 }
+html:not(.js) :is(.diet-options span,.bus-words)::before {mask:var(--blot) center / 100% 100% no-repeat}
+.diet-options :checked + span {color:#263f49}
+:checked ~ :is(span,.bus-words)::before {opacity:1; transform:rotate(var(--tilt, -2deg))}
+.diet-options label:has(:focus-visible) {outline:2px solid currentColor; outline-offset:1px}
+.diet-chosen {display:none}
+[aria-expanded="false"] > span {
+  .diet-chosen:not(:empty) {display:block; margin-top:2px; overflow-wrap:anywhere}
+  .diet-optional:has(+ .diet-chosen:not(:empty)) {display:none}
+}
+
+.transport .category {margin-bottom:var(--gap-category)}
+/* The bus is pale until chosen, like the dishes. Then the night begins. */
+.bus {display:flex; align-items:center; gap:8px; font-size:18px}
+.bus label {position:relative; flex:1; display:flex; align-items:center; gap:24px; min-height:58px; cursor:pointer; -webkit-tap-highlight-color:transparent}
+.bus input {position:absolute; inset:0; z-index:1; width:100%; height:100%; opacity:0; cursor:pointer}
+.bus label:has(:focus-visible) {outline:2px solid currentColor; outline-offset:1px}
+.bus .art {
+  flex:none;
+  width:58px;
+  height:58px;
+  opacity:.62;     /* no filter: the painting's paper must match the page */
+  transition:opacity var(--dur-ink) ease, transform var(--dur-tick) ease;
+}
+.bus-words {position:relative; isolation:isolate; --tilt:-1deg; transition:color var(--dur-tick) ease}
+.bus-words::before {inset:-14px -21px; background-color:transparent}
+html:not(.js) .bus-words::before {background:var(--party)}
+.bus :checked ~ .art {opacity:1; transform:scale(1.1)}
+.bus :checked ~ .bus-words {color:var(--party-ink); font-weight:600}
 
 /* A saved guest who dropped out: one quiet line, and the way back. */
 .guest-away {display:none}
@@ -104,13 +144,20 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
 }
 
 .message-group {margin-top:var(--gap-section); padding-bottom:8px; border-top:1px solid var(--hairline)}
-.message-toggle {grid-template-columns:1fr 28px; gap:12px; min-height:52px; padding-block:12px; font:var(--font-category)}
-.message-panel .field {margin:8px 0 6px}
-.message-panel .field::before {inset:0 -3px -4px}
+/* A row that opens what most guests leave empty: special food, a message. */
+.optional-toggle {grid-template-columns:1fr 28px; gap:12px; min-height:52px; padding-block:12px; font:var(--font-category)}
+.optional-panel .field {margin:8px 0 6px}
+.optional-panel .field::before {inset:0 -3px -4px}
 .not-you {margin-top:18px; text-align:center}
 
 @container (max-width:330px) {
   .guest-content {padding-inline:7px}
   .guest-toggle {gap:4px; padding-inline:5px}
   .summary-meal,.summary-bus,.summary-bus .art {width:34px; height:34px}
+  .diet-options label {padding-inline:4px; font-size:17px}
+  .bus {gap:2px; font-size:16px}
+  .bus label {gap:15px}
+  .bus .art {width:40px; height:40px}
+  .bus-words {white-space:nowrap}
+  .bus-words::before {inset-inline:-14px}
 }

@@ -11,15 +11,15 @@ from django.forms import BaseFormSet, formset_factory
 from rsvp_rules.email import looks_like_email, normalise
 from rsvp_rules.meals import validate_meal
 from rsvp_rules.text import clean_line, clean_text, is_name
-from website.content import MEALS
 
 from . import services
-from .models import Guest
+from .models import MEALS, Guest
 
 LIMITS = settings.RSVP_LIMITS
 COMING, NOT_COMING = Guest.Status.COMING, Guest.Status.NOT_COMING
 # Never reached by a real household; people who dropped out also have a row.
 MAX_ROWS = 2 * services.MAX_PEOPLE
+MEAL_ERROR = 'Välj kött, fisk eller vegetariskt.'
 
 
 def _name(value):
@@ -83,11 +83,13 @@ class GuestForm(forms.Form):
         label='Namn', required=False, max_length=LIMITS.name_max_length,
         widget=forms.TextInput(attrs={'autocomplete': 'off'}),
     )
-    meal = forms.CharField(required=False)   # checked as the whole list in clean()
-    diet = forms.CharField(
-        label='Allergier eller specialkost', required=False, max_length=LIMITS.diet_max_length,
-        widget=forms.TextInput(attrs={'placeholder': 'Till exempel glutenfritt'}),
+    # Not required here: clean() checks the whole posted list, for adults who come.
+    meal = forms.ChoiceField(choices=MEALS, required=False, error_messages={'invalid_choice': MEAL_ERROR})
+    allergies = forms.MultipleChoiceField(
+        label='Allergier eller specialkost', choices=Guest.Allergy.choices, required=False,
+        error_messages={'invalid_choice': 'Välj bland alternativen i listan.'},
     )
+    diet = forms.CharField(label='Annan allergi eller specialkost', required=False, max_length=LIMITS.diet_max_length)
     bus = forms.BooleanField(label='Åker med partybussen', required=False)
 
     meals = MEALS
@@ -112,9 +114,9 @@ class GuestForm(forms.Form):
             data.update(meal='', bus=False)
         else:
             try:
-                data['meal'] = validate_meal(self.data.getlist(self.add_prefix('meal')), attending=True)
+                data['meal'] = validate_meal(self.data.getlist(self.add_prefix('meal')), meals=dict(MEALS), attending=True)
             except ValueError:
-                self.add_error('meal', 'Välj kött, fisk eller vegetariskt.')
+                self.add_error('meal', MEAL_ERROR)
         return data
 
     def person(self, contact_name):
@@ -123,7 +125,7 @@ class GuestForm(forms.Form):
         return services.Person(
             name=contact_name if is_contact else data['name'], status=data['status'], is_contact=is_contact, guest_id=data['guest_id'],
             kind=Guest.Kind.INFANT if data['kind'] == 'infant' else Guest.Kind.ADULT,
-            meal=data['meal'], diet=data['diet'], bus=data['bus'],
+            meal=data['meal'], allergies=tuple(data['allergies']), diet=data['diet'], bus=data['bus'],
         )
 
 
@@ -153,11 +155,12 @@ def _row(kind, **fields):
 def _saved_rows(submission):
     """The contact first. In the form a contact is always coming: the question
     above it says otherwise, or somebody else takes over."""
-    guests = sorted(submission.guests.all(), key=lambda guest: not guest.is_contact)
+    guests = sorted(submission.guests.prefetch_related('allergy_rows'), key=lambda guest: not guest.is_contact)
     return [{
         'kind': 'contact' if guest.is_contact else 'infant' if guest.kind == Guest.Kind.INFANT else 'guest',
         'status': COMING if guest.is_contact else guest.status,
-        'guest_id': guest.pk, 'name': guest.name, 'meal': guest.meal, 'diet': guest.diet, 'bus': guest.bus,
+        'guest_id': guest.pk, 'name': guest.name, 'meal': guest.meal, 'allergies': guest.allergies, 'diet': guest.diet,
+        'bus': guest.bus,
     } for guest in guests]
 
 
@@ -225,7 +228,7 @@ def _typed_rows(data):
     rows = []
     for i in range(min(total, MAX_ROWS)):
         row = {key: data.get(f'guests-{i}-{key}', '') for key in ('kind', 'guest_id', 'status', 'name', 'meal', 'diet')}
-        rows.append({**row, 'bus': f'guests-{i}-bus' in data})
+        rows.append({**row, 'allergies': data.getlist(f'guests-{i}-allergies'), 'bus': f'guests-{i}-bus' in data})
     rows[0].update(kind='contact', status=COMING)
     return rows
 

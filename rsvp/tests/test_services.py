@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from audit.models import Event
 from rsvp import selectors, services
-from rsvp.models import Submission
+from rsvp.models import GuestAllergy, Submission
 
 from .helpers import COMING, INFANT, NOT_COMING, adult, contact, create, infant, party
 
@@ -154,6 +154,41 @@ class ChangeTests(ServiceCase):
             self.change(kept, *[(guest, {}) for guest in kept.guests.all()], adult('Lars'))
 
 
+class AllergyTests(ServiceCase):
+    def setUp(self):
+        self.reply = create(contact(allergies=('nuts', 'gluten', 'nuts')), infant(allergies=['lactose']))
+        self.astrid, self.maja = self.reply.guests.all()
+
+    def test_one_row_each_in_the_order_of_the_list(self):
+        self.assertEqual((self.astrid.allergies, self.maja.allergies), (('gluten', 'nuts'), ('lactose',)))
+        self.assertEqual(GuestAllergy.objects.count(), 3)
+
+    def test_the_same_choices_in_another_order_are_no_change(self):
+        after = self.change(self.reply, (self.astrid, {'allergies': ('nuts', 'gluten')}), (self.maja, {}))
+        self.assertEqual((after.version, Event.objects.count()), (self.reply.version, 1))
+
+    def test_a_change_is_named_without_its_values(self):
+        after = self.change(self.reply, (self.astrid, {'allergies': ('vegan',)}), (self.maja, {}))
+        self.assertNotEqual(after.version, self.reply.version)
+        self.assertEqual(self.details(), {'fields': ['allergies'], 'guests': [self.astrid.pk]})
+        self.assertEqual(after.guests.get(pk=self.astrid.pk).allergies, ('vegan',))
+        with self.assertRaises(services.StaleVersion):
+            self.change(self.reply, (self.astrid, {'allergies': ()}), (self.maja, {}))
+        after = self.change(after, (self.astrid, {'allergies': ()}), (self.maja, {}))
+        self.assertEqual(GuestAllergy.objects.filter(guest=self.astrid).count(), 0)
+
+    def test_an_unknown_choice_is_not_stored(self):
+        with self.assertRaises(services.InvalidParty):
+            self.change(self.reply, (self.astrid, {'allergies': ('gluten', 'soup')}), (self.maja, {}))
+        with self.assertRaises(services.InvalidParty):
+            create(contact(allergies=('Laktos',)), email='olle@example.se')
+        self.assertEqual(GuestAllergy.objects.count(), 3)
+
+    def test_somebody_who_does_not_come_keeps_them(self):
+        after = self.change(self.reply, (self.astrid, {'status': NOT_COMING, 'allergies': ()}))
+        self.assertEqual([guest.allergies for guest in after.guests.all()], [('gluten', 'nuts'), ('lactose',)])
+
+
 class EmailTests(ServiceCase):
     def setUp(self):
         self.reply = create()
@@ -193,7 +228,7 @@ class EmailTests(ServiceCase):
 class SelectorTests(ServiceCase):
     def test_only_people_who_come_are_counted(self):
         create(contact(bus=True, diet='Nötter'), adult('Nils', meal='veg'), infant())
-        reply = create(contact('Olle', bus=True, diet='Ägg'), adult('Pia', bus=True), email='olle@example.se')
+        reply = create(contact('Olle', bus=True, allergies=('nuts',)), adult('Pia', bus=True, allergies=('vegan',)), email='olle@example.se')
         services.change(reply.pk, party(services._as_saved(reply.guests.get(name='Olle')), email=reply.email), reply.version, received_at=timezone.now())
         self.assertEqual(selectors.counts(), {
             'coming': 4, 'adults': 3, 'infants': 1, 'bus': 2, 'diet': 2, 'meat': 0, 'fish': 2, 'veg': 1, 'not_coming': 1, 'replies': 2,

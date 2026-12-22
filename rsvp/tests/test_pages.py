@@ -52,6 +52,35 @@ class ReplyTests(PageCase):
                 self.assertEqual(self.post(answer(guests_0__meal=meals)).status_code, 422)
         self.assertIsNone(self.saved())
 
+    def test_special_food_is_chosen_and_written(self):
+        self.post(answer(guests_0__allergies=['nuts', 'lactose'], guests_0__diet=' inte rå  lök '))
+        contact = self.saved().contact
+        self.assertEqual((contact.allergies, contact.diet), (('lactose', 'nuts'), 'inte rå lök'))
+        page = self.client.get(reverse('my_rsvp'))
+        self.assertContains(page, 'value="lactose" checked')
+        self.assertContains(page, 'value="vegan">')
+        self.assertContains(page, 'value="inte rå lök"')
+
+    def test_special_food_is_kept_when_the_form_is_drawn_again(self):
+        # With an error, without JavaScript, and for a no.
+        for change in ({'email': ''}, {'add': 'guest'}, {'attending': 'no', 'email': ''}):
+            with self.subTest(change=change):
+                page = self.post(answer(guests_0__allergies=['vegan', 'nuts'], guests_0__diet='jordgubbar', **change))
+                for text in ('value="vegan" checked', 'value="nuts" checked', 'value="lactose">', 'value="jordgubbar"'):
+                    self.assertContains(page, text, status_code=page.status_code)
+
+    def test_an_unknown_allergy_is_refused_and_said(self):
+        page = self.post(answer(guests_0__allergies=['nuts', 'soup']))
+        self.assertContains(page, 'Välj bland alternativen i listan.', status_code=422)
+        self.assertContains(page, 'value="nuts" checked', status_code=422)
+        self.assertIsNone(self.saved())
+
+    def test_an_infant_may_have_allergies(self):
+        data = answer(**{'guests-TOTAL_FORMS': '2'}, **row(1, 'infant', name='Maja Testberg', allergies=['lactose'], diet='ägg'))
+        self.assertRedirects(self.post(data), reverse('receipt'))
+        maja = Guest.objects.get(kind='infant')
+        self.assertEqual((maja.allergies, maja.diet, maja.meal, maja.bus), (('lactose',), 'ägg', '', False))
+
     def test_one_companion_and_one_infant(self):
         party = answer(**{'guests-TOTAL_FORMS': '3'}, **row(1, name='Nils Provsson', meal='veg', bus='on'), **row(2, 'infant', name='Maja Testberg', bus='on'))
         self.assertRedirects(self.post(party), reverse('receipt'))
@@ -59,7 +88,7 @@ class ReplyTests(PageCase):
 
     def test_infants_are_not_asked_about_the_bus(self):
         page = self.post(answer(add='infant')).content.decode()
-        self.assertEqual(page.split('<template')[0].count('partybussen</label>'), 1)
+        self.assertEqual(page.split('<template')[0].count('partybussen</span>'), 1)
 
     def test_the_server_holds_the_guest_limits(self):
         two = answer(**{'guests-TOTAL_FORMS': '3'}, **row(1, name='Nils', meal='veg'), **row(2, name='Maja', meal='veg'))
@@ -239,6 +268,25 @@ class MyRsvpTests(PageCase):
         self.assertContains(page, 'value="veg" checked')
         self.save(attending='yes', **{'guests-1-status': 'coming'})
         self.assertEqual(self.statuses(), {'Astrid': 'coming', 'Nils': 'coming', 'Maja': 'not_coming'})
+
+    def test_allergies_are_saved_kept_and_shown_and_an_untouched_form_changes_nothing(self):
+        self.save(**{'guests-1-allergies': ['shellfish', 'gluten'], 'guests-1-diet': 'kiwi'})
+        saved = self.now()
+        self.save()
+        self.assertEqual((self.now().version, Event.objects.count()), (saved.version, 2))     # created, then the one change
+        self.save(**{'guests-1-status': 'not_coming', 'guests-1-allergies': [], 'guests-1-diet': ''})
+        self.save(restore='1')
+        self.save(**{'guests-1-status': 'coming'})
+        nils = Guest.objects.get(pk=self.nils.pk)
+        self.assertEqual((nils.status, nils.allergies, nils.diet), ('coming', ('gluten', 'shellfish'), 'kiwi'))
+        with override_settings(RSVP_DEADLINE_DATE=date(2020, 1, 1)):
+            self.assertContains(self.client.get(reverse('my_rsvp')), 'Gluten/celiaki, Skaldjur, kiwi')
+
+    def test_allergies_follow_their_guest_when_the_contact_leaves(self):
+        self.save(**{'guests-0-allergies': ['vegan'], 'guests-1-allergies': ['nuts']})
+        page = self.save(remove='0')
+        forms = page.context['party'].guests.forms
+        self.assertEqual([form['allergies'].value() for form in forms][:2], [['nuts'], ['vegan']])
 
     def test_a_form_from_an_older_version(self):
         old = as_form(self.now(), message='Min hälsning')

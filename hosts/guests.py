@@ -5,17 +5,15 @@ couple of hundred people, and SQLite cannot compare å, ä and ö ignoring case.
 """
 from urllib.parse import urlencode
 
-from rsvp.models import Guest
+from rsvp.models import MEALS, Guest
 from rsvp.selectors import all_guests
 
 from .matching import normalise, sort_key
 
-Meal = Guest.Meal
-
 # key in the address: ((value, label), ...)
 FILTERS = {
     'svar': (('kommer', 'Kommer'), ('inte', 'Kommer inte')),
-    'mat': ((Meal.MEAT, Meal.MEAT.label), (Meal.FISH, Meal.FISH.label), (Meal.VEG, Meal.VEG.label)),
+    'mat': MEALS,
     'buss': (('ja', 'Partybuss'),),
     'kost': (('ja', 'Har specialkost'),),
     'barn': (('ja', 'Spädbarn'),),
@@ -65,7 +63,7 @@ class Query:
             and ('svar' not in chosen or guest.is_coming == (chosen['svar'] == 'kommer'))
             and ('mat' not in chosen or guest.meal == chosen['mat'])
             and ('buss' not in chosen or guest.bus)
-            and ('kost' not in chosen or bool(guest.diet))
+            and ('kost' not in chosen or bool(guest.food_needs))
             and ('barn' not in chosen or guest.kind == Guest.Kind.INFANT)
             and all(word in row['searched'] for word in normalise(self.search).split())
         )
@@ -100,11 +98,18 @@ def totals(found):
     counts = [
         (len(coming), 'kommer'),
         (len(found) - len(coming), 'kommer inte'),
-        (sum(guest.meal == Meal.MEAT for guest in coming), 'kött'),
-        (sum(guest.meal == Meal.FISH for guest in coming), 'fisk'),
-        (sum(guest.meal == Meal.VEG for guest in coming), 'vegetariskt'),
+        *((sum(guest.meal == meal for guest in coming), name.lower()) for meal, name in MEALS),
         (sum(guest.bus for guest in coming), 'på bussen'),
-        (sum(bool(guest.diet) for guest in coming), 'med specialkost'),
+        (sum(bool(guest.food_needs) for guest in coming), 'med specialkost'),
         (sum(guest.kind == Guest.Kind.INFANT for guest in coming), 'spädbarn'),
     ]
+    return [{'number': number, 'label': label} for number, label in counts]
+
+
+def allergy_totals(found):
+    """For the kitchen: each allergy among those who come."""
+    coming = [row['guest'] for row in found if row['guest'].is_coming]
+    counts = [(sum(key in guest.allergies for guest in coming), name.lower()) for key, name in Guest.Allergy.choices]
+    # A text is not read as an allergy, so the kitchen has to see that there are some.
+    counts.append((sum(bool(guest.diet) for guest in coming), 'med egen text'))
     return [{'number': number, 'label': label} for number, label in counts]

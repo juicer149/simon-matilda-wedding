@@ -18,7 +18,7 @@ from website import access, content
 
 from . import links, mails, services
 from .forms import RecoverForm, ReplyForm, edited
-from .models import Guest, Submission
+from .models import MEALS, Guest, Submission, food_needs
 
 RECEIPT = 'rsvp_receipt'
 
@@ -26,7 +26,7 @@ RECEIPT = 'rsvp_receipt'
 def _form_page(request, template, form, *, status=200, **context):
     return render(request, template, {
         'party': form, 'examples': content.EXAMPLE_NAMES,
-        'meals': content.MEALS, 'bus_text': content.BUS, **context,
+        'meals': MEALS, 'bus_text': content.BUS, **context,
     }, status=status)
 
 
@@ -38,10 +38,11 @@ def _invalid_page(request, template, form, error=None):
 
 def _lines(people):
     """People as the guest reads them: name, dish, bus and special food."""
-    meals = dict(content.MEALS)
+    meals = dict(MEALS)
     return [{
         'name': person.name, 'is_coming': person.status == Guest.Status.COMING,
-        'meal': meals.get(person.meal), 'bus': person.bus, 'diet': person.diet,
+        'meal': meals.get(person.meal), 'bus': person.bus,
+        'food': food_needs(person.allergies, person.diet),
     } for person in people]
 
 
@@ -104,7 +105,8 @@ def my_rsvp(request):
     if not submission:
         return redirect('recover')
     if not access.is_open(request):
-        return render(request, 'rsvp/closed.html', {'saved': submission, 'people': _lines(submission.guests.all())})
+        people = _lines(submission.guests.prefetch_related('allergy_rows'))
+        return render(request, 'rsvp/closed.html', {'saved': submission, 'people': people})
     template = 'rsvp/my_rsvp.html'
     if request.method != 'POST':
         return _form_page(request, template, ReplyForm(submission=submission))

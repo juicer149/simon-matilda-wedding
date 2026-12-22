@@ -24,7 +24,7 @@ def _line(row):
         guest.get_status_display(),
         guest.get_meal_display() if coming and guest.meal else '',
         'Ja' if coming and guest.bus else '',
-        guest.diet if coming else '',
+        guest.food_needs if coming else '',
         'Ja' if guest.kind == Guest.Kind.INFANT else '',
         row['contact'].name,
     )

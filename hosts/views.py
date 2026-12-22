@@ -13,7 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from audit import stats
 from audit.models import Event
 from rsvp import mails, services
-from rsvp.models import Guest, Submission
+from rsvp.models import Guest, Submission, food_needs
 
 from . import cards, events, export, forms, replies
 from . import guests as table
@@ -34,7 +34,8 @@ def guests(request):
     query = table.Query(request.GET)
     rows = table.rows(query)
     return render(request, 'hosts/guests.html', {
-        'query': query, 'rows': rows, 'totals': table.totals(rows), 'replies': replies.details(rows),
+        'query': query, 'rows': rows, 'totals': table.totals(rows),
+        'allergy_totals': table.allergy_totals(rows), 'replies': replies.details(rows),
         'export_query': query.address(),
     })
 
@@ -56,7 +57,8 @@ def _sent(party):
     meals = dict(Guest.Meal.choices)
     return [{
         'name': person.name, 'is_coming': person.status == Guest.Status.COMING,
-        'meal': person.meal and meals[person.meal], 'bus': person.bus, 'diet': person.diet,
+        'meal': person.meal and meals[person.meal], 'bus': person.bus,
+        'food': food_needs(person.allergies, person.diet),
     } for person in party.people]
 
 

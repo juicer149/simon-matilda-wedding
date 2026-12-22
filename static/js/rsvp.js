@@ -5,8 +5,14 @@ import {bloom} from './flower.js'
 import {menuDialog} from './menu.js'
 import {duration, pigment, reduced} from './motion.js'
 import {createPaintDab} from './paint-dab.js'
+import {createSequinDab} from './sequins.js'
 
 const EASE = 'cubic-bezier(.45,0,.2,1)'
+
+// Painting takes a phone a moment, so the guests share these.
+let sequins, wordDabs
+const partyDab = () => sequins ??= createSequinDab()
+const wordDab = i => (wordDabs ??= [0, 1, 2].map(() => createPaintDab(true)))[i % 3]
 
 // Opens or closes a panel and paints its content the same way. A newer turn
 // starts from the height the older one had reached.
@@ -21,7 +27,8 @@ async function setPanel(panel, open) {
     panel.hidden = !open
     return
   }
-  panel.style.overflow = 'hidden'
+  // Clipped, not hidden: a field chosen meanwhile must not scroll the panel.
+  panel.style.overflow = 'clip'
   const time = duration('--dur-move')
   const motion = panel.animate([{height: start + 'px'}, {height: (open ? content.scrollHeight : 0) + 'px'}], {duration: time, easing: EASE, fill: 'forwards'})
   turns.set(panel, motion)
@@ -42,15 +49,28 @@ export function rsvp(page) {
   const panelOf = guest => guest.querySelector('.guest-panel')
   const nameOf = guest => guest.querySelector(guest.dataset.kind === 'contact' ? '[name="name"]' : '[name$="-name"]')
   let active = null
+  let tried = Boolean(form.querySelector('[data-invalid]'))     // to send
 
   function mark(toggle, open, instantly = false) {
     toggle.setAttribute('aria-expanded', open)
     bloom(toggle.querySelector('.sprig'), open, {instantly})
-    toggle.closest('.guest-card')?.classList.toggle('is-open', open)
+    if (toggle.matches('.guest-toggle')) toggle.closest('.guest-card').classList.toggle('is-open', open)
   }
   function fold(guest, open) {     // at once, without motion
     mark(guest.querySelector('.guest-toggle'), open, true)
     panelOf(guest).hidden = panelOf(guest).inert = !open
+  }
+  // The same for a row inside the form, such as special food or the message.
+  const panelBy = toggle => toggle.parentElement.querySelector('.optional-panel')
+  function foldRow(toggle, open) {
+    mark(toggle, open, true)
+    panelBy(toggle).hidden = panelBy(toggle).inert = !open
+  }
+  function turnRow(toggle) {
+    const open = toggle.getAttribute('aria-expanded') !== 'true'
+    mark(toggle, open)
+    setPanel(panelBy(toggle), open)
+    return open
   }
   function openGuest(next) {
     if (next === active) return
@@ -60,6 +80,47 @@ export function rsvp(page) {
       mark(guest.querySelector('.guest-toggle'), open)
       return setPanel(panelOf(guest), open)
     }))
+  }
+
+  // Opens a guest without losing them: the row stays under the finger while
+  // the one above folds, and then goes to the top if the card does not fit.
+  async function openInView(guest) {
+    const row = guest.querySelector('.guest-toggle'), start = row.getBoundingClientRect().top
+    let holding = true
+    const letGo = () => { holding = false }
+    const hold = () => scrollBy({top: row.getBoundingClientRect().top - start, behavior: 'instant'})
+    addEventListener('touchmove', letGo, {once: true, passive: true})
+    const opening = openGuest(guest)
+    requestAnimationFrame(function frame() {
+      if (!holding) return
+      hold()
+      requestAnimationFrame(frame)
+    })
+    await opening
+    removeEventListener('touchmove', letGo)
+    if (!holding) return     // the guest scrolls on their own
+    letGo()
+    hold()
+    // A field chosen meanwhile has its own place (field-view.js).
+    if (active !== guest || guest.contains(document.activeElement) && document.activeElement !== row) return
+    const {top, bottom} = guest.getBoundingClientRect()
+    if (top < 0 || bottom > innerHeight) scrollBy({top: top - 16, behavior: reduced.matches ? 'instant' : 'smooth'})
+  }
+
+  // The special food as it will be sent, in one line.
+  function dietOf(guest) {
+    const chosen = [...guest.querySelectorAll('.diet-options input:checked:not(.diet-more)')].map(input => input.nextElementSibling.textContent)
+    const other = guest.querySelector('.diet-other input')
+    return [...chosen, other.disabled ? '' : other.value.trim()].filter(Boolean).join(', ')
+  }
+  // What this guest still has to fill in, in the order of the form.
+  function lacking(guest) {
+    const {kind} = guest.dataset, email = guest.querySelector('[name="email"]')
+    return [
+      !nameOf(guest).value.trim() && 'Namn',
+      email && !/^\S+@\S+\.\S+$/.test(email.value.trim()) && 'Mejl',
+      kind !== 'infant' && !guest.querySelector('.meal-picker input:checked') && 'Matval',
+    ].filter(Boolean)
   }
 
   // The closed card: name, dish, bus and a mark for special food.
@@ -73,11 +134,18 @@ export function rsvp(page) {
     if (infant) guest.querySelector('.guest-role').textContent = name ? form.dataset.infant : ''
     const dish = guest.querySelector('.meal-picker input:checked')?.value
     for (const picture of guest.querySelectorAll('.summary-meal')) picture.hidden = picture.dataset.dish !== dish
+    // The bud is green when all is there. What is missing is only pointed
+    // out in red once the guest has tried to send.
+    const lacks = lacking(guest)
+    guest.querySelector('.guest-toggle').dataset.state = lacks.length ? tried ? 'missing' : '' : 'done'
+    guest.querySelector('.summary-done').hidden = lacks.length > 0
     const missing = guest.querySelector('.summary-missing')
-    if (missing) missing.hidden = Boolean(dish)
+    missing.textContent = (tried ? lacks[0] : lacks.find(lack => lack === 'Matval')) ?? ''
+    if (missing.textContent) missing.textContent += ' saknas'
+    missing.hidden = !missing.textContent
     const bus = guest.querySelector('.summary-bus')
     if (bus) bus.hidden = !guest.querySelector('.bus input').checked
-    guest.querySelector('.summary-diet').hidden = !guest.querySelector('[name$="-diet"]').value.trim()
+    guest.querySelector('.summary-diet').hidden = !dietOf(guest)
   }
 
   // Numbers the guests as Django's formset expects them, and offers more
@@ -114,10 +182,19 @@ export function rsvp(page) {
   // Paint and example texts, for each guest as they arrive.
   function dress(guest) {
     for (const dish of guest.querySelectorAll('[data-dish]:not(img)')) dish.style.setProperty('--dab', createPaintDab(true))
+    for (const [i, word] of guest.querySelectorAll('.diet-options span').entries()) {
+      word.style.setProperty('--dab', wordDab(i))
+      word.style.setProperty('--tilt', Math.random() * 8 - 4 + 'deg')
+    }
+    const more = guest.querySelector('.diet-more'), other = guest.querySelector('.diet-other')
+    more.checked = Boolean(other.querySelector('input').value)
+    other.hidden = other.querySelector('input').disabled = !more.checked
+    const diet = guest.querySelector('.diet .optional-toggle')
+    diet.querySelector('.diet-chosen').textContent = dietOf(guest)
+    foldRow(diet, Boolean(guest.querySelector('.diet .field-error')))
     const {kind} = guest.dataset
     if (kind === 'infant') return
-    const bus = guest.querySelector('.bus input')
-    bloom(bus.nextElementSibling, bus.checked, {instantly: true})
+    guest.querySelector('.bus-words').style.setProperty('--dab', partyDab())
     const example = examples.pop() ?? ''
     nameOf(guest).placeholder = example
     if (kind === 'contact') guest.querySelector('[name="email"]').placeholder = example ? example.split(' ')[0].toLowerCase() + '@example.se' : ''
@@ -129,9 +206,9 @@ export function rsvp(page) {
     people.append(guest)
     fold(guest, false)
     refresh()
-    await openGuest(guest)
-    nameOf(guest).focus({preventScroll: true})
-    guest.querySelector('.guest-toggle').scrollIntoView({block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth'})
+    // Not the name field: on a phone the keyboard would cover the new card.
+    guest.querySelector('.guest-toggle').focus({preventScroll: true})
+    await openInView(guest)
   }
   // A saved guest stays, as a quiet line with a way back. Only a guest who
   // was just added goes away.
@@ -197,13 +274,20 @@ export function rsvp(page) {
     } else if (button.name === 'restore') {
       event.preventDefault()
       comeBack(guest)
-    } else if (button.matches('.guest-toggle')) openGuest(active === guest ? null : guest)
+    } else if (button.closest('.diet')) {
+      button.querySelector('.diet-chosen').textContent = dietOf(guest)
+      turnRow(button)
+    } else if (button.matches('.guest-toggle')) active === guest ? openGuest(null) : openInView(guest)
   })
   form.addEventListener('input', event => {
     const guest = event.target.closest('.guest-card')
     const error = event.target.closest('.field')?.nextElementSibling ?? event.target.closest('.meal-picker')?.querySelector('.field-error')
     if (error?.matches('.field-error')) error.hidden = true
-    if (event.target.matches('.bus input')) bloom(event.target.nextElementSibling, event.target.checked)
+    if (event.target.matches('.diet-more')) {
+      const other = guest.querySelector('.diet-other')
+      other.querySelector('input').disabled = !event.target.checked     // then it is not sent
+      setPanel(other, event.target.checked)
+    }
     if (guest) summarise(guest, guests().indexOf(guest) + 1)
   })
 
@@ -243,11 +327,17 @@ export function rsvp(page) {
   form.addEventListener('submit', event => {
     if (event.submitter?.name) return
     if (sent) return event.preventDefault()
-    for (const guest of form.dataset.answer === 'yes' ? guests().filter(isComing) : []) {
-      const name = nameOf(guest), picker = guest.querySelector('.meal-picker')
-      if (guest.dataset.kind !== 'contact' && !name.value.trim()) {
+    const coming = form.dataset.answer === 'yes' ? guests().filter(isComing) : []
+    if (coming.some(guest => lacking(guest).length)) {
+      tried = true
+      refresh()
+    }
+    for (const guest of coming) {
+      const picker = guest.querySelector('.meal-picker')
+      const empty = [nameOf(guest), guest.querySelector('[name="email"]')].find(field => field && !field.value.trim())
+      if (empty) {
         event.preventDefault()
-        return pointOut(guest, name, name.closest('.field').nextElementSibling)
+        return pointOut(guest, empty, empty.closest('.field').nextElementSibling)
       }
       if (picker && !picker.querySelector(':checked')) {
         event.preventDefault()
@@ -258,13 +348,10 @@ export function rsvp(page) {
   })
 
   const messageToggle = form.querySelector('.message-toggle')
-  const messagePanel = form.querySelector('.message-panel')
-  const message = messagePanel.querySelector('textarea')
+  const message = form.querySelector('.message-panel textarea')
   let messageSeen = false
   messageToggle.addEventListener('click', () => {
-    const open = messageToggle.getAttribute('aria-expanded') !== 'true'
-    mark(messageToggle, open)
-    setPanel(messagePanel, open)
+    const open = turnRow(messageToggle)
     if (open && !messageSeen && !message.value.trim()) message.focus({preventScroll: true})
     messageSeen = true
   })
@@ -282,7 +369,6 @@ export function rsvp(page) {
   const answered = form.dataset.answer === 'yes'
   active = (answered && guests().find(guest => guest.hasAttribute('data-invalid'))) || people.firstElementChild
   for (const guest of guests()) fold(guest, guest === active)
-  mark(messageToggle, Boolean(message.value), true)
-  messagePanel.hidden = messagePanel.inert = !message.value
+  foldRow(messageToggle, Boolean(message.value))
   refresh()
 }

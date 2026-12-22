@@ -27,7 +27,7 @@
 .field:has([aria-invalid="true"])::after {background:var(--error)}
 .key {display:block; margin-bottom:var(--gap-control)}
 .key,.category {font:var(--font-category); letter-spacing:.065em; color:#385568}
-.key small,.message-toggle small {font:var(--font-note); letter-spacing:0}
+.key small,.optional-toggle small {font:var(--font-note); letter-spacing:0}
 .field :is(input,textarea) {
   display:block;
   width:100%;

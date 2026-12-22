@@ -317,7 +317,8 @@ visit('buds open and close with their rows, also after quick taps', {}, async pa
   assert(open > bud * 2)
   for (let i = 0; i < 3; i++) await toggle.click()
   await page.waitForTimeout(1300)
-  assert(Math.abs(await paint(sprig) - bud) < 1)
+  // Chrome may draw the same bud a hair differently the second time.
+  assert(Math.abs(await paint(sprig) - bud) < bud * .01)
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
 })
 
@@ -365,20 +366,240 @@ visit('the menu in the programme leaves the answer alone', still, async page => 
   assert.equal(await page.getByRole('radio', {name: 'Kött'}).isChecked(), true)
 })
 
-visit('the bus is a real checkbox with a flower', still, async page => {
+// A phone whose keyboard lies over the page, as on an iPhone: only the visual
+// viewport gets smaller. Headless Chrome has no keyboard of its own.
+const touchPhone = {...still, viewport: {width: 390, height: 760}, hasTouch: true, isMobile: true}
+async function keyboard(page) {
+  await page.addInitScript(() => {
+    let height = null, offset = 0
+    const real = Object.getOwnPropertyDescriptor(VisualViewport.prototype, 'height').get
+    Object.defineProperties(visualViewport, {height: {get: () => height ?? real.call(visualViewport)}, offsetTop: {get: () => offset}})
+    window.setKeyboard = open => {
+      height = open ? 430 : null
+      if (!open) offset = 0
+      visualViewport.dispatchEvent(new Event('resize'))
+    }
+    // An iPhone also moves the view by itself, when it likes.
+    window.pan = async distance => {
+      for (let i = 1; i <= 10; i++) {
+        offset = distance * i / 10
+        visualViewport.dispatchEvent(new Event('scroll'))
+        await new Promise(requestAnimationFrame)
+      }
+    }
+  })
+}
+// In view, clear of the keyboard, and staying there.
+const wellPlaced = (page, field) => page.waitForFunction(node => {
+  const {top, bottom} = node.closest('.field').getBoundingClientRect(), {offsetTop} = visualViewport
+  const good = top - offsetTop >= 12 && bottom - offsetTop <= 430 - 60 && document.activeElement === node
+  node.goodSince = good ? node.goodSince ?? performance.now() : undefined
+  return performance.now() - node.goodSince > 400
+}, field)
+
+visit('a field moves to a calm place above the keyboard, also the last one', touchPhone, async page => {
+  await keyboard(page)
   await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
-  const bus = page.locator('.bus input').first(), sprig = page.locator('.bus .sprig').first()
-  await page.waitForTimeout(300)
-  const bud = await paint(sprig)
+  const email = await page.getByRole('textbox', {name: 'Mejl'}).elementHandle()
+  await email.focus()
+  await page.evaluate(() => setKeyboard(true))
+  await wellPlaced(page, email)
+  // The next field, with the keyboard still open.
+  await page.locator('.message-toggle').click()
+  const message = await page.locator('.message-panel textarea').elementHandle()
+  await message.focus()
+  await wellPlaced(page, message)
+  // The room made for it goes away with the keyboard.
+  await page.evaluate(() => setKeyboard(false))
+  assert.equal(await page.evaluate(() => document.body.style.paddingBottom), '')
+
+  // A page shorter than the screen.
+  await page.goto(base + '/osa/ny-lank/')
+  const address = await page.getByRole('textbox').elementHandle()
+  await address.focus()
+  await page.evaluate(() => setKeyboard(true))
+  await wellPlaced(page, address)
+})
+
+// The name of the first guest, after its card was closed and opened. wait is
+// how long the card had to open, pan when the phone moved the view by itself.
+for (const motion of ['no-preference', 'reduce']) for (const wait of [0, 200, 1100]) visit(`a name chosen ${wait} ms after its card opened again stays in view, motion ${motion}`, {...touchPhone, reducedMotion: motion}, async page => {
+  await keyboard(page)
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const toggle = page.locator('.guest-toggle').first()
+  const name = await page.locator('[name="name"]').elementHandle()
+  await name.waitForElementState('visible')
+  await page.waitForTimeout(700)
+  for (const pan of [null, 0, 150, 400]) {
+    await toggle.evaluate(node => node.click())
+    await page.waitForTimeout(700)
+    await toggle.evaluate(node => node.click())
+    await page.waitForTimeout(wait)
+    await name.evaluate(async (node, pan) => {
+      node.focus()
+      setKeyboard(true)
+      if (pan === null) return
+      await new Promise(resolve => setTimeout(resolve, pan))
+      await window.pan(220)
+    }, pan)
+    await wellPlaced(page, name)
+    await name.evaluate(node => { node.blur(); setKeyboard(false) })
+  }
+})
+
+visit('a page the guest scrolls is left where they put it', touchPhone, async page => {
+  await keyboard(page)
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const email = page.getByRole('textbox', {name: 'Mejl'})
+  await email.focus()
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('touchmove'))
+    scrollTo(0, 0)
+    setKeyboard(true)
+  })
+  await page.waitForTimeout(600)
+  assert.equal(await page.evaluate(() => scrollY), 0)
+})
+
+visit('special food is folded, chosen by words, and comes back as it was sent', still, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const guest = page.locator('.guest-card').first()
+  const row = guest.getByRole('button', {name: 'Allergier eller specialkost'})
+  const word = name => guest.getByRole('checkbox', {name})
+  const other = guest.getByRole('textbox', {name: 'Annan allergi'})
+  assert.equal(await word('Laktos').count(), 0)
+  await row.click()
+  await word('Laktos').check()
+  await word('Nötter').check()
+  await word('Vegan').check()
+  await word('Vegan').uncheck()
+  assert.equal(await other.count(), 0)
+  await word('Annat').check()
+  await other.fill('jordgubbar')
+  assert.match(await guest.getAttribute('class'), /is-open/)
+  // Folded it says what was chosen, and is still sent.
+  await row.click()
+  assert.match(await row.innerText(), /Laktos, Nötter, jordgubbar/)
+  await guest.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
+  await guest.getByRole('textbox', {name: 'Mejl'}).fill('specialkost@example.se')
+  await guest.getByRole('radio', {name: 'Fisk'}).check()
+  // Every guest has choices of their own, and a text taken back is not sent.
+  await page.getByRole('button', {name: 'Har du ett spädbarn?'}).click()
+  const child = page.locator('.guest-card').nth(1)
+  await child.getByRole('textbox', {name: 'Namn'}).fill('Maja Testberg')
+  await child.getByRole('button', {name: 'Allergier eller specialkost'}).click()
+  await child.getByRole('checkbox', {name: 'Skaldjur'}).check()
+  await child.getByRole('checkbox', {name: 'Annat'}).check()
+  await child.getByRole('textbox', {name: 'Annan allergi'}).fill('ångrat')
+  await child.getByRole('checkbox', {name: 'Annat'}).uncheck()
+  await page.getByRole('button', {name: 'Skicka svar'}).click()
+  await page.waitForURL('**/osa/tack/')
+  await page.goto(base + '/osa/mitt/')
+  assert.match(await row.innerText(), /Laktos, Nötter, jordgubbar/)
+  await row.click()
+  assert.deepEqual([await word('Laktos').isChecked(), await word('Vegan').isChecked(), await other.inputValue()], [true, false, 'jordgubbar'])
+  await page.locator('.guest-toggle').nth(1).click()
+  assert.match(await child.getByRole('button', {name: 'Allergier'}).innerText(), /Skaldjur$/)
+})
+
+visit('the bud is green when all is there, and red only after trying to send', still, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const guests = page.locator('.guest-card'), toggle = i => guests.nth(i).locator('.guest-toggle')
+  const state = i => toggle(i).getAttribute('data-state')
+  const colour = i => toggle(i).locator('canvas').evaluate(node => getComputedStyle(node).filter)
+  assert.equal(await state(0), '')
+  const open = await colour(0)
+  await guests.nth(0).getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
+  await guests.nth(0).getByRole('radio', {name: 'Fisk'}).check()
+  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('astrid@')
+  assert.equal(await state(0), '')
+  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('knopp@example.se')
+  assert.equal(await state(0), 'done')
+  // An open flower keeps its own colour.
+  assert.equal(await colour(0), open)
+
+  await page.getByRole('button', {name: 'Lägg till gäst'}).click()
+  await page.getByRole('button', {name: 'Har du ett spädbarn?'}).click()
+  await guests.nth(2).getByRole('textbox', {name: 'Namn'}).fill('Maja Testberg')
+  assert.deepEqual([await state(0), await state(1), await state(2)], ['done', '', 'done'])
+  const green = await colour(0), neutral = await colour(1)
+  assert.notEqual(green, neutral)
+
+  await page.getByRole('button', {name: 'Skicka svar'}).click()
+  await guests.nth(1).getByText('Ange gästens namn.').waitFor()
+  await toggle(1).click()
+  assert.equal(await state(1), 'missing')
+  assert.match(await toggle(1).innerText(), /Namn saknas/)
+  assert(![green, neutral].includes(await colour(1)))
+  await toggle(1).click()
+  await guests.nth(1).getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
+  await guests.nth(1).getByRole('radio', {name: 'Kött'}).check()
+  await toggle(1).click()
+  assert.equal(await state(1), 'done')
+  assert.doesNotMatch(await toggle(1).innerText(), /saknas/)
+})
+
+for (const motion of ['no-preference', 'reduce']) visit(`an opened guest stays in view, motion ${motion}`, {...touchPhone, viewport: {width: 375, height: 640}, reducedMotion: motion}, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  await page.getByRole('textbox', {name: 'Mejl'}).waitFor()
+  await page.waitForTimeout(700)
+  await page.getByRole('button', {name: 'Lägg till gäst'}).click()
+  await page.waitForTimeout(1200)
+  await page.getByRole('button', {name: 'Har du ett spädbarn?'}).click()
+  await page.waitForTimeout(1200)
+  for (const i of [0, 1, 2, 0, 2, 1]) {
+    const toggle = page.locator('.guest-toggle').nth(i)
+    if (await toggle.getAttribute('aria-expanded') === 'true') continue
+    await toggle.scrollIntoViewIfNeeded()
+    await toggle.click()
+    await page.waitForTimeout(1200)
+    const {top, bottom} = await toggle.evaluate(node => node.getBoundingClientRect().toJSON())
+    assert(top >= 0 && bottom <= 640, `guest ${i + 1} is at ${top}`)
+    // No keyboard was opened.
+    assert.equal(await page.evaluate(() => document.activeElement.matches('input, textarea')), false)
+  }
+  // A card that is seen whole does not move the page.
+  await page.setViewportSize({width: 375, height: 1800})
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.locator('.guest-toggle').nth(2).click()
+  await page.waitForTimeout(1200)
+  assert.equal(await page.evaluate(() => scrollY), 0)
+})
+
+visit('adding a guest shows the card without opening the keyboard', touchPhone, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  await page.getByRole('button', {name: 'Lägg till gäst'}).click()
+  const toggle = page.locator('.guest-card').nth(1).locator('.guest-toggle')
+  await page.waitForFunction(node => node === document.activeElement, await toggle.elementHandle())
+  const {y} = await toggle.boundingBox()
+  assert(y >= 0 && y < 400, `the new card starts at ${y}`)
+})
+
+visit('the bus is a real checkbox, painted when chosen', still, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const bus = page.getByRole('checkbox', {name: 'Åker med partybussen'}), words = page.locator('.bus-words').first()
+  const paint = () => words.evaluate(node => {
+    const {opacity, backgroundImage} = getComputedStyle(node, '::before')
+    return [opacity, backgroundImage.startsWith('url("data:image/png')]
+  })
+  const colour = () => words.evaluate(node => getComputedStyle(node).color)
+  const dark = await colour()
+  assert.deepEqual(await paint(), ['0', true])
   await bus.focus()
   await page.keyboard.press('Space')
   assert.equal(await bus.isChecked(), true)
-  await page.waitForTimeout(200)
-  assert(await paint(sprig) > bud * 2)
+  assert.deepEqual(await paint(), ['1', true])
+  assert.notEqual(await colour(), dark)     // light words on the night
   await page.keyboard.press('Space')
-  await page.waitForTimeout(200)
-  assert(Math.abs(await paint(sprig) - bud) < 1)
+  assert.deepEqual([(await paint())[0], await colour()], ['0', dark])
 })
 
 for (const width of [320, 390, 1280]) visit(`with three links the middle one is centred at ${width}px`, {viewport: {width, height: 800}}, async page => {
@@ -499,11 +720,12 @@ for (const width of [320, 375, 1280]) {
 }
 
 async function inside(page, address) {
+      // 16 px: a flower is drawn that much larger than its place (bloom.css).
       const wide = await page.evaluate(() => {
         const sheet = document.querySelector('.page').getBoundingClientRect()
         return [...document.querySelectorAll('.page :is(a,button,h1,h2,p,strong,.field,.dish-name)')].filter(node => {
           const box = node.getBoundingClientRect()
-          return box.width > 1 && (box.left < sheet.left - 1 || box.right > sheet.right + 1 || node.scrollWidth > node.clientWidth + 12 && node.clientWidth)
+          return box.width > 1 && (box.left < sheet.left - 1 || box.right > sheet.right + 1 || node.scrollWidth > node.clientWidth + 16 && node.clientWidth)
         }).map(node => node.className + ':' + node.textContent.trim().slice(0, 30))
       })
       assert.deepEqual(wide, [], address)

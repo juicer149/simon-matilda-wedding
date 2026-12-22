@@ -1,0 +1,23 @@
+{# One guest's special food: common ones to choose, and a text for the rest. Sent as form.allergies and form.diet. #}
+<div class="diet">
+  <button class="optional-toggle" type="button" aria-expanded="true" aria-controls="{{ form.prefix }}-diet-panel"><span>{{ form.allergies.label }} <small class="diet-optional">(valfritt)</small><small class="diet-chosen"></small></span>{% include "partials/bloom.html" with open=False only %}</button>
+  <div class="optional-panel" id="{{ form.prefix }}-diet-panel">
+    <div>
+      <p class="field-note">Välj en eller flera.</p>
+      <div class="diet-options" role="group" aria-label="{{ form.allergies.label }}">
+        {% for key, name in form.allergies.field.choices %}
+        <label><input type="checkbox" name="{{ form.allergies.html_name }}" value="{{ key }}"{% if key in form.allergies.value %} checked{% endif %}><span>{{ name }}</span></label>
+        {% endfor %}
+        <label class="needs-js"><input class="diet-more" type="checkbox" aria-controls="{{ form.prefix }}-diet-other"{% if form.diet.value %} checked{% endif %}><span>Annat …</span></label>
+      </div>
+      <div class="diet-other" id="{{ form.prefix }}-diet-other">
+        <div class="field" data-wash="7">
+          <label class="visually-hidden" for="{{ form.diet.id_for_label }}">{{ form.diet.label }}</label>
+          <input type="text" name="{{ form.diet.html_name }}" id="{{ form.diet.id_for_label }}" value="{{ form.diet.value|default_if_none:'' }}" maxlength="{{ form.diet.field.max_length }}" placeholder="Till exempel jordgubbar" autocomplete="off"{% if form.diet.errors %} aria-invalid="true" aria-describedby="{{ form.diet.auto_id }}_error"{% endif %}>
+        </div>
+      </div>
+      {% if form.allergies.errors %}<p class="field-error" role="alert">{{ form.allergies.errors.0 }}</p>{% endif %}
+      {% if form.diet.errors %}<p class="field-error" id="{{ form.diet.auto_id }}_error" role="alert">{{ form.diet.errors.0 }}</p>{% endif %}
+    </div>
+  </div>
+</div>

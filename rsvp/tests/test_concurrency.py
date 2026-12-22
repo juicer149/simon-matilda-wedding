@@ -51,7 +51,7 @@ class ConcurrencyTests(TransactionTestCase):
         guest = reply.guests.get()
 
         def change(diet):
-            person = services._as_saved(guest, diet=diet)
+            person = services._as_saved(guest, diet=diet, allergies=('nuts',))
             return services.change(reply.pk, party(person), reply.version, received_at=timezone.now())
         results = at_once(lambda: change('Ägg'), lambda: change('Nötter'), lambda: change('Fisk'))
         self.assertEqual(sorted(type(result).__name__ for result in results), ['StaleVersion', 'StaleVersion', 'Submission'])

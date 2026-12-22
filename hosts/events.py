@@ -24,7 +24,7 @@ KINDS = {
 # Names of the facts services.change writes in details['fields'].
 FIELDS = {
     'email': 'mejl', 'pending_email': 'ny mejladress väntar', 'message': 'meddelande', 'guest': 'ny person',
-    'name': 'namn', 'status': 'vem som kommer', 'meal': 'mat', 'diet': 'specialkost', 'bus': 'buss',
+    'name': 'namn', 'status': 'vem som kommer', 'meal': 'mat', 'diet': 'specialkost', 'allergies': 'allergier', 'bus': 'buss',
     'kind': 'spädbarn', 'is_contact': 'kontaktperson',
 }
 

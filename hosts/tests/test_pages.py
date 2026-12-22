@@ -66,6 +66,24 @@ class GuestTests(HostCase):
         self.assertEqual((totals['kommer'], totals['kött'], totals['fisk'], totals['på bussen'], totals['med specialkost']), (3, 1, 1, 1, 1))
         self.assertEqual(self.totals('?mat=fish')['kommer'], 1)
 
+    def test_chosen_allergies_count_as_special_food_and_are_shown(self):
+        reply({'name': 'Vera Val', 'allergies': ['nuts', 'lactose']}, {'name': 'Bo Both', 'allergies': ['nuts'], 'diet': 'kiwi'},
+              {'name': 'Nej Val', 'status': 'not_coming', 'allergies': ['nuts', 'vegan']}, email='val@example.se')
+        self.assertEqual(self.names('?kost=ja'), ['Bo Both', 'Vera Val', 'Östen Test'])
+        self.assertEqual((self.totals()['med specialkost'], selectors.counts()['diet']), (3, 3))
+        self.assertEqual({guest.name for guest in selectors.diet_list()}, {'Bo Both', 'Vera Val', 'Östen Test'})
+        response = self.client.get(reverse('hosts:guests'))
+        self.assertEqual({total['label']: total['number'] for total in response.context['allergy_totals']},
+                         {'gluten/celiaki': 0, 'laktos': 1, 'nötter': 2, 'skaldjur': 0, 'vegan': 0, 'med egen text': 2})
+        for text in ('Laktos, Nötter', 'Nötter, kiwi'):
+            self.assertContains(response, text)
+        content = self.client.get(reverse('hosts:export') + '?q=val@').content.decode()
+        for cell in ('"Laktos, Nötter"', '"Nötter, kiwi"'):
+            self.assertIn(cell, content)
+        self.assertNotIn('Vegan', content)     # who stays at home orders no food
+        submission = self.client.get(reverse('hosts:guests') + '?q=vera').context['rows'][0]['submission']
+        self.assertContains(self.client.get(reverse('hosts:reply', args=[submission.pk])), 'Laktos, Nötter')
+
     def test_the_totals_agree_with_the_rsvp_lists(self):
         reply({'name': 'Stannar Hemma', 'status': 'not_coming', 'meal': 'veg', 'bus': True, 'diet': 'ägg'},
               {'name': 'Lill Hemma', 'kind': 'infant', 'status': 'not_coming', 'diet': 'mjölk'})
@@ -102,8 +120,11 @@ class GuestTests(HostCase):
         count()
         before = count()
         for number in range(10):
-            reply(f'Gäst {number}')
+            reply({'name': f'Gäst {number}', 'allergies': ['nuts']})
         self.assertEqual(count(), before)
+        with CaptureQueriesContext(connection) as queries:
+            self.client.get(reverse('hosts:export'))
+        self.assertEqual(sum('rsvp_guestallergy' in query['sql'] for query in queries), 1)
 
     def test_hostile_names_are_text(self):
         reply({'name': HOSTILE, 'diet': '@SUM(1)'}, {'name': '+46 Test', 'status': 'not_coming'})

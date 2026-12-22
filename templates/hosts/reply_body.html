@@ -4,7 +4,7 @@
     {% for person in reply.people %}
     <li>
       <b>{{ person.name }}</b>{% if person.is_contact %} <span class="tag">kontakt</span>{% endif %}{% if person.kind == "infant" %} <span class="tag">spädbarn</span>{% endif %}<br>
-      {{ person.get_status_display }}{% if person.is_coming %}{% if person.meal %} · {{ person.get_meal_display }}{% endif %}{% if person.bus %} · Partybuss{% endif %}{% if person.diet %} · {{ person.diet }}{% endif %}{% endif %}
+      {{ person.get_status_display }}{% if person.is_coming %}{% if person.meal %} · {{ person.get_meal_display }}{% endif %}{% if person.bus %} · Partybuss{% endif %}{% if person.food_needs %} · {{ person.food_needs }}{% endif %}{% endif %}
     </li>
     {% endfor %}
   </ul>

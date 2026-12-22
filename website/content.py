@@ -114,9 +114,6 @@ TOPICS = (
     )),
 )
 
-# Keys as in rsvp_rules.meals.MEALS.
-MEALS = (('meat', 'Kött'), ('fish', 'Fisk'), ('veg', 'Vegetariskt'))
-
 # Close friends of the couple: a little surprise, drawn at random as the
 # placeholder names in the RSVP form.
 EXAMPLE_NAMES = (

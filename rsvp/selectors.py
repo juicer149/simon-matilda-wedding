@@ -2,16 +2,19 @@
 database, so count and list through here and never from Guest directly."""
 from django.db.models import Count, Q
 
-from .models import Guest, Submission
+from .models import Guest, GuestAllergy, Submission
+
+# Chosen allergies, a text or both.
+HAS_FOOD_NEEDS = ~Q(diet='') | Q(pk__in=GuestAllergy.objects.values('guest_id'))
 
 
 def all_guests():
     """Everybody who has answered, also those not coming, household by household."""
-    return Guest.objects.select_related('submission').order_by('submission_id', 'position')
+    return Guest.objects.select_related('submission').prefetch_related('allergy_rows').order_by('submission_id', 'position')
 
 
 def coming_guests():
-    return Guest.objects.filter(status=Guest.Status.COMING).select_related('submission')
+    return Guest.objects.filter(status=Guest.Status.COMING).select_related('submission').prefetch_related('allergy_rows')
 
 
 def bus_list():
@@ -19,7 +22,7 @@ def bus_list():
 
 
 def diet_list():
-    return coming_guests().exclude(diet='')
+    return coming_guests().filter(HAS_FOOD_NEEDS)
 
 
 def counts():
@@ -30,7 +33,7 @@ def counts():
         adults=Count('pk', filter=adult),
         infants=Count('pk', filter=~adult),
         bus=Count('pk', filter=Q(bus=True)),
-        diet=Count('pk', filter=~Q(diet='')),
+        diet=Count('pk', filter=HAS_FOOD_NEEDS),
         **{meal: Count('pk', filter=Q(meal=meal)) for meal in Guest.Meal.values if meal},
     )
     return {

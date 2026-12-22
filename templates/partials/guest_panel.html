@@ -11,9 +11,9 @@
     <span><span class="guest-name">{% if kind == 'infant' %}Spädbarn{% else %}Gäst {{ order }}{% endif %}</span>
       <span class="guest-role">{% if kind == 'contact' %}Kontaktperson{% endif %}</span></span>
     <span class="guest-summary">
+      <span class="summary-missing" hidden></span><span class="summary-done visually-hidden" hidden>Klart</span>
       {% if kind != 'infant' %}
       {% for key, name in meals %}<img class="summary-meal" data-dish="{{ key }}" src="{% static 'assets/generated/meals/' %}{{ key }}.png" alt="{{ name }}" width="40" height="40" hidden>{% endfor %}
-      <span class="summary-missing" hidden>Matval saknas</span>
       <span class="summary-bus" hidden>{% painting "bus" %}<span class="visually-hidden">Partybuss</span></span>
       {% endif %}
       <span class="summary-diet" hidden><span class="visually-hidden">Specialkost angiven</span></span>
@@ -23,19 +23,19 @@
   <div class="guest-panel" id="{{ form.prefix }}-panel">
     <div class="guest-content">
       {% if kind == 'contact' %}
-        {% include "partials/field.html" with field=party.answer.name wash=4 missing="" %}
-        {% include "partials/field.html" with field=party.answer.email wash=2 missing="" %}
+        {% include "partials/field.html" with field=party.answer.name wash=4 missing="Skriv ditt namn." %}
+        {% include "partials/field.html" with field=party.answer.email wash=2 missing="Skriv din mejladress." %}
         {% if party.pending_email %}<p class="field-note">Vi byter till {{ party.pending_email }} när du har bekräftat adressen i mejlet dit.</p>{% endif %}
       {% else %}
         {% include "partials/field.html" with field=form.name wash=10 missing="Ange gästens namn." %}
       {% endif %}
       <div class="guest-attending">
         {% if kind != 'infant' %}{% include "partials/meal_picker.html" %}{% endif %}
-        {% include "partials/field.html" with field=form.diet wash=7 optional=True missing="" %}
+        {% include "partials/diet_picker.html" %}
         {% if kind != 'infant' %}<div class="transport">
           <h3 class="category">Transport</h3>
           <div class="bus">
-            <label>{{ form.bus }}{% include "partials/bloom.html" with open=form.bus.value only %}{{ form.bus.label }}</label>
+            <label>{{ form.bus }}{% painting "bus" %}<span class="bus-words">{{ form.bus.label }}</span></label>
             <button type="button" class="help needs-js" data-dialog="bus-dialog" aria-label="Om partybussen">i</button>
           </div>
         </div>{% endif %}

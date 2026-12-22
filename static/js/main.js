@@ -1,4 +1,5 @@
 // Every guide page: set up what is on it, paint it in, and take over the menu.
+import {fieldView} from './field-view.js'
 import {home} from './home.js'
 import {info} from './info.js'
 import {appleMaps} from './maps.js'
@@ -18,6 +19,7 @@ const content = document.querySelector('#content')
 try {
   mount(content)
   navigation(mount)
+  fieldView()
 } finally {
   content.dataset.ready = ''
 }

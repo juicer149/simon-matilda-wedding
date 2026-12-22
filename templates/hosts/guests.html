@@ -7,6 +7,9 @@
 <ul class="totals">
   {% for total in totals %}<li><b>{{ total.number }}</b> {{ total.label }}</li>{% endfor %}
 </ul>
+<ul class="totals" aria-label="Allergier bland dem som kommer">
+  {% for total in allergy_totals %}<li><b>{{ total.number }}</b> {{ total.label }}</li>{% endfor %}
+</ul>
 
 <div class="filters">
   <form class="search" method="get" role="search">
@@ -42,7 +45,7 @@
       <td class="col-status">{{ guest.get_status_display }}</td>
       <td class="col-meal">{% if guest.is_coming and guest.meal %}<img src="{% static 'assets/generated/meals/' %}{{ guest.meal }}.png" width="34" height="34" alt="">{{ guest.get_meal_display }}{% endif %}</td>
       <td class="col-bus">{% if guest.is_coming and guest.bus %}{% painting "bus" %}<span class="visually-hidden">Partybuss</span>{% endif %}</td>
-      <td class="col-diet">{% if guest.is_coming %}{{ guest.diet }}{% endif %}</td>
+      <td class="col-diet">{% if guest.is_coming %}{{ guest.food_needs }}{% endif %}</td>
       <td class="col-household">{% if row.others %}<span class="card-label">Med </span>{{ row.others }}{% endif %}</td>
     </tr>
     {% endwith %}{% endfor %}

@@ -57,7 +57,7 @@ def as_form(submission, **changes):
     }
     for i, guest in enumerate(guests):
         kind = 'contact' if guest.is_contact else 'infant' if guest.kind == INFANT else 'guest'
-        data |= row(i, kind, guest_id=guest.pk, status='coming' if guest.is_contact else guest.status, name=guest.name, diet=guest.diet)
+        data |= row(i, kind, guest_id=guest.pk, status='coming' if guest.is_contact else guest.status, name=guest.name, allergies=list(guest.allergies), diet=guest.diet)
         if guest.meal:
             data[f'guests-{i}-meal'] = guest.meal
         if guest.bus:

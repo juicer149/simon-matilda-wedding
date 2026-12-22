@@ -19,6 +19,7 @@ Reglerna för OSA, från QR-koden på kortet till listorna för mat och buss. De
 - Kontaktpersonen kan också lämna återbud när en annan vuxen kommer. Den första vuxna som kommer blir då ny kontaktperson. Mejladressen är kvar och kan ändras. Kommer den gamla kontaktpersonen tillbaka blir hen en gäst som andra.
 - Ett spädbarn kan inte vara kontaktperson. Är bara spädbarn kvar kommer ingen i sällskapet.
 - Vuxna som kommer väljer kött, fisk eller vegetariskt. Spädbarn har varken matval eller plats på bussen, men specialkost kan anges.
+- Specialkost är allergier att kryssa i, flera går bra (Gluten/celiaki, Laktos, Nötter, Skaldjur, Vegan), och en fritext för annat. Värdarna ser båda och, bland dem som kommer, antalet per allergi.
 - En gäst kan ha med sig en vuxen och ett spädbarn (`RSVP_MAX_EXTRA_GUESTS=2`). Bara de som kommer räknas. En värd kan lägga till fler. Gästen kan då behålla dem men inte lägga till ytterligare.
 
 ## Sparregler

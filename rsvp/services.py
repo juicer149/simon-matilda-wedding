@@ -51,12 +51,13 @@ from audit.services import record
 from rsvp_rules.email import looks_like_email, normalise
 from rsvp_rules.text import clean_line, clean_text, is_name
 
-from .models import Guest, Submission
+from .models import Guest, GuestAllergy, Submission
 
 LIMITS = settings.RSVP_LIMITS
 COMING, NOT_COMING = Guest.Status.COMING, Guest.Status.NOT_COMING
 ADULT, INFANT = Guest.Kind.ADULT, Guest.Kind.INFANT
-FACTS = ('name', 'kind', 'status', 'is_contact', 'meal', 'diet', 'bus')
+COLUMNS = ('name', 'kind', 'status', 'is_contact', 'meal', 'diet', 'bus')
+FACTS = (*COLUMNS, 'allergies')     # allergies have rows of their own
 # People who dropped out stay in the reply. This only stops a guest from
 # adding and removing people for ever.
 MAX_PEOPLE = 20
@@ -68,10 +69,11 @@ class Person:
     status: str                 # Guest.Status
     kind: str = 'adult'         # Guest.Kind
     meal: str = ''
-    diet: str = ''
+    diet: str = ''               # what is not among the allergies
     bus: bool = False
     is_contact: bool = False
     guest_id: int | None = None   # the Guest being changed; None adds one
+    allergies: tuple[str, ...] = ()   # Guest.Allergy
 
 
 @dataclass(frozen=True)
@@ -146,6 +148,10 @@ def _checked(person):
     person = replace(person, name=clean_line(person.name, LIMITS.name_max_length), diet=clean_line(person.diet, LIMITS.diet_max_length))
     if not is_name(person.name) or person.kind not in Guest.Kind.values or person.meal not in Guest.Meal.values:
         raise InvalidParty()
+    if not set(person.allergies) <= set(Guest.Allergy.values):
+        raise InvalidParty()
+    # One order and no repeats, so that the same choices never count as a change.
+    person = replace(person, allergies=tuple(key for key in Guest.Allergy.values if key in person.allergies))
     if person.kind == INFANT and (person.meal or person.bus or person.is_contact):
         raise InvalidParty()
     if person.kind == ADULT and person.status == COMING and not person.meal:
@@ -209,6 +215,15 @@ def _record(kind, submission, *, host=None, **details):
     record(kind, actor=actor, host=host, subject=submission, details=details)
 
 
+def _store(guest, person, changed):
+    for column in COLUMNS:
+        setattr(guest, column, getattr(person, column))
+    guest.save()
+    if 'guest' in changed or 'allergies' in changed:
+        GuestAllergy.objects.filter(guest=guest).delete()
+        GuestAllergy.objects.bulk_create(GuestAllergy(guest=guest, allergy=allergy) for allergy in person.allergies)
+
+
 @transaction.atomic
 def create(party, received_at):
     if not before_deadline(received_at):
@@ -218,7 +233,7 @@ def create(party, received_at):
     submission = Submission(email=email, message=message)
     _save_with_email(submission)
     for position, person in enumerate(people):
-        Guest.objects.create(submission=submission, position=position, **{fact: getattr(person, fact) for fact in FACTS})
+        _store(Guest(submission=submission, position=position), person, ['guest'])
     _record('rsvp.created', submission)
     return submission
 
@@ -230,7 +245,7 @@ def change(submission_id, party, expected_version, *, host=None, received_at):
         raise DeadlinePassed
     if str(submission.version) != str(expected_version):
         raise StaleVersion
-    saved = {guest.pk: guest for guest in submission.guests.all()}
+    saved = {guest.pk: guest for guest in submission.guests.prefetch_related('allergy_rows')}
     email, message = _contact_facts(party)
     people = _settle(party, saved, host)
 
@@ -255,9 +270,7 @@ def change(submission_id, party, expected_version, *, host=None, received_at):
         else:
             changed = [fact for fact in FACTS if getattr(guest, fact) != getattr(person, fact)]
         if changed:
-            for fact in FACTS:
-                setattr(guest, fact, getattr(person, fact))
-            guest.save()
+            _store(guest, person, changed)
             fields.update(changed)
             guests.add(guest.pk)
 

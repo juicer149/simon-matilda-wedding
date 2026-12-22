@@ -15,14 +15,15 @@ FIRST = ('Alva', 'Birk', 'Cornelia', 'Douglas', 'Edith', 'Folke', 'Greta', 'Harr
          'Nils', 'Ottilia', 'Pelle', 'Ronja', 'Sixten', 'Tyra', 'Ulf', 'Vera', 'Åke', 'Ängla', 'Östen')
 LAST = ('Provsson', 'Exempelgren', 'Testberg', 'Låtsaslund', 'Påhittström', 'Demodal', 'Skissfors', 'Utkastman')
 BABIES = ('Ebbe', 'Tuva', 'Lo', 'Vide')
-DIETS = ('Glutenfritt', 'Laktosfritt', 'Nötallergi', 'Äter inte skaldjur', 'Veganskt, gärna')
+DIETS = ('Inget fläsk', 'Äter inte ägg', 'Jordgubbar', 'Ingen koriander, tack')
 MESSAGES = ('Vi längtar!', 'Så roligt, vi ses på dansgolvet.', 'Grattis i förskott!\nHälsa familjen.', 'Vi kommer direkt till kyrkan.')
 
 
 def _adult(pick, name, **fields):
     choices = {
         'meal': pick.choice(('meat', 'meat', 'fish', 'veg')), 'bus': pick.random() < .6,
-        'diet': pick.choice(DIETS) if pick.random() < .2 else '',
+        'allergies': tuple(pick.sample(Guest.Allergy.values, pick.choice((1, 1, 2)))) if pick.random() < .2 else (),
+        'diet': pick.choice(DIETS) if pick.random() < .1 else '',
     }
     return Person(name=name, status=COMING, **{**choices, **fields})
 
@@ -51,7 +52,8 @@ def _households():
 def _changed_their_minds(submission, *, contact_leaves):
     """One of two drops out after replying."""
     people = [Person(
-        guest_id=guest.pk, name=guest.name, kind=guest.kind, is_contact=guest.is_contact, meal=guest.meal, diet=guest.diet, bus=guest.bus,
+        guest_id=guest.pk, name=guest.name, kind=guest.kind, is_contact=guest.is_contact, meal=guest.meal, allergies=guest.allergies,
+        diet=guest.diet, bus=guest.bus,
         status=NOT_COMING if guest.is_contact == contact_leaves else COMING,
     ) for guest in submission.guests.filter(kind=Guest.Kind.ADULT)]
     services.change(submission.pk, Party(submission.email, submission.message, tuple(people)), submission.version, received_at=EARLY)

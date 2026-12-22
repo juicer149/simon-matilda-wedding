@@ -23,7 +23,8 @@ def as_form(submission, **changes):
         'people-TOTAL_FORMS': len(guests), 'people-INITIAL_FORMS': len(guests),
     }
     for number, guest in enumerate(guests):
-        fields = {'guest_id': guest.pk, 'name': guest.name, 'kind': guest.kind, 'status': guest.status, 'meal': guest.meal, 'diet': guest.diet}
+        fields = {'guest_id': guest.pk, 'name': guest.name, 'kind': guest.kind, 'status': guest.status, 'meal': guest.meal,
+                  'allergies': list(guest.allergies), 'diet': guest.diet}
         data |= {f'people-{number}-{key}': value for key, value in fields.items()}
         if guest.bus:
             data[f'people-{number}-bus'] = 'on'
@@ -71,6 +72,42 @@ class EditTests(HostCase):
         log = self.client.get(reverse('hosts:log'))
         self.assertContains(log, 'specialkost')
         self.assertNotContains(log, 'skaldjur')
+
+    def test_allergies_are_edited_and_kept_when_a_row_is_added(self):
+        response = self.client.post(self.address, {**as_form(self.reply, **{'people-1-allergies': ['nuts', 'vegan']}), 'add': '1'})
+        self.assertContains(response, 'value="nuts" id="id_people-1-allergies_2" checked')
+        self.assertFalse(self.guests()['Erik Berg'].allergies)
+        self.post(**{'people-1-allergies': ['nuts', 'vegan']})
+        self.assertEqual(self.guests()['Erik Berg'].allergies, ('nuts', 'vegan'))
+        self.assertEqual(Event.objects.get().details['fields'], ['allergies'])
+        self.reply.refresh_from_db()
+        self.assertContains(self.post(), 'Svaret är sparat.')
+        self.assertEqual(Event.objects.count(), 1)     # untouched: no change
+        self.post(**{'people-1-allergies': []})
+        self.assertEqual(self.guests()['Erik Berg'].allergies, ())
+        log = self.client.get(reverse('hosts:log'))
+        self.assertContains(log, 'allergier för Erik Berg')
+
+    def test_a_new_row_with_allergies_but_no_name_is_not_skipped(self):
+        empty = {'people-TOTAL_FORMS': '3', **person(2)}
+        before = self.guests()
+        self.assertContains(self.post(**empty), 'Svaret är sparat.')
+        self.assertEqual(self.guests(), before)
+        for typed in ({'people-2-diet': 'jordnöt'}, {'people-2-allergies': ['nuts']}):
+            with self.subTest(typed=typed):
+                self.assertContains(self.client.post(self.address, as_form(self.reply, **{**empty, **typed})),
+                                    'Skriv ett namn med bokstäver.', status_code=422)
+                self.assertEqual(self.guests(), before)
+
+    def test_an_unknown_allergy_is_refused(self):
+        response = self.client.post(self.address, as_form(self.reply, **{'people-1-allergies': ['soup']}))
+        self.assertEqual(response.status_code, 422)
+        self.assertFalse(Event.objects.exists())
+
+    def test_a_stale_form_shows_the_choices_that_were_sent(self):
+        data = as_form(self.reply, **{'people-1-allergies': ['shellfish'], 'people-1-diet': 'kiwi'})
+        self.post(message='Först')
+        self.assertContains(self.client.post(self.address, data), 'Skaldjur, kiwi', status_code=409)
 
     def test_a_contact_who_is_not_coming_hands_over(self):
         self.post(**{'people-0-status': 'not_coming'})

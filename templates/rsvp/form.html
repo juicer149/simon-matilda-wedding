@@ -38,8 +38,8 @@
     <button class="add-infant" name="add" value="infant">Har du ett spädbarn? Lägg till här</button>
   </div>
   <div class="message-group">
-    <button class="message-toggle" type="button" aria-expanded="true" aria-controls="message-panel"><span>Meddelande <small>(valfritt)</small></span>{% include "partials/bloom.html" with open=False only %}</button>
-    <div class="message-panel" id="message-panel"><div class="field" data-wash="3"><label class="visually-hidden" for="{{ party.answer.message.id_for_label }}">{{ party.answer.message.label }}</label>{{ party.answer.message }}</div>{% for error in party.answer.message.errors %}<p class="field-error" id="{{ party.answer.message.auto_id }}_error" role="alert">{{ error }}</p>{% endfor %}</div>
+    <button class="optional-toggle message-toggle" type="button" aria-expanded="true" aria-controls="message-panel"><span>Meddelande <small>(valfritt)</small></span>{% include "partials/bloom.html" with open=False only %}</button>
+    <div class="optional-panel message-panel" id="message-panel"><div class="field" data-wash="3"><label class="visually-hidden" for="{{ party.answer.message.id_for_label }}">{{ party.answer.message.label }}</label>{{ party.answer.message }}</div>{% for error in party.answer.message.errors %}<p class="field-error" id="{{ party.answer.message.auto_id }}_error" role="alert">{{ error }}</p>{% endfor %}</div>
   </div>
   <div class="send">
     {% if ask_check %}<p class="field-error" role="alert">Vi behöver se att du inte är en robot. Vänta tills rutan här under är klar och tryck sedan på Skicka svar.</p>{% endif %}

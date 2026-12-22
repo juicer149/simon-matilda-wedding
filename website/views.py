@@ -8,6 +8,7 @@ from django.views.decorators.http import require_GET
 
 from protection import code
 from rsvp import demo, links
+from rsvp.models import MEALS
 
 from . import access, content
 
@@ -49,7 +50,7 @@ def countdown(request):
 
 @require_GET
 def program(request):
-    return render(request, 'wedding/program.html', {'events': content.PROGRAM, 'meals': content.MEALS})
+    return render(request, 'wedding/program.html', {'events': content.PROGRAM, 'meals': MEALS})
 
 
 @require_GET
