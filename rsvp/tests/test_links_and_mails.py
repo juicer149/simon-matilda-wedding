@@ -2,6 +2,7 @@ from datetime import date
 from unittest.mock import patch
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import Client, TransactionTestCase, override_settings
 from django.urls import reverse
@@ -28,13 +29,20 @@ class LinkTests(PageCase):
         self.assertContains(self.other.get(reverse('my_rsvp')), 'Astrid Exempel')
         self.assertNotIn('astrid', links.url(self.reply))
 
-    def test_a_new_link_ends_the_old_one_and_its_browsers(self):
+    def test_asking_again_gives_the_same_link_and_logs_nobody_out(self):
         self.other.get(path(self.reply))
         self.client.post(reverse('recover'), {'email': 'Astrid@example.se'})
+        self.assertIn(links.url(self.reply), mail.outbox[0].body)
+        self.assertContains(self.other.get(reverse('my_rsvp')), 'Astrid Exempel')
+        self.assertEqual(Submission.objects.get().link_key, self.reply.link_key)
+
+    def test_a_replaced_link_ends_the_old_one_and_its_browsers(self):
+        self.other.get(path(self.reply))
+        host = get_user_model().objects.create_user('vard')
+        replaced = services.replace_link(self.reply.pk, host=host)
         self.assertRedirects(self.other.get(reverse('my_rsvp')), reverse('recover'))
         self.assertContains(self.other.get(path(self.reply), follow=True), 'Länken gäller inte längre')
-        link = next(line for line in mail.outbox[0].body.splitlines() if line.startswith('http'))
-        self.assertContains(self.other.get(link.removeprefix('http://127.0.0.1:8000'), follow=True), 'Astrid Exempel')
+        self.assertContains(self.other.get(path(replaced), follow=True), 'Astrid Exempel')
 
     def test_made_up_links(self):
         for token in ('x', 'x:y', path(self.reply).split('/')[-2] + 'x'):
@@ -77,7 +85,7 @@ class MailTests(PageCase):
     def test_every_mail_is_swedish_with_a_link_and_a_text_version(self):
         reply = create(contact('Åsa <b>Berg'))
         reply.pending_email = 'ny@example.se'
-        for build in (mails.confirmation, mails.already_replied, mails.new_link, mails.new_address):
+        for build in (mails.confirmation, mails.already_replied, mails.link_again, mails.replaced_link, mails.new_address):
             with self.subTest(build.__name__), override_settings(RSVP_DEADLINE_DATE=date(2027, 6, 1)):
                 message = build(reply)
                 html = message.alternatives[0][0]
@@ -118,6 +126,7 @@ class CommittedTests(TransactionTestCase):
             create(contact(), adult('Nils'))
         self.assertFalse(Submission.objects.exists())
         reply = create()
+        host = get_user_model().objects.create_user('vard')
         with patch('rsvp.services.record', side_effect=RuntimeError), self.assertRaises(RuntimeError):
-            services.new_link('astrid@example.se')
+            services.replace_link(reply.pk, host=host)
         self.assertEqual(Submission.objects.get().link_key, reply.link_key)

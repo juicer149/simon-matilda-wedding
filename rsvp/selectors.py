@@ -5,6 +5,11 @@ from django.db.models import Count, Q
 from .models import Guest, Submission
 
 
+def all_guests():
+    """Everybody who has answered, also those not coming, household by household."""
+    return Guest.objects.select_related('submission').order_by('submission_id', 'position')
+
+
 def coming_guests():
     return Guest.objects.filter(status=Guest.Status.COMING).select_related('submission')
 

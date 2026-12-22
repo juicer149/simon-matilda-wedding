@@ -1,0 +1,57 @@
+{% extends "hosts/base.html" %}
+{% load static wedding %}
+{% block title %}Gäster{% endblock %}
+{% block content %}
+<h1 class="heading">Gäster</h1>
+
+<ul class="totals">
+  {% for total in totals %}<li><b>{{ total.number }}</b> {{ total.label }}</li>{% endfor %}
+</ul>
+
+<div class="filters">
+  <form class="search" method="get" role="search">
+    {% for key, value in query.chosen.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    {% if query.sort != "namn" %}<input type="hidden" name="sortera" value="{{ query.sort }}">{% endif %}
+    <label class="visually-hidden" for="q">Sök på namn eller mejl</label>
+    <input type="search" id="q" name="q" value="{{ query.search }}" placeholder="Sök på namn eller mejl">
+    <button class="button">Sök</button>
+  </form>
+  <ul class="chips" aria-label="Filter">
+    {% for link in query.filter_links %}<li><a class="chip" href="{{ link.url }}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a></li>{% endfor %}
+  </ul>
+  <ul class="chips sorting" aria-label="Sortering">
+    <li class="chips-label">Sortera:</li>
+    {% for link in query.sort_links %}<li><a class="chip" href="{{ link.url }}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a></li>{% endfor %}
+  </ul>
+  <p class="filter-actions">
+    <a class="text-link" href="{% url 'hosts:guests' %}">Rensa</a>
+    <a class="text-link" href="{% url 'hosts:export' %}{{ export_query }}">Ladda ner som CSV</a>
+  </p>
+</div>
+
+{% if rows %}
+<table class="rows">
+  <thead><tr><th>Namn</th><th>Svar</th><th>Mat</th><th>Buss</th><th>Allergier och specialkost</th><th>Sällskap</th></tr></thead>
+  <tbody>
+    {% for row in rows %}{% with guest=row.guest %}
+    <tr{% if not guest.is_coming %} class="is-away"{% endif %}>
+      <td class="col-name">
+        <a href="{% url 'hosts:reply' row.submission.pk %}" data-dialog="reply-dialog" data-reply="{{ row.submission.pk }}">{{ guest.name }}</a>
+        {% if guest.kind == "infant" %}<span class="tag">spädbarn</span>{% endif %}
+      </td>
+      <td class="col-status">{{ guest.get_status_display }}</td>
+      <td class="col-meal">{% if guest.is_coming and guest.meal %}<img src="{% static 'assets/generated/meals/' %}{{ guest.meal }}.png" width="34" height="34" alt="">{{ guest.get_meal_display }}{% endif %}</td>
+      <td class="col-bus">{% if guest.is_coming and guest.bus %}{% painting "bus" %}<span class="visually-hidden">Partybuss</span>{% endif %}</td>
+      <td class="col-diet">{% if guest.is_coming %}{{ guest.diet }}{% endif %}</td>
+      <td class="col-household">{% if row.others %}<span class="card-label">Med </span>{{ row.others }}{% endif %}</td>
+    </tr>
+    {% endwith %}{% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Ingen gäst matchar.</p>
+{% endif %}
+
+{% for reply in replies %}<template id="reply-{{ reply.submission.pk }}" data-name="{{ reply.contact.name }}">{% include "hosts/reply_body.html" %}</template>{% endfor %}
+{% include "hosts/reply_dialog.html" %}
+{% endblock %}

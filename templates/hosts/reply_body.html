@@ -1,0 +1,26 @@
+<div class="reply">
+  <p><a class="text-link" href="mailto:{{ reply.submission.email|urlencode:'@' }}">{{ reply.submission.email }}</a></p>
+  <ul class="reply-people">
+    {% for person in reply.people %}
+    <li>
+      <b>{{ person.name }}</b>{% if person.is_contact %} <span class="tag">kontakt</span>{% endif %}{% if person.kind == "infant" %} <span class="tag">spädbarn</span>{% endif %}<br>
+      {{ person.get_status_display }}{% if person.is_coming %}{% if person.meal %} · {{ person.get_meal_display }}{% endif %}{% if person.bus %} · Partybuss{% endif %}{% if person.diet %} · {{ person.diet }}{% endif %}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="reply-actions"><a class="button" href="{% url 'hosts:edit_reply' reply.submission.pk %}">Ändra svaret</a>
+    <a class="text-link" href="{% url 'hosts:reply' reply.submission.pk %}#kort">Inbjudningskort</a></p>
+  <details class="new-link">
+    <summary>Byt personlig länk</summary>
+    <p class="quiet">Gästen får en ny länk i ett mejl. Den gamla slutar fungera, också i webbläsare som redan öppnat den.</p>
+    <form method="post" action="{% url 'hosts:replace_link' reply.submission.pk %}">{% csrf_token %}<button class="button plain">Byt och skicka mejl</button></form>
+  </details>
+  {% if reply.submission.message %}<h3 class="category">Meddelande</h3><div class="reply-message">{{ reply.submission.message|linebreaks }}</div>{% endif %}
+  <p class="quiet">Svarade {{ reply.submission.created_at|date:"j F Y, H:i" }}{% if reply.changed %}<br>Senast ändrat {{ reply.submission.updated_at|date:"j F Y, H:i" }}{% endif %}</p>
+  {% if reply.history %}
+  <h3 class="category">Historik</h3>
+  <ul class="history">
+    {% for event in reply.history %}<li>{{ event.at|date:"j b H:i" }} · {{ event.what }}{% if event.extra %} ({{ event.extra }}){% endif %} · {{ event.who }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</div>

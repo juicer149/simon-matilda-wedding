@@ -1,10 +1,10 @@
 """The personal link to Mitt OSA, and the reply this browser has opened.
 
-A link holds the reply's id and link_key, signed. A new link gives the reply
-a new key, so the old link stops working, and so does every browser that
-opened it: they must use the new mail too, also the one that asked for it.
-That is the price of a way to shut out a lost phone, and it needs no list of
-browsers. The session holds the same two values and nothing of the reply.
+A link holds the reply's id and link_key, signed, so asking for it again gives
+the same link. Only a host replaces the key (services.replace_link). The old
+link then stops working, and so does every browser that opened it. That is how
+a lost phone is shut out, without a list of browsers. The session holds the same
+two values and nothing of the reply.
 
 A mail to a changed address has a link that also carries a hash of that
 address: confirming it there shows that the address works

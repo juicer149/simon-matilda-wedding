@@ -22,6 +22,10 @@ Tjänsten beskrivs i `.railway/railway.py`. Railway läser inte filen vid deploy
 
 `DJANGO_DEBUG` ska aldrig sättas på Railway.
 
+Varje start rensar gamla sidvisningar, räknade försök och misslyckade inloggningar (`prune_logs`). Dröjer det länge mellan deployerna kan samma kommando köras för hand med `railway ssh`.
+
+Railways egna loggar visar troligen adresser som gästerna öppnar, även QR-adressen med koden och de personliga länkarna. Släpp därför bara in dem som behöver det i projektet, och slå inte på gunicorns access-logg. I Brevo ska klickspårning vara avstängd, annars skrivs de personliga länkarna om.
+
 ## Lärdomar från tidigare projekt
 
 - **Gästens IP-adress** läses från `X-Real-IP`, som Railways kant skriver över. `X-Forwarded-For` används aldrig.

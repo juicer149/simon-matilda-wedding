@@ -1,4 +1,4 @@
-"""The guests' four mails: the texts here, the look in templates/emails/.
+"""The guests' five mails: the texts here, the look in templates/emails/.
 
 The functions build a mail, ready to send(). A mail that fails is logged
 without its address and never disturbs the reply, which is already saved.
@@ -34,12 +34,19 @@ TEXTS = {
                 'så ditt tidigare svar gäller fortfarande. Vill du ändra något gör du det på Mitt OSA.',
         'note': 'Var det inte du kan du bortse från det här mejlet. Inget har ändrats.',
     },
-    'new_link': {
+    'link_again': {
         'subject': 'Din länk till Mitt OSA',
-        'preheader': 'Här är en ny länk till ditt svar.',
+        'preheader': 'Här är länken till ditt svar.',
+        'heading': 'Din länk till Mitt OSA',
+        'body': 'Hej {name}! Här är din länk, där du kan se och ändra ditt svar. Det är samma länk som förut.',
+        'note': 'Bad du inte om länken kan du bortse från det här mejlet. Inget har ändrats.',
+    },
+    'replaced_link': {
+        'subject': 'Din nya länk till Mitt OSA',
+        'preheader': 'Du har fått en ny personlig länk. Den gamla slutar fungera.',
         'heading': 'Ny länk till Mitt OSA',
-        'body': 'Hej {name}! Här är en ny länk där du kan se och ändra ditt svar. Den gamla länken slutar fungera.',
-        'note': 'Bad du inte om en ny länk kan du bortse från det här mejlet och använda länken här nästa gång.',
+        'body': 'Hej {name}! Vi har gett dig en ny personlig länk. Den gamla länken slutar fungera, så använd den här i fortsättningen.',
+        'note': 'Länken är personlig och gäller ditt svar. Dela den bara med dem du svarade för.',
     },
     'new_address': {
         'subject': 'Din nya mejladress',
@@ -71,8 +78,12 @@ def already_replied(submission):
     return _build('already_replied', submission, submission.email, links.url(submission))
 
 
-def new_link(submission):
-    return _build('new_link', submission, submission.email, links.url(submission))
+def link_again(submission):
+    return _build('link_again', submission, submission.email, links.url(submission))
+
+
+def replaced_link(submission):
+    return _build('replaced_link', submission, submission.email, links.url(submission))
 
 
 def new_address(submission):

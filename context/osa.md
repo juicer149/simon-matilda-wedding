@@ -14,6 +14,7 @@ Reglerna för OSA, från QR-koden på kortet till listorna för mat och buss. De
 
 - Varje person är *Kommer* eller *Kommer inte*. En sparad person tas aldrig bort. Då syns det vilka som tackat nej, och det skiljer sig från dem som inte har svarat.
 - Den som inte kommer behåller sina val, men räknas inte i mat, buss eller specialkost. Ändras det till *Kommer* är valen kvar. Det gäller även när hela sällskapet går från nej till ja: kontaktpersonen kommer då, och de andra läggs tillbaka med *Ändra till kommer*.
+- En värd kan ändra allt i ett svar, även efter sista dagen och utöver gränsen för antal gäster. För den som inte kommer kan värden rätta namnet, men valen står kvar.
 - I Mitt OSA finns *Kan inte komma längre* för varje person. En ny gäst som ännu inte är sparad kan tas bort helt.
 - Kontaktpersonen kan också lämna återbud när en annan vuxen kommer. Den första vuxna som kommer blir då ny kontaktperson. Mejladressen är kvar och kan ändras. Kommer den gamla kontaktpersonen tillbaka blir hen en gäst som andra.
 - Ett spädbarn kan inte vara kontaktperson. Är bara spädbarn kvar kommer ingen i sällskapet.
@@ -36,14 +37,15 @@ Reglerna för OSA, från QR-koden på kortet till listorna för mat och buss. De
 
 ## Personlig länk
 
-- Länken är signerad och gäller tills en ny länk ersätter den. Den har ingen annan tidsgräns och innehåller ingen mejladress.
+- Länken är signerad och gäller tills en värd byter den. Den har ingen annan tidsgräns och innehåller ingen mejladress.
 - När länken öppnas minns webbläsaren svaret i sin session, i upp till ett år, och adressfältet visar bara `/osa/mitt/`. Sessionen får samtidigt en ny nyckel.
-- **Ny länk.** Sidan ger alltid samma besked, oavsett om adressen har svarat. Den nya länken stänger den gamla och alla webbläsare som öppnat den. Även webbläsaren som bad om länken behöver öppna det nya mejlet.
+- **Länken igen.** Gästen kan be om sin länk och får då samma länk som förut. Inget annat ändras, eftersom vem som helst som kan en adress får be om den. Sidan ger alltid samma besked, oavsett om adressen har svarat.
+- **Byt personlig länk.** Bara en värd kan byta länken, från svaret under `/vardar/`. Gästen får den nya i ett mejl, som säger att den gamla slutar fungera. Även alla webbläsare som öppnat den gamla stängs ute.
 - **Inte du? Börja om** gör att just den webbläsaren glömmer svaret. Svaret och andra webbläsare påverkas inte.
 
 ## Mejl
 
-Bekräftelse, *Du har redan svarat*, *Ny länk till Mitt OSA* och *Din nya mejladress* har en gemensam layout och en textversion (`templates/emails/`, texterna i `rsvp/mails.py`). De skickas när svaret är sparat. Ett mejl som inte går iväg loggas utan adress och påverkar aldrig svaret. Vanliga ändringar ger inget mejl.
+Bekräftelse, *Du har redan svarat*, *Din länk till Mitt OSA*, *Din nya länk till Mitt OSA* och *Din nya mejladress* har en gemensam layout och en textversion (`templates/emails/`, texterna i `rsvp/mails.py`). De skickas när svaret är sparat. Ett mejl som inte går iväg loggas utan adress och påverkar aldrig svaret. Vanliga ändringar ger inget mejl.
 
 ## Listor
 

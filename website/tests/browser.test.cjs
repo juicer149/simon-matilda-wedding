@@ -483,3 +483,102 @@ visit('without JavaScript the check says what it needs', {...sameNetwork, javaSc
 })
 
 })
+
+// The hosts' pages, with replies of their own in the shared database.
+describe('the hosts', () => {
+
+const password = 'ett-langt-testlosen'
+before(() => {
+  execFileSync(python, ['manage.py', 'createsuperuser', '--noinput', '--username', 'vard', '--email', 'vard@example.se'], {
+    cwd: ROOT, stdio: 'ignore', env: {...env, DJANGO_SUPERUSER_PASSWORD: password},
+  })
+  execFileSync(python, ['manage.py', 'seed_demo'], {cwd: ROOT, stdio: 'ignore', env})
+})
+
+async function logIn(page) {
+  await page.goto(base + '/vardar/')
+  await page.getByRole('textbox', {name: 'Namn'}).fill('vard')
+  await page.getByLabel('Lösenord').fill(password)
+  await page.getByRole('button', {name: 'Logga in'}).click()
+  await page.getByRole('heading', {name: 'Gäster'}).waitFor()
+}
+const shot = async (page, name) => {
+  if (!process.env.SCREENSHOTS) return
+  await page.screenshot({path: path.join(process.env.SCREENSHOTS, `${name}-${page.viewportSize().width}.png`)})
+}
+const narrow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+const chip = (page, name) => page.locator('.chips a', {hasText: new RegExp(`^${name}$`)})
+const names = page => page.locator('.rows .col-name a').allTextContents()
+
+for (const width of [375, 1280]) {
+  visit(`log in, filter the table and open a reply at ${width}px`, {viewport: {width, height: 800}, ...still}, async page => {
+    await logIn(page)
+    const everyone = (await names(page)).length
+    await shot(page, 'guests')
+    await chip(page, 'Fisk').click()
+    await chip(page, 'Partybuss').click()
+    await page.waitForURL('**mat=fish&buss=ja')
+    const some = await names(page)
+    assert(some.length > 0 && some.length < everyone)
+    assert(await narrow(page))
+    await page.locator('.rows .col-status').first().click()
+    const dialog = page.locator('#reply-dialog[open]')
+    await dialog.getByText('Ändra svaret').waitFor()
+    await shot(page, 'dialog')
+    await dialog.getByRole('button', {name: 'Stäng'}).click()
+    await dialog.waitFor({state: 'hidden'})
+    for (const address of ['/vardar/kort/', '/vardar/logg/', '/vardar/svar/1/', '/vardar/svar/1/andra/']) {
+      await page.goto(base + address)
+      assert(await narrow(page), address)
+      await shot(page, address.split('/').filter(part => part && part !== 'vardar').join('-'))
+    }
+  })
+}
+
+visit('a reply is edited from its dialog, with one more person', still, async page => {
+  await logIn(page)
+  await page.locator('.rows a[data-dialog]').nth(2).click()
+  await page.locator('#reply-dialog').getByText('Ändra svaret').click()
+  await page.getByRole('button', {name: 'Lägg till en person'}).click()
+  const added = page.locator('.edit fieldset').last()
+  await added.getByLabel('Namn').fill('Ny Gäst')
+  await added.getByLabel('Mat').selectOption('veg')
+  await page.getByRole('button', {name: 'Spara'}).click()
+  await page.getByText('Svaret är sparat.').waitFor()
+  await page.locator('.reply-people').getByText('Ny Gäst').waitFor()
+})
+
+visit('saving with a double press saves once', still, async page => {
+  await logIn(page)
+  await page.goto(base + '/vardar/svar/2/andra/')
+  await page.getByLabel('Meddelande').fill('Dubbelt tryck')
+  let posts = 0
+  await page.route('**/andra/', async route => {   // an answer slow enough for a second press
+    posts++
+    await new Promise(resolve => setTimeout(resolve, 400))
+    await route.continue()
+  })
+  await page.getByRole('button', {name: 'Spara'}).evaluate(async button => {
+    button.click()
+    await new Promise(resolve => setTimeout(resolve, 100))
+    button.click()
+  })
+  await page.getByText('Svaret är sparat.').waitFor()
+  assert.equal(posts, 1)
+})
+
+visit('without JavaScript the table, the reply and its changes all work', {javaScriptEnabled: false}, async page => {
+  await logIn(page)
+  await chip(page, 'Kött').click()
+  await page.locator('.rows a[data-dialog]').nth(5).click()
+  await page.waitForURL('**/vardar/svar/*/')
+  await page.getByRole('link', {name: 'Ändra svaret'}).click()
+  await page.getByLabel('Meddelande').fill('Ändrat utan skript')
+  await page.getByRole('button', {name: 'Spara'}).click()
+  await page.getByText('Ändrat utan skript').waitFor()
+  await page.getByText('Byt personlig länk').click()
+  await page.getByRole('button', {name: 'Byt och skicka mejl'}).click()
+  await page.getByText('En ny länk har skickats till').waitFor()
+})
+
+})

@@ -27,3 +27,16 @@ class Match(models.Model):
 
     def __str__(self):
         return f'Match {self.pk}'
+
+
+class Dismissed(models.Model):
+    """A host said: this reply is not this card. Never suggest it again."""
+
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name='+')
+    submission = models.ForeignKey('rsvp.Submission', on_delete=models.CASCADE, related_name='+')
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['card', 'submission'], name='hosts_dismissed_once')]
+
+    def __str__(self):
+        return f'Dismissed {self.pk}'

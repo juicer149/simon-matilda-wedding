@@ -14,7 +14,7 @@ from .models import PageView
 # What is counted: the pages by their URL's name, and what to call them.
 PAGES = {
     'home': 'Hem', 'program': 'Program', 'info': 'Bra att veta', 'invite': 'Inbjudan',
-    'rsvp': 'OSA', 'receipt': 'Tack för svaret', 'my_rsvp': 'Mitt OSA', 'recover': 'Ny länk',
+    'rsvp': 'OSA', 'receipt': 'Tack för svaret', 'my_rsvp': 'Mitt OSA', 'recover': 'Din länk',
 }
 VISITS = Count('visit', distinct=True, filter=~Q(visit=''))
 

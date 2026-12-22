@@ -11,6 +11,8 @@ from railway_sdk import define_railway, github, project, service
 
 START = ' && '.join((
     'python manage.py migrate --noinput',
+    # Old page views, counted tries and failed logins.
+    'python manage.py prune_logs',
     # One process, four threads: a slow phone uploading holds one thread, not
     # the whole site. Everything counted or remembered is in the database, so
     # more workers would also be safe.

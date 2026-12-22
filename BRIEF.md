@@ -77,29 +77,15 @@ Webbläsartesterna i `prototype/tests/` (node:test och playwright-core) täcker 
 ## Beslut som väntar på Simon och Matilda eller ägaren
 
 1. **Dörranimation eller upplösning** för övergången kort → formulär. Båda finns kvar tills paret valt. Målning H är vald, och variant I är borttagen (finns i git-historiken).
-2. **Förslagen i `context/osa.md`**:
-   - dubblettmejl ger mejlet *Du har redan svarat* och samma bekräftelse på sidan,
-   - en ny länk gör den gamla ogiltig,
-   - en långlivad signerad cookie minns svaret (krockar med att länken är tidsbegränsad),
-   - hur *Vet inte ännu* räknas i listorna,
-   - gränser från env.
-   
-   Uppdatera Alloy-modellen när besluten är tagna.
+2. **Förslagen i `context/osa.md`**: Avgjort och byggt. Reglerna som gäller står i `context/osa.md` och i `rsvp/`.
 3. **Textfält** har fått tydligare pigment och blå fokusmarkering i den aktuella guiden. Kontrollera dem på riktig telefon i solljus.
 4. Faktiskt OSA-datum, och kontaktperson för sena ändringar (se `osa.md`).
 
 ## Inte gjort än
 
 - Testa på riktiga telefoner, särskilt Safari och en riktig GPU: hur mjuk upplösningen och utfällningen är, autofyll och smala skärmar.
-- Bygget i Django. Vägen dit beskrivs i `REVIEW.md` avsnitt 4:
-  - formulär och formset,
-  - språkneutrala värden i stället för `Ja`/`Nej`/`Kommer`/`Kanske`,
-  - kvittot renderat på servern,
-  - en version som fungerar utan JS, där OSA är en riktig länk och övergången ett tillägg,
-  - po/mo,
-  - mejl via Djangos mallar,
-  - signerade länkar,
-  - Turnstile på de publika formulären.
+- Första driftsättningen, med kontrollerna i `context/railway.md`. Riktig Turnstile och riktiga mejl har inte kunnat provas innan dess.
+- Det gemensamma bildflödet efter vigseln. Planen står i `photos/`.
 - Nästa version, i vår eller sommar efter OSA-perioden: headern med logotypen blir en navbar med program, boende och buss, och fotogalleriet tillkommer.
 
 ## Hur ägaren vill arbeta

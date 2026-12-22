@@ -24,7 +24,7 @@ The guest code
 
     Until a needed check is solved nothing tells whether the code was right.
 
-Lessons brought from SwedeSweets (Railway)
+Lessons from an earlier site on Railway
     - The address is X-Real-IP, which Railway's edge overwrites. Never read
       X-Forwarded-For: the number of hops is not fixed.
     - A request without a usable address is not given the proxy's: it must

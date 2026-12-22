@@ -11,8 +11,11 @@ Contract (raise, never return error codes):
     use_pending_email(submission_id, email, *, received_at) -> Submission
         Confirmed from the mail to it: the reply now has that address, unless
         the guest has asked for another since. AlreadyReplied if taken.
-    new_link(email) -> Submission | None
-        Replaces link_key, which ends the old link.
+    resend_link(email) -> Submission | None
+        The guest asked for the link again. It is the same link: anybody who
+        knows an address may ask, and must not be able to shut its owner out.
+    replace_link(submission_id, *, host) -> Submission
+        A host replaces link_key, which ends the old link and its browsers.
     note_duplicate(email) -> Submission | None
         Logs that somebody replied with an address that has a reply.
 
@@ -21,7 +24,8 @@ guest's form and the host's page save the same way. It describes the whole
 household; what is unlikely or wrong in it is settled in one place:
 
     - A saved person who is left out is not coming. Nobody is deleted.
-    - A saved person who is not coming keeps their name and choices as saved.
+    - A saved person who is not coming keeps their choices as saved, and their
+      name too unless a host corrects it.
     - A contact who is not coming hands over to the first coming adult. Without
       a coming adult nobody is coming.
     - Anything else that does not add up raises InvalidParty, whose text can be
@@ -170,7 +174,8 @@ def _settle(party, saved, host):
 
     for i, person in enumerate(people):
         if person.guest_id is not None and person.status == NOT_COMING:
-            name = {'name': person.name} if person.is_contact else {}   # a no still tells who is answering
+            # A no still tells who is answering, and a host may correct a spelling.
+            name = {'name': person.name} if person.is_contact or host else {}
             people[i] = _as_saved(saved[person.guest_id], status=NOT_COMING, is_contact=person.is_contact, **name)
     people = [_checked(person) for person in people]
 
@@ -282,12 +287,19 @@ def _locked(email):
 
 
 @transaction.atomic
-def new_link(email):
+def resend_link(email):
     submission = _locked(email)
     if submission:
-        submission.link_key = uuid.uuid4()
-        submission.save(update_fields=['link_key'])
-        _record('rsvp.new_link', submission)
+        _record('rsvp.link_sent', submission)
+    return submission
+
+
+@transaction.atomic
+def replace_link(submission_id, *, host):
+    submission = Submission.objects.select_for_update().get(pk=submission_id)
+    submission.link_key = uuid.uuid4()
+    submission.save(update_fields=['link_key'])
+    _record('rsvp.link_replaced', submission, host=host)
     return submission
 
 

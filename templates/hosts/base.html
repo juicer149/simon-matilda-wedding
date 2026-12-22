@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+{# The hosts' pages: the same paper and fonts on a wider sheet, without motion. #}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block body_class %}hosts{% endblock %}
+{% block body %}
+<div class="sheet">
+  <header class="hosts-header">
+    <a class="hosts-brand" href="{% url 'home' %}"><img src="{% static 'images/monogram.webp' %}" width="145" height="75" alt="Simon &amp; Matilda"></a>
+    <nav class="hosts-nav" aria-label="Värdsidorna">
+      <a href="{% url 'hosts:guests' %}"{% if request.resolver_match.url_name == 'guests' %} aria-current="page"{% endif %}>Gäster</a>
+      <a href="{% url 'hosts:cards' %}"{% if request.resolver_match.url_name == 'cards' %} aria-current="page"{% endif %}>Kort</a>
+      <a href="{% url 'hosts:log' %}"{% if request.resolver_match.url_name == 'log' %} aria-current="page"{% endif %}>Logg</a>
+      <form method="post" action="{% url 'hosts:logout' %}">{% csrf_token %}<button>Logga ut</button></form>
+    </nav>
+  </header>
+  <main id="hosts-content">
+    {% for message in messages %}<p class="hosts-message{% if message.tags == 'error' %} is-error{% endif %}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'js/hosts.js' %}"></script>{% endblock %}

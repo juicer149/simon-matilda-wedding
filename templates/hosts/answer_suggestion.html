@@ -1,0 +1,5 @@
+{# Yes or no to "is this reply this card?": card, submission (id), back. #}
+<span class="yes-no">
+  <form method="post" action="{% url 'hosts:add_match' %}">{% csrf_token %}<input type="hidden" name="card" value="{{ card.pk }}"><input type="hidden" name="submission" value="{{ submission }}"><input type="hidden" name="back" value="{{ back }}"><button class="button">Ja, det är de</button></form>
+  <form method="post" action="{% url 'hosts:dismiss_match' %}">{% csrf_token %}<input type="hidden" name="card" value="{{ card.pk }}"><input type="hidden" name="submission" value="{{ submission }}"><input type="hidden" name="back" value="{{ back }}"><button class="button plain">Nej</button></form>
+</span>

@@ -192,7 +192,7 @@ def recover(request):
         return render(request, 'rsvp/recover.html', {'form': form, 'check': True, 'ask_check': True}, status=422)
     email = form.cleaned_data['email']
     if links.may_mail(email):
-        submission = services.new_link(email)
+        submission = services.resend_link(email)
         if submission:
-            transaction.on_commit(lambda: mails.send_later(mails.new_link, submission))
+            transaction.on_commit(lambda: mails.send_later(mails.link_again, submission))
     return render(request, 'rsvp/recover.html', {'sent_to': email})
