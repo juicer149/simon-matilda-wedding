@@ -1,1 +1,2 @@
-<span class="sprig{% if open %} bloomed{% endif %}" aria-hidden="true"><b></b>{% for petal in "0123456" %}<em style="--petal:{{ petal }}"></em>{% endfor %}</span>
+{# The painted flower (flower.js). view: above, or face, half and side on the programme's stalk. #}
+<span class="sprig{% if open %} bloomed{% endif %}" data-view="{{ view|default:"above" }}" aria-hidden="true"></span>

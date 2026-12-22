@@ -52,6 +52,6 @@
 <template data-guest-kind="infant">{% include "partials/guest_panel.html" with form=party.guests.empty_infant order=2 %}</template>
 {{ examples|json_script:"example-names" }}
 {% include "rsvp/dialogs/bus.html" %}
-{% include "rsvp/dialogs/menu.html" %}
+{% include "partials/menu_dialog.html" %}
 </section>
 {% endblock %}

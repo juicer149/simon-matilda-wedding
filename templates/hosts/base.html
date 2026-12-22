@@ -6,7 +6,7 @@
 {% block body %}
 <div class="sheet">
   <header class="hosts-header">
-    <a class="hosts-brand" href="{% url 'home' %}"><img src="{% static 'images/monogram.webp' %}" width="145" height="75" alt="Simon &amp; Matilda"></a>
+    <a class="hosts-brand" href="{% url 'home' %}"><img src="{% static 'images/monogram.webp' %}" width="176" height="99" alt="Simon &amp; Matilda"></a>
     <nav class="hosts-nav" aria-label="Värdsidorna">
       <a href="{% url 'hosts:guests' %}"{% if request.resolver_match.url_name == 'guests' %} aria-current="page"{% endif %}>Gäster</a>
       <a href="{% url 'hosts:cards' %}"{% if request.resolver_match.url_name == 'cards' %} aria-current="page"{% endif %}>Kort</a>

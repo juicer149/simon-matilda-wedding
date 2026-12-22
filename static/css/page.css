@@ -1,4 +1,4 @@
-/* The sheet of paper every guide page lies on, with ivy at both ends, and
+/* The sheet of paper every guide page lies on, with ivy at both ends of Home, and
    the headings, links and buttons used across pages. */
 .page {
   position:relative;
@@ -12,6 +12,11 @@
   background:var(--paper) url(../images/paper.webp);
   background-size:230px;
 }
+/* On a computer the programme and the questions get a wider sheet. The header
+   (header.css) keeps its width, so it stands still between pages. */
+@media (min-width:600px) {
+  .page:has([data-page="program"]),.page:has([data-page="info"]) {max-width:560px}
+}
 .page::before,.page::after {
   content:"";
   position:absolute;
@@ -21,8 +26,10 @@
   background:url(../images/vine.webp) center top / 100% auto no-repeat;
   mask-image:linear-gradient(black 15%, transparent 84%);
   pointer-events:none;
+  transition:opacity var(--dur-page) ease;
 }
 .page::after {inset:auto 0 0; transform:rotate(180deg); opacity:.66}
+.page:not(:has([data-page="home"]))::before,.page:not(:has([data-page="home"]))::after {opacity:0}
 
 /* Blank until main.js paints the page in. */
 .js #content:not([data-ready]) {visibility:hidden}

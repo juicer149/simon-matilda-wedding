@@ -1,11 +1,26 @@
 {% extends "base.html" %}
+{% load wedding %}
 {% block title %}Program{% endblock %}
 {% block content %}
 <section class="program" data-page="program">
   <h1 class="heading">Program</h1>
   <p class="sub"><time datetime="{{ wedding.date|date:'Y-m-d' }}">{{ wedding.date|date:"l j F Y"|capfirst }}</time></p>
   <div class="agenda" data-wedding-date="{{ wedding.date|date:'Y-m-d' }}" data-time-zone="{{ wedding.time_zone }}" data-preview-minutes="{{ preview_minutes }}">
-    {% for event in events %}{% include "wedding/event.html" with order=forloop.counter0 last=forloop.last %}{% endfor %}
+    {% for event in events %}{% include "wedding/event.html" with order=forloop.counter0 flower=forloop.counter0|flower_view %}{% endfor %}
   </div>
+  {# The stalk's pigment: green and ochre, thin where the brush ran dry. #}
+  <svg class="stalk-paint" width="0" height="0" aria-hidden="true"><defs>
+    <linearGradient id="stalk-sage" x2="0" y2="100%">
+      <stop stop-color="#667852" stop-opacity=".88"/><stop offset=".14" stop-color="#9f9e54" stop-opacity=".34"/>
+      <stop offset=".24" stop-color="#657446" stop-opacity=".87"/><stop offset=".4" stop-color="#848449" stop-opacity=".63"/>
+      <stop offset=".55" stop-color="#b58e44" stop-opacity=".19"/><stop offset=".69" stop-color="#7b7435" stop-opacity=".83"/>
+      <stop offset=".9" stop-color="#959454" stop-opacity=".34"/><stop offset="1" stop-color="#617450" stop-opacity=".92"/>
+    </linearGradient>
+    <linearGradient id="stalk-ochre" x2="0" y2="100%">
+      <stop stop-color="#af792b"/><stop offset=".3" stop-color="#815823" stop-opacity=".14"/><stop offset=".5" stop-color="#c88a27"/>
+      <stop offset=".65" stop-color="#ae7835" stop-opacity="0"/><stop offset="1" stop-color="#8f7133"/>
+    </linearGradient>
+  </defs></svg>
+  {% include "partials/menu_dialog.html" %}
 </section>
 {% endblock %}

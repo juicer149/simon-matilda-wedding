@@ -49,7 +49,7 @@ def countdown(request):
 
 @require_GET
 def program(request):
-    return render(request, 'wedding/program.html', {'events': content.PROGRAM})
+    return render(request, 'wedding/program.html', {'events': content.PROGRAM, 'meals': content.MEALS})
 
 
 @require_GET

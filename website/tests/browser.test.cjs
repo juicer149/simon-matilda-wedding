@@ -280,15 +280,113 @@ visit('changing one’s mind quickly ends on the last answer', {}, async page =>
   assert.equal(await page.getByRole('radio', {name: 'Fisk'}).isVisible(), false)
 })
 
-visit('the dinner is open during the dinner, on an offshoot growing upwards', {}, async page => {
+// Whether anything is painted in a flower's canvas, and how much.
+const paint = sprig => sprig.locator('canvas').evaluate(canvas => {
+  const {data} = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+  return data.filter((_, i) => i % 4 === 3).reduce((sum, alpha) => sum + alpha, 0) / 255
+})
+
+visit('the dinner is open during the dinner, with a leaf at each of its times', {}, async page => {
   await page.goto(base + '/forhandsvisning/?minutes=1110&next=/program/')
   const dinner = page.locator('[data-event="dine"]')
-  await page.waitForFunction(() => document.querySelector('.course-stem').style.strokeDashoffset === '0')
-  const [from, to] = await dinner.locator('.course-stem').first().evaluate(stem => [0, stem.getTotalLength()].map(at => stem.getPointAtLength(at).y))
-  assert(from > to)
+  await dinner.getByText('Till bords').waitFor()
+  await page.waitForTimeout(1300)
+  const apart = await dinner.evaluate(event => {
+    const rows = [...event.querySelectorAll('.course-row')]
+    return [...event.querySelectorAll('.signal')].map((leaf, i) => {
+      const [a, b] = [leaf, rows[i]].map(node => node.getBoundingClientRect())
+      return Math.abs(a.top + a.height / 2 - b.top - b.height / 2)
+    })
+  })
+  assert.equal(apart.length, 4)
+  assert(apart.every(distance => distance < 14), apart.join())
   assert.equal(await page.locator('.event.is-past').count(), 3)
   assert.equal(await dinner.locator('.course-row.is-past').count(), 2)
   assert.equal(await dinner.locator('[aria-current="time"]').count(), 1)
+})
+
+visit('buds open and close with their rows, also after quick taps', {}, async page => {
+  await page.goto(base + '/bra-att-veta/')
+  const row = page.locator('.question').nth(1), toggle = row.getByRole('button').first(), sprig = row.locator('.sprig').first()
+  await page.waitForTimeout(400)
+  const bud = await paint(sprig)
+  assert(bud > 50)
+  await toggle.click()
+  await page.waitForTimeout(1200)
+  const open = await paint(sprig)
+  assert(open > bud * 2)
+  for (let i = 0; i < 3; i++) await toggle.click()
+  await page.waitForTimeout(1300)
+  assert(Math.abs(await paint(sprig) - bud) < 1)
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+})
+
+visit('opening a row does not make the page taller', {}, async page => {
+  for (const [path, rows] of [['/program/', '.event'], ['/bra-att-veta/', '.question']]) {
+    await page.goto(base + path)
+    await page.waitForTimeout(500)
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight)
+    const before = await height()
+    for (const i of [1, 3]) {
+      await page.locator(rows).nth(i).getByRole('button').first().click()
+      await page.waitForTimeout(300)
+      assert.equal(await height(), before)
+      await page.waitForTimeout(900)
+      assert.equal(await height(), before)
+    }
+  }
+})
+
+visit('turning the phone and back leaves the page as tall as it was', still, async page => {
+  await page.goto(base + '/program/')
+  const heights = []
+  for (const width of [375, 700, 375, 700, 375]) {
+    await page.setViewportSize({width, height: 800})
+    await page.waitForTimeout(250)
+    heights.push(await page.evaluate(() => document.documentElement.scrollHeight))
+  }
+  assert.equal(heights[2], heights[0])
+  assert.equal(heights[4], heights[0])
+})
+
+visit('the menu in the programme leaves the answer alone', still, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  await page.getByRole('radio', {name: 'Kött'}).check()
+  await go(page, 'program')
+  await page.locator('[data-event="dine"] .disclosure-toggle').click()
+  await page.getByRole('button', {name: 'Visa meny'}).click()
+  const menu = page.locator('#menu-dialog')
+  await menu.locator('[data-dish="fish"]').click()
+  assert.equal(await menu.locator('[data-dish="fish"]').getAttribute('aria-pressed'), 'true')
+  await menu.getByRole('button', {name: 'Stäng'}).click()
+  await menu.waitFor({state: 'hidden'})
+  await go(page, 'rsvp')
+  assert.equal(await page.getByRole('radio', {name: 'Kött'}).isChecked(), true)
+})
+
+visit('the bus is a real checkbox with a flower', still, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const bus = page.locator('.bus input').first(), sprig = page.locator('.bus .sprig').first()
+  await page.waitForTimeout(300)
+  const bud = await paint(sprig)
+  await bus.focus()
+  await page.keyboard.press('Space')
+  assert.equal(await bus.isChecked(), true)
+  await page.waitForTimeout(200)
+  assert(await paint(sprig) > bud * 2)
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(200)
+  assert(Math.abs(await paint(sprig) - bud) < 1)
+})
+
+for (const width of [320, 390, 1280]) visit(`with three links the middle one is centred at ${width}px`, {viewport: {width, height: 800}}, async page => {
+  await invited(page)
+  await page.goto(base + '/bra-att-veta/')
+  const middle = selector => page.locator(selector).evaluate(node => { const box = node.getBoundingClientRect(); return box.left + box.width / 2 })
+  assert(Math.abs(await middle('.site-nav a:nth-of-type(2)') - await middle('.brand')) < 1)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
 })
 
 visit('the dress code opens in a dialog, also after moving between pages', still, async page => {

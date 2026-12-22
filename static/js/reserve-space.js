@@ -7,6 +7,7 @@ export function reservePanelSpace(list) {
   const answers = panels.map(panel => panel.firstElementChild)
   function measure() {
     if (!list.offsetWidth || !answers.length) return
+    list.style.minHeight = ''      // the last row may have been stretched to fill it
     const bottom = list.lastElementChild.getBoundingClientRect().bottom
     const padding = parseFloat(getComputedStyle(list).paddingBottom)
     const open = panels.reduce((sum, panel) => sum + height(panel), 0)

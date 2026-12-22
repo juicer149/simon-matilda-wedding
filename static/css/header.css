@@ -1,6 +1,31 @@
-/* The monogram and the menu. It stays still while the page
+/* The monogram and the menu, between two sprays of ivy. It stays still while the page
    under it changes; only the painted marker moves. */
-.masthead {position:relative; padding-top:11px; text-align:center}
+.masthead {position:relative; max-width:382px; margin-inline:auto; padding-top:11px; text-align:center}
+/* Home keeps the page's own ivy (page.css) instead. */
+.masthead::before,.masthead::after {
+  content:"";
+  position:absolute;
+  top:0;
+  left:-16px;
+  z-index:-1;
+  width:min(50% - 38px, 187px);
+  height:105px;
+  background:url(../images/vine.webp) left top / 228% auto no-repeat;
+  mask-image:linear-gradient(black 10%, transparent 84%), linear-gradient(90deg, black 77%, transparent);
+  mask-composite:intersect;
+  opacity:.76;
+  transition:opacity var(--dur-page) ease;
+  pointer-events:none;
+}
+.masthead::after {
+  left:auto;
+  right:-16px;
+  background-position:right top;
+  background-size:286% auto;
+  mask-image:linear-gradient(black 15%, transparent 93%), linear-gradient(270deg, black 78%, transparent);
+  opacity:.65;
+}
+.page:has([data-page="home"]) .masthead::before,.page:has([data-page="home"]) .masthead::after {opacity:0}
 .brand {display:block; width:88px; margin:0 auto}
 .brand img {display:block; width:88px; height:auto}
 .site-nav {
@@ -11,6 +36,13 @@
   gap:clamp(17px, 7cqw, 31px);
   min-height:44px;
   margin-top:11px;
+}
+/* With three links the middle one stands exactly under the monogram. */
+.site-nav:has(a:nth-of-type(3)) {
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  a:nth-of-type(1) {justify-self:end}
+  a:nth-of-type(3) {justify-self:start}
 }
 .site-nav a {
   position:relative;
@@ -26,11 +58,11 @@
 /* Without a script the marker sits under the link itself. */
 .site-nav .nav-ink,html:not(.js) .site-nav a[aria-current]::after {
   position:absolute;
-  bottom:3px;
+  bottom:5px;
   left:0;
-  height:7px;
-  background:var(--gold);
-  mask:var(--stroke) center / 100% 100% no-repeat;
+  height:2px;
+  border-radius:50%;
+  background:linear-gradient(90deg, transparent, var(--gold) 18%, #cea968 63%, transparent);
   pointer-events:none;
 }
 html:not(.js) .site-nav a[aria-current]::after {content:""; inset-inline:-3px}

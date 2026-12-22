@@ -1,6 +1,8 @@
 // The RSVP form. The server draws and checks all of it; this shows one step
 // and one guest at a time, and adds and removes guests without a reload.
 import {dialogs} from './dialog.js'
+import {bloom} from './flower.js'
+import {menuDialog} from './menu.js'
 import {duration, pigment, reduced} from './motion.js'
 import {createPaintDab} from './paint-dab.js'
 
@@ -41,13 +43,13 @@ export function rsvp(page) {
   const nameOf = guest => guest.querySelector(guest.dataset.kind === 'contact' ? '[name="name"]' : '[name$="-name"]')
   let active = null
 
-  function mark(toggle, open) {
+  function mark(toggle, open, instantly = false) {
     toggle.setAttribute('aria-expanded', open)
-    toggle.querySelector('.sprig').classList.toggle('bloomed', open)
+    bloom(toggle.querySelector('.sprig'), open, {instantly})
     toggle.closest('.guest-card')?.classList.toggle('is-open', open)
   }
   function fold(guest, open) {     // at once, without motion
-    mark(guest.querySelector('.guest-toggle'), open)
+    mark(guest.querySelector('.guest-toggle'), open, true)
     panelOf(guest).hidden = panelOf(guest).inert = !open
   }
   function openGuest(next) {
@@ -114,6 +116,8 @@ export function rsvp(page) {
     for (const dish of guest.querySelectorAll('[data-dish]:not(img)')) dish.style.setProperty('--dab', createPaintDab(true))
     const {kind} = guest.dataset
     if (kind === 'infant') return
+    const bus = guest.querySelector('.bus input')
+    bloom(bus.nextElementSibling, bus.checked, {instantly: true})
     const example = examples.pop() ?? ''
     nameOf(guest).placeholder = example
     if (kind === 'contact') guest.querySelector('[name="email"]').placeholder = example ? example.split(' ')[0].toLowerCase() + '@example.se' : ''
@@ -199,6 +203,7 @@ export function rsvp(page) {
     const guest = event.target.closest('.guest-card')
     const error = event.target.closest('.field')?.nextElementSibling ?? event.target.closest('.meal-picker')?.querySelector('.field-error')
     if (error?.matches('.field-error')) error.hidden = true
+    if (event.target.matches('.bus input')) bloom(event.target.nextElementSibling, event.target.checked)
     if (guest) summarise(guest, guests().indexOf(guest) + 1)
   })
 
@@ -264,25 +269,8 @@ export function rsvp(page) {
     messageSeen = true
   })
 
-  // Looking through the menu starts at the guest's dish and changes nothing.
-  const browse = (dialog, dish) => {
-    for (const button of dialog.querySelectorAll('[data-dish]')) {
-      const chosen = button.dataset.dish === dish
-      button.setAttribute('aria-pressed', chosen)
-      dialog.querySelector('#' + button.getAttribute('aria-controls')).hidden = !chosen
-    }
-  }
-  dialogs(page, {
-    'menu-dialog'(trigger, dialog) {
-      browse(dialog, trigger.closest('.meal-picker').querySelector(':checked')?.value ?? 'meat')
-      return dialog.querySelector('[aria-pressed="true"]')
-    },
-  })
-  const menu = page.querySelector('#menu-dialog')
-  menu.addEventListener('click', event => {
-    const dish = event.target.closest('[data-dish]')
-    if (dish) browse(menu, dish.dataset.dish)
-  })
+  // Looking through the menu starts at the guest's dish.
+  dialogs(page, menuDialog(page, trigger => trigger.closest('.meal-picker').querySelector(':checked')?.value))
 
   // As the server drew it: the guest with something to correct open, else
   // the first.
@@ -290,12 +278,11 @@ export function rsvp(page) {
     answer.style.setProperty('--dab', createPaintDab(!i))
     answer.style.setProperty('--tilt', Math.random() * 14 - 7 + 'deg')
   })
-  for (const dish of menu.querySelectorAll('[data-dish]')) dish.style.setProperty('--dab', createPaintDab(true))
   guests().forEach(dress)
   const answered = form.dataset.answer === 'yes'
   active = (answered && guests().find(guest => guest.hasAttribute('data-invalid'))) || people.firstElementChild
   for (const guest of guests()) fold(guest, guest === active)
-  mark(messageToggle, Boolean(message.value))
+  mark(messageToggle, Boolean(message.value), true)
   messagePanel.hidden = messagePanel.inert = !message.value
   refresh()
 }
