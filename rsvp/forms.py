@@ -170,7 +170,7 @@ class ReplyForm:
     def __init__(self, data=None, submission=None, typed=None):
         """Drawn from posted data, else from typed (see edited), else from the saved reply."""
         self.data = data
-        self.room = rules.room(submission.guests.all() if submission else ())
+        self.room = rules.room(submission.guests.all(), submission.extra_places) if submission else rules.room()
         self.pending_email = submission.pending_email if submission else ''
         self.version = submission.version if submission else ''
         if data is not None:
@@ -242,7 +242,7 @@ def edited(data, submission=None):
     typed = {key: data.get(key, '') for key in ('attending', 'name', 'email', 'message', 'version')}
     add, remove, restore = data.get('add'), _number(data.get('remove')), _number(data.get('restore'))
     if add in ('guest', 'infant'):
-        room = rules.room(submission.guests.all() if submission else ())
+        room = rules.room(submission.guests.all(), submission.extra_places) if submission else rules.room()
         others = [row['kind'] for row in rows[1:] if row['status'] == COMING]
         if len(others) < room.extra and others.count(add) < (room.infants if add == 'infant' else room.companions):
             rows.append(_row(add))

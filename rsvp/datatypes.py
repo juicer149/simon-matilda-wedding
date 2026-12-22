@@ -26,12 +26,11 @@ class Meal(TextChoices):
     VEG = 'veg', 'Vegetariskt'
 
 
-class Allergy(TextChoices):   # the common ones; Person.diet holds the rest
+class Allergy(TextChoices):   # the common ones; Person.diet holds the rest, such as vegan
     GLUTEN = 'gluten', 'Gluten/celiaki'
     LACTOSE = 'lactose', 'Laktos'
     NUTS = 'nuts', 'Nötter'
     SHELLFISH = 'shellfish', 'Skaldjur'
-    VEGAN = 'vegan', 'Vegan'
 
 
 # The meals there are to choose, as (key, name).

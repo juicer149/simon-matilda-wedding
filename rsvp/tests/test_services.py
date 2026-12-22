@@ -154,6 +154,43 @@ class ChangeTests(ServiceCase):
             self.change(kept, *[(guest, {}) for guest in kept.guests.all()], adult('Lars'))
 
 
+class PlacesTests(ServiceCase):
+    def setUp(self):
+        self.reply = create(contact(), adult('Nils'))
+        self.host = get_user_model().objects.create_user('host')
+
+    def everybody(self, reply):
+        return [(guest, {}) for guest in reply.guests.all()]
+
+    def test_a_place_from_a_host_can_be_used_by_the_guest(self):
+        for new in (adult('Olle'), infant()):
+            with self.subTest(new.kind):
+                services.give_places(self.reply.pk, 0, host=self.host)
+                full = self.change(self.reply, *self.everybody(self.reply)[:2], infant('Bo'), message=f'{new.kind}')
+                with self.assertRaises(errors.TooMany):
+                    self.change(full, *self.everybody(full), new)
+                services.give_places(self.reply.pk, 1, host=self.host)
+                # The form that was open can still be saved, and one place is one person.
+                more = self.change(full, *self.everybody(full), new)
+                with self.assertRaises(errors.TooMany):
+                    self.change(more, *self.everybody(more), adult('Pia'))
+                self.reply = self.change(more, *self.everybody(more)[:2])
+
+    def test_somebody_a_host_brought_in_can_drop_out_and_come_back(self):
+        full = self.change(self.reply, *self.everybody(self.reply), adult('Olle'), adult('Pia'), host=self.host)
+        self.assertEqual(full.extra_places, 2)
+        self.assertIn('extra_places', self.details()['fields'])
+        fewer = self.change(full, *self.everybody(full)[:2])
+        back = self.change(fewer, *[(guest, {'status': COMING}) for guest in fewer.guests.all()])
+        self.assertEqual(selectors.counts()['coming'], 4)
+        # Taken back: nobody is thrown out, and an untouched save gives nothing.
+        services.give_places(back.pk, 0, host=self.host)
+        self.assertEqual(self.change(back, *self.everybody(back), host=self.host).extra_places, 0)
+        fewer = self.change(back, *self.everybody(back)[:2])
+        with self.assertRaises(errors.TooMany):
+            self.change(fewer, *[(guest, {'status': COMING}) for guest in fewer.guests.all()])
+
+
 class AllergyTests(ServiceCase):
     def setUp(self):
         self.reply = create(contact(allergies=('nuts', 'gluten', 'nuts')), infant(allergies=['lactose']))
@@ -169,10 +206,10 @@ class AllergyTests(ServiceCase):
         self.assertEqual((after.version, Event.objects.count()), (self.reply.version, 1))
 
     def test_a_change_is_named_without_its_values(self):
-        after = self.change(self.reply, (self.astrid, {'allergies': ('vegan',)}), (self.maja, {}))
+        after = self.change(self.reply, (self.astrid, {'allergies': ('shellfish',)}), (self.maja, {}))
         self.assertNotEqual(after.version, self.reply.version)
         self.assertEqual(self.details(), {'fields': ['allergies'], 'guests': [self.astrid.pk]})
-        self.assertEqual(after.guests.get(pk=self.astrid.pk).allergies, {'vegan'})
+        self.assertEqual(after.guests.get(pk=self.astrid.pk).allergies, {'shellfish'})
         with self.assertRaises(errors.StaleVersion):
             self.change(self.reply, (self.astrid, {'allergies': ()}), (self.maja, {}))
         after = self.change(after, (self.astrid, {'allergies': ()}), (self.maja, {}))
@@ -201,6 +238,7 @@ class EmailTests(ServiceCase):
         self.assertEqual(self.details()['fields'], ['pending_email'])
         reply = services.use_pending_email(reply.pk, reply.pending_email, received_at=timezone.now())
         self.assertEqual((reply.email, reply.pending_email), ('ny@example.se', ''))
+        self.assertNotEqual(reply.link_key, self.reply.link_key)
         self.assertEqual(Event.objects.count(), 3)
         services.use_pending_email(reply.pk, reply.pending_email, received_at=timezone.now())
         self.assertEqual(Event.objects.count(), 3)
@@ -217,6 +255,20 @@ class EmailTests(ServiceCase):
         with self.assertRaises(errors.AlreadyReplied):
             services.use_pending_email(reply.pk, reply.pending_email, received_at=timezone.now())
 
+    def test_the_latest_to_ask_for_an_address_is_the_only_one_waiting(self):
+        first = self.change(self.reply, self.me, email='ny@example.se')
+        other = create(contact('Olle'), email='olle@example.se')
+        other = self.change(other, (other.guests.get(), {}), email='ny@example.se')
+        self.assertEqual(other.pending_email, 'ny@example.se')
+        self.assertEqual({event.kind for event in Event.objects.all()}, {'rsvp.created', 'rsvp.changed', 'rsvp.waiting_ended'})
+        # A form drawn while the first waited must not take the address back unseen.
+        with self.assertRaises(errors.StaleVersion):
+            self.change(first, self.me, email='ny@example.se', message='Hej')
+        first.refresh_from_db()
+        self.assertEqual((first.email, first.pending_email), ('astrid@example.se', ''))
+        services.use_pending_email(first.pk, 'ny@example.se', received_at=timezone.now())
+        self.assertEqual(services.use_pending_email(other.pk, 'ny@example.se', received_at=timezone.now()).email, 'ny@example.se')
+
     def test_a_host_changes_it_at_once(self):
         create(email='nils@example.se')
         host = get_user_model().objects.create_user('host')
@@ -229,7 +281,7 @@ class EmailTests(ServiceCase):
 class SelectorTests(ServiceCase):
     def test_only_people_who_come_are_counted(self):
         create(contact(bus=True, diet='Nötter'), adult('Nils', meal='veg'), infant())
-        reply = create(contact('Olle', bus=True, allergies=('nuts',)), adult('Pia', bus=True, allergies=('vegan',)), email='olle@example.se')
+        reply = create(contact('Olle', bus=True, allergies=('nuts',)), adult('Pia', bus=True, allergies=('shellfish',)), email='olle@example.se')
         services.change(reply.pk, party(as_saved(reply.guests.get(name='Olle')), email=reply.email), reply.version, received_at=timezone.now())
         self.assertEqual(selectors.counts(), {
             'coming': 4, 'adults': 3, 'infants': 1, 'bus': 2, 'diet': 2, 'meat': 0, 'fish': 2, 'veg': 1, 'not_coming': 1, 'replies': 2,

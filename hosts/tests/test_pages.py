@@ -68,19 +68,19 @@ class GuestTests(HostCase):
 
     def test_chosen_allergies_count_as_special_food_and_are_shown(self):
         reply({'name': 'Vera Val', 'allergies': ['nuts', 'lactose']}, {'name': 'Bo Both', 'allergies': ['nuts'], 'diet': 'kiwi'},
-              {'name': 'Nej Val', 'status': 'not_coming', 'allergies': ['nuts', 'vegan']}, email='val@example.se')
+              {'name': 'Nej Val', 'status': 'not_coming', 'allergies': ['nuts', 'shellfish']}, email='val@example.se')
         self.assertEqual(self.names('?kost=ja'), ['Bo Both', 'Vera Val', 'Östen Test'])
         self.assertEqual((self.totals()['med specialkost'], selectors.counts()['diet']), (3, 3))
         self.assertEqual({guest.name for guest in selectors.diet_list()}, {'Bo Both', 'Vera Val', 'Östen Test'})
         response = self.client.get(reverse('hosts:guests'))
         self.assertEqual({total['label']: total['number'] for total in response.context['allergy_totals']},
-                         {'gluten/celiaki': 0, 'laktos': 1, 'nötter': 2, 'skaldjur': 0, 'vegan': 0, 'med egen text': 2})
+                         {'gluten/celiaki': 0, 'laktos': 1, 'nötter': 2, 'skaldjur': 0, 'med egen text': 2})
         for text in ('Laktos, Nötter', 'Nötter, kiwi'):
             self.assertContains(response, text)
         content = self.client.get(reverse('hosts:export') + '?q=val@').content.decode()
         for cell in ('"Laktos, Nötter"', '"Nötter, kiwi"'):
             self.assertIn(cell, content)
-        self.assertNotIn('Vegan', content)     # who stays at home orders no food
+        self.assertNotIn('Skaldjur', content)     # who stays at home orders no food
         submission = self.client.get(reverse('hosts:guests') + '?q=vera').context['rows'][0]['submission']
         self.assertContains(self.client.get(reverse('hosts:reply', args=[submission.pk])), 'Laktos, Nötter')
 

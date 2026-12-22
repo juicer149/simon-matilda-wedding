@@ -1,5 +1,6 @@
-/* PROPOSAL, not decided: which replies answer which of the hosts' invitations
-   (hosts/matching.py).
+/* TRIED, and not to be built (decided 2026-12-22): which replies answer which of
+   the hosts' invitations (hosts/matching.py). Every card has the same QR code,
+   so nothing safe ties two replies together. The site stays as in Today.
 
    Matching as the code does it today stands beside a proposed version. A reply
    stands for one household; a row is one person in it, under the name typed.

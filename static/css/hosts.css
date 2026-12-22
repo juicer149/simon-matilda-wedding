@@ -78,6 +78,7 @@ a.button {display:inline-flex; align-items:center; min-height:44px; text-decorat
 .link-form {display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px}
 .hosts select {width:100%; min-width:0; min-height:44px; padding:6px 8px; font:inherit; color:inherit; border:0; border-bottom:2px solid var(--gold-deep); background:color-mix(in srgb, var(--slate) 10%, transparent)}
 .link-form select,.invitation-edit select {flex:1 1 220px; width:auto}
+.hosts .link-form input[type="number"] {width:80px}
 .edit {max-width:640px; margin:auto; display:grid; gap:14px}
 .edit fieldset {display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px 16px; margin:0; padding:10px 12px 14px; border:1px solid var(--hairline); border-radius:8px 11px 9px 10px; min-width:0}
 .edit legend {padding:0 4px; font:var(--font-category)}

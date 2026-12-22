@@ -27,7 +27,7 @@ one sig Meat, Fish, Vegetarian extends Meal {}
 
 // Guest.Allergy. A guest has a set of them: one row per guest and choice.
 abstract sig Allergy {}
-one sig Gluten, Lactose, Nuts, Shellfish, Vegan extends Allergy {}
+one sig Gluten, Lactose, Nuts, Shellfish extends Allergy {}
 // The free text for anything else. Only whether it changes matters here.
 sig Text {}
 
@@ -50,8 +50,10 @@ sig Answer {
   busChoices: set Guest,
   meals: Guest -> lone Meal,
   allergies: Guest -> set Allergy,
-  other: Guest -> lone Text
+  other: Guest -> lone Text,
+  places: one Int                  // extra_places, beyond the usual limits
 } {
+  places >= 0 and places <= 3
   people in party.partyOf
   coming + contact + busChoices + meals.Meal + allergies.Allergy + other.Text in people
   // The constraints of the database (rsvp/models.py).
@@ -113,8 +115,8 @@ fun allergyList[s: Snapshot, x: Allergy]: set Guest {
 }
 
 // --- Guest limits (services.room) -------------------------------------------
-// RSVP_MAX_EXTRA_GUESTS = 2: at most one extra adult and one infant, unless a
-// host has already allowed more. Only those who come count.
+// RSVP_MAX_EXTRA_GUESTS = 2: at most one extra adult and one infant, and the
+// places a host has given beyond that. Only those who come count.
 
 fun companions[gs: set Guest]: Int {
   some gs & kind.Adult implies minus[#(gs & kind.Adult), 1] else 0
@@ -124,14 +126,20 @@ fun infants[gs: set Guest]: Int { #(gs & kind.Infant) }
 
 fun extras[gs: set Guest]: Int { plus[companions[gs], infants[gs]] }
 
-// May a guest save these as coming, when those in saved were coming before?
-pred withinRoom[wanted, saved: set Guest] {
-  companions[wanted] <= larger[1, companions[saved]]
-  infants[wanted] <= larger[1, infants[saved]]
-  extras[wanted] <= larger[2, extras[saved]]
+// May a guest save these as coming, when those in saved were coming before and
+// a host has given this many places?
+pred withinRoom[wanted, saved: set Guest, given: Int] {
+  companions[wanted] <= larger[plus[1, given], companions[saved]]
+  infants[wanted] <= larger[plus[1, given], infants[saved]]
+  extras[wanted] <= larger[plus[2, given], extras[saved]]
 }
 
-pred withinUsualLimits[gs: set Guest] { withinRoom[gs, none] }
+pred withinUsualLimits[gs: set Guest] { withinRoom[gs, none, 0] }
+
+// rules.places_needed
+fun needed[gs: set Guest]: Int {
+  larger[larger[0, minus[extras[gs], 2]], larger[minus[companions[gs], 1], minus[infants[gs], 1]]]
+}
 
 pred sameFacts[g: Guest, a, b: Answer] {
   g in a.people iff g in b.people
@@ -145,6 +153,7 @@ pred sameFacts[g: Guest, a, b: Answer] {
 
 pred sameAnswer[a, b: Answer] {
   a.partyOf = b.partyOf
+  a.places = b.places
   all g: Guest | sameFacts[g, a, b]
 }
 
@@ -166,6 +175,13 @@ pred settles[old: lone Answer, form: Form, new: Answer] {
     new.allergies = ((Guest - kept) <: form.chosen) + (kept <: old.allergies)
     new.other = ((Guest - kept) <: form.text) + (kept <: old.other)
   }
+}
+
+// A host who brings in more people than before gives the places they need.
+pred givesPlaces[old, new: Answer, editor: Actor] {
+  (editor in Admin and needed[new.coming] > larger[old.places, needed[old.coming]])
+    implies new.places = needed[new.coming]
+    else new.places = old.places
 }
 
 pred sameData[prior, nextState: Snapshot] {
@@ -201,7 +217,8 @@ pred submit[
       } else {
         some settled: Answer {
           settles[old, form, settled]
-          (editor in GuestSession and not withinRoom[settled.coming, old.coming]) implies {
+          givesPlaces[old, settled, editor]
+          (editor in GuestSession and not withinRoom[settled.coming, old.coming, old.places]) implies {
             result = TooManyGuests
             sameData[prior, nextState]
           } else sameAnswer[old, settled] implies {
@@ -231,6 +248,18 @@ pred submit[
       sameData[prior, nextState]
     }
   }
+}
+
+// services.give_places: no part of the answer, so the version stays.
+pred givePlaces[prior, nextState: Snapshot, target: Response, given: Int] {
+  let old = target.(prior.answers), new = target.(nextState.answers) {
+    new.places = given and new.partyOf = target
+    all g: Guest | sameFacts[g, old, new]
+    nextState.answers = prior.answers ++ (target -> new)
+  }
+  nextState.window = prior.window
+  nextState.versions = prior.versions
+  nextState.usedVersions = prior.usedVersions
 }
 
 // --- What must hold ----------------------------------------------------------
@@ -376,11 +405,24 @@ assert GuestsNeverAddBeyondTheUsualOrWhatAHostAllowed {
       expected: Version, form: Form |
     submit[prior, nextState, editor, receivedWhen, expected, form, Applied]
     implies let was = form.about.(prior.answers).coming,
-                is = form.about.(nextState.answers).coming {
-      extras[is] <= larger[2, extras[was]]
-      companions[is] <= larger[1, companions[was]]
-      infants[is] <= larger[1, infants[was]]
+                is = form.about.(nextState.answers).coming,
+                given = form.about.(prior.answers).places {
+      extras[is] <= larger[plus[2, given], extras[was]]
+      companions[is] <= larger[plus[1, given], companions[was]]
+      infants[is] <= larger[plus[1, given], infants[was]]
+      form.about.(nextState.answers).places = given
     }
+}
+
+// Whom a host brings in has a place of their own: the same people may drop out
+// and come back, whatever the guest saves in between.
+assert BroughtInByAHostMayComeBack {
+  all prior, nextState: Snapshot, editor: Admin, receivedWhen: EditWindow,
+      expected: Version, form: Form, later: set Guest |
+    let old = form.about.(prior.answers), new = form.about.(nextState.answers) |
+    (submit[prior, nextState, editor, receivedWhen, expected, form, Applied]
+      and withinRoom[old.coming, none, old.places])
+    implies withinRoom[new.coming, later, new.places]
 }
 
 // Dropped-out guests take no place: within the usual limits is never too many.
@@ -573,12 +615,6 @@ pred InfantAllergyFollowsTheInfant {
   }
 }
 
-// Nothing stops it today: vegan among the allergies and meat on the plate.
-pred VeganWhoHasChosenMeat {
-  some s: Snapshot, g: Guest | let a = g.party.(s.answers) |
-    g in allergyList[s, Vegan] and g.(a.meals) = Meat
-}
-
 // A first reply with the contact staying at home: a companion takes over.
 pred FirstReplyWhereACompanionTakesOver {
   some form: Form, new: Answer {
@@ -630,9 +666,24 @@ pred HostAllowsMoreThanUsual {
   }
 }
 
-// An edge: what a host allowed is read from who is coming now. After one of
-// them has dropped out, the same guest cannot come back without the host.
-pred AllowedPlaceIsLostAfterADropOut {
+// A host gives a place, and the guest adds one more with the form as it was.
+pred AGivenPlaceIsUsed {
+  some opened, given, saved: Snapshot, editor: GuestSession, more: Form {
+    let target = editor.authorized, original = target.(opened.answers) {
+      opened.window = Open
+      original.places = 0
+      more.about = target
+      original.coming in more.attending
+      not withinUsualLimits[more.attending]
+      givePlaces[opened, given, target, 1]
+      submit[given, saved, editor, Open, target.(opened.versions), more, Applied]
+    }
+  }
+}
+
+// An edge: a host has taken back the places of some who still come. They stay,
+// but one who drops out cannot come back.
+pred TakenBackPlaceIsLostAfterADropOut {
   some allowed, dropped, refusedState: Snapshot, editor: GuestSession,
        leaves, returns: Form, guest: Guest {
     let target = editor.authorized, original = target.(allowed.answers) {
@@ -640,6 +691,7 @@ pred AllowedPlaceIsLostAfterADropOut {
       leaves.about = target
       returns.about = target
       not withinUsualLimits[original.coming]
+      original.places = 0
       guest in original.coming
       leaves.attending = original.coming - guest
       submit[allowed, dropped, editor, Open, target.(allowed.versions), leaves, Applied]
@@ -659,11 +711,11 @@ run InfantLeftAlone for 5
 run StaleAdminFormAfterDeadline for 5
 run AllergyOnlyChange for 5
 run InfantAllergyFollowsTheInfant for 5
-run VeganWhoHasChosenMeat for 5
 run FirstReplyWhereACompanionTakesOver for 5
 run ReplacedGuestCannotComeBack for 5
 run HostAllowsMoreThanUsual for 5
-run AllowedPlaceIsLostAfterADropOut for 5
+run AGivenPlaceIsUsed for 5
+run TakenBackPlaceIsLostAfterADropOut for 5
 check GuestCannotWriteAfterDeadlineOrToAnotherParty for 5
 check StaleVersionsCannotOverwriteAnyAnswer for 5
 check SavedChangeHasFreshVersionAndExactlyOneEvent for 5
@@ -676,6 +728,7 @@ check OneMealPerComingAdultAndNothingForInfants for 5
 check AnAllergyOnlyChangeIsSaved for 5
 check AllergiesSentForSomebodyNotComingChangeNothing for 5
 check GuestsNeverAddBeyondTheUsualOrWhatAHostAllowed for 5
+check BroughtInByAHostMayComeBack for 5
 check OnlyThoseWhoComeCount for 5
 check AGuestMayAlwaysKeepOrReduce for 5
 check RawBusChoicesWouldAlsoWork for 5

@@ -152,6 +152,11 @@ def receipt(request):
     return render(request, 'rsvp/receipt.html', {'sent': sent, 'rsvp_page': 'my_rsvp'})
 
 
+def _address_taken(request, email):
+    """Told only to somebody who reads the address's mail, who gets no further."""
+    return render(request, 'rsvp/new_address.html', {'email': email, 'taken': True}, status=409)
+
+
 @never_cache
 @require_http_methods(['GET', 'HEAD', 'POST'])
 def open_link(request, token):
@@ -163,15 +168,18 @@ def open_link(request, token):
     received_at = timezone.now()
     submission, new_email = links.open_token(token)
     if not submission:
-        return redirect(f'{reverse("recover")}?gammal')
+        return redirect('my_rsvp') if links.opened_here(request, token) else redirect(f'{reverse("recover")}?gammal')
+    if new_email and Submission.objects.filter(email=new_email).exists():
+        return _address_taken(request, new_email)
     new_email = new_email if before_deadline(received_at) else ''
     if new_email and request.method != 'POST':
         return render(request, 'rsvp/new_address.html', {'email': new_email})
     if new_email:
         try:
             submission = services.use_pending_email(submission.pk, new_email, received_at=received_at)
-        except AlreadyReplied:     # told only to somebody who reads its mail, who gets no further
-            return render(request, 'rsvp/new_address.html', {'email': new_email, 'taken': True}, status=409)
+        except AlreadyReplied:
+            return _address_taken(request, new_email)
+        transaction.on_commit(lambda: mails.send(mails.replaced_link, submission))
     links.attach(request, submission)
     return redirect('my_rsvp')
 

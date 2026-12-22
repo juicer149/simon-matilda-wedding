@@ -1,16 +1,17 @@
 """The personal link to Mitt OSA, and the reply this browser has opened.
 
 A link holds the reply's id and link_key, signed, so asking for it again gives
-the same link. Only a host replaces the key (services.replace_link, or by
-correcting the address). The old
-link then stops working, and so does every browser that opened it. That is how
-a lost phone is shut out, without a list of browsers. The session holds the same
-two values and nothing of the reply.
+the same link. The key is replaced when the address changes and when a host
+asks for it (services.replace_link). The old link then stops working, and so
+does every browser that opened it. That is how a lost phone is shut out, without
+a list of browsers. The session holds the same two values and nothing of the
+reply.
 
 A mail to a changed address has a link that also carries a hash of that
 address: confirming it there shows that the address works
 (services.use_pending_email). It opens nothing once the guest has asked for yet
-another address, so a mistyped one does not leave the reply open to a stranger.
+another address or another reply has this one, so a mistyped address does not
+leave the reply open to a stranger.
 Addresses never stand in a link, since links end up in server logs.
 """
 from datetime import timedelta
@@ -59,6 +60,15 @@ def open_token(token):
     if submission.pending_email and email == [_hash(submission.pending_email)]:
         return submission, submission.pending_email
     return (submission if email == [_hash(submission.email)] else None), ''
+
+
+def opened_here(request, token):
+    """An old link to the reply this browser already has open."""
+    submission = reply(request)
+    try:
+        return submission is not None and _signer.unsign_object(token)[0] == submission.pk
+    except signing.BadSignature:
+        return False
 
 
 def attach(request, submission):

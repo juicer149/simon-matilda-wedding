@@ -1,8 +1,9 @@
 /* Addresses, personal links and the browsers that have opened them, as
    rsvp/services.py, rsvp/links.py and rsvp/views.py handle them, step by step.
 
-   Policy.rules says which rules are in force. The code today has three of them
-   (see today); the other three are proposals. A mail stays in its inbox for ever.
+   Policy.rules says which rules are in force. The code has all six (see today);
+   three were built later than the others (see firstThree). A mail stays in its
+   inbox for ever.
 
    Two kinds of commands. A run plays a story from an empty site, in up to seven
    steps. Most checks are inductive: from any well formed state, one step keeps
@@ -14,8 +15,7 @@
 
    Run with Alloy 6.2.0:
      java -jar alloy.jar exec -f -s glucose -o <folder> spec/wedding-links.als
-   Every run has an instance and every check holds, except the two named
-   Today..., which have counterexamples: that is what the code does now. */
+   Every run has an instance and every check holds. */
 module wedding_links
 open util/ordering[Key] as keys
 
@@ -220,9 +220,9 @@ pred traces {
 
 // --- What must hold ----------------------------------------------------------
 
-pred everyRule { Policy.rules = Rule }
-pred unfixed { no Policy.rules }     // before the three were built, 2026-12-22
-pred today { Policy.rules = HostCorrectionReplacesKey + ReplaceLinkForgetsPending + AttachOnlyAfterConfirm }
+pred today { Policy.rules = Rule }
+pred unfixed { no Policy.rules }     // before any of them was built
+pred firstThree { Policy.rules = HostCorrectionReplacesKey + ReplaceLinkForgetsPending + AttachOnlyAfterConfirm }
 
 // What every reachable state looks like, whatever the rules.
 pred wellFormed {
@@ -259,9 +259,10 @@ assert OnlyItsOwnAddressesOpenAReply {
   implies after (linksAtOwnAddress and onlyItsOwnAddresses)
 }
 
-// One reply per address and one key per reply are not enough. With every rule:
+// The decided rule. One reply per address and one key per reply are not enough
+// for it: see the runs ...IsNeeded.
 assert OneActiveLinkPerAddress {
-  (everyRule and wellFormed and linksAtOwnAddress and oneAsker and step)
+  (today and wellFormed and linksAtOwnAddress and oneAsker and step)
   implies after (linksAtOwnAddress and oneAsker and oneActiveLinkPerAddress)
 }
 
@@ -271,6 +272,16 @@ assert HostCorrectionShutsEverybodyOut {
     (on[HostCorrectionReplacesKey] and wellFormed and hostCorrects[r, a])
     implies after {
       no b: Browser | sees[b, r]
+      all x: Address - a | r not in opens[x]
+    }
+}
+
+// The same when the guest corrects it: only the browser that confirmed is in.
+assert ConfirmationShutsEverybodyElseOut {
+  all b: Browser, r: Reply, a: Address |
+    (on[ConfirmReplacesKey] and wellFormed and confirm[b, r, a] and no (email.a - r))
+    implies after {
+      all x: Browser | sees[x, r] iff x = b
       all x: Address - a | r not in opens[x]
     }
 }
@@ -326,10 +337,10 @@ pred StrangerIsShutOutByTheReplacement {
   }
 }
 
-// The guest corrects the typo themselves. No rule of today covers that.
+// The guest corrects the typo themselves, before ConfirmReplacesKey.
 pred StrangerKeepsAccessAfterTheGuestsOwnChange {
   traces
-  today
+  firstThree
   some disj guest, stranger: Browser, r: Reply, disj typo, right: Address {
     guest.reads = right
     stranger.reads = typo
@@ -342,7 +353,7 @@ pred StrangerKeepsAccessAfterTheGuestsOwnChange {
 // An address that was mistyped once ends up with links to two replies.
 pred OldAddressOpensTwoReplies {
   traces
-  today
+  firstThree
   some disj r1, r2: Reply, x, y: Address {
     x != y
     eventually (r1.email = y and r2.email = x)
@@ -368,7 +379,7 @@ pred PendingAddressTakenInTheMeantime {
 
 pred TwoRepliesWaitForOneAddress {
   traces
-  today
+  firstThree
   some disj r1, r2: Reply, a: Address |
     eventually (r1.pending = a and r2.pending = a and opens[a] = r1 + r2)
 }
@@ -392,10 +403,10 @@ pred NewLinkThenTheNextSaveMailsTheStrangerAgain {
 
 // --- What must still be possible --------------------------------------------
 
-// With every rule on, an ordinary change of address works from end to end.
+// An ordinary change of address works from end to end.
 pred OrdinaryChangeOfAddress {
   traces
-  everyRule
+  today
   some b: Browser, r: Reply, disj old, new: Address {
     b.reads = old + new
     create[b, r, old]
@@ -404,7 +415,7 @@ pred OrdinaryChangeOfAddress {
   }
 }
 
-// Each proposal is needed for one active link per address: all the others are
+// Each of these is needed for one active link per address: all the others are
 // not enough without it.
 pred needed[x: Rule] {
   traces
@@ -436,6 +447,7 @@ check TodayOnlyItsOwnAddressesOpenAReply for 3 but 2 Reply, 3 Address, 2 Browser
 check WellFormedIsKept for 3 but 3 Reply, 4 Address, 3 Browser, 6 Key, 2 steps
 check OnlyItsOwnAddressesOpenAReply for 3 but 3 Reply, 4 Address, 3 Browser, 6 Key, 2 steps
 check OneActiveLinkPerAddress for 3 but 3 Reply, 4 Address, 3 Browser, 6 Key, 2 steps
+check ConfirmationShutsEverybodyElseOut for 3 but 3 Reply, 4 Address, 3 Browser, 6 Key, 2 steps
 check HostCorrectionShutsEverybodyOut for 3 but 3 Reply, 4 Address, 3 Browser, 6 Key, 2 steps
 check ARefusedAddressGivesNoAccess for 3 but 3 Reply, 4 Address, 3 Browser, 6 Key, 2 steps
 check NoWaitingAddressSurvivesANewLink for 3 but 3 Reply, 4 Address, 3 Browser, 6 Key, 2 steps

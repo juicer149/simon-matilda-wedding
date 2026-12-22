@@ -118,6 +118,18 @@ def replace_link(request, pk):
     return redirect('hosts:reply', pk)
 
 
+@host_page(require_POST)
+def give_places(request, pk):
+    get_object_or_404(Submission, pk=pk)
+    form = forms.PlacesForm(request.POST)
+    if form.is_valid():
+        places = replies.give_places(pk, form.cleaned_data['places'], host=request.user).extra_places
+        messages.success(request, f'Sällskapet har {places} extra {"plats" if places == 1 else "platser"}.')
+    else:
+        messages.error(request, f'Skriv ett antal mellan 0 och {forms.MAX_PEOPLE}.')
+    return redirect('hosts:reply', pk)
+
+
 @host_page(require_GET)
 def export_guests(request):
     return export.response(selectors.guest_rows(Query(request.GET)))

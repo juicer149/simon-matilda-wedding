@@ -76,11 +76,11 @@ class EditTests(HostCase):
         self.assertNotContains(log, 'skaldjur')
 
     def test_allergies_are_edited_and_kept_when_a_row_is_added(self):
-        response = self.client.post(self.address, {**as_form(self.reply, **{'people-1-allergies': ['nuts', 'vegan']}), 'add': '1'})
+        response = self.client.post(self.address, {**as_form(self.reply, **{'people-1-allergies': ['nuts', 'shellfish']}), 'add': '1'})
         self.assertContains(response, 'value="nuts" id="id_people-1-allergies_2" checked')
         self.assertFalse(self.guests()['Erik Berg'].allergies)
-        self.post(**{'people-1-allergies': ['nuts', 'vegan']})
-        self.assertEqual(self.guests()['Erik Berg'].allergies, {'nuts', 'vegan'})
+        self.post(**{'people-1-allergies': ['nuts', 'shellfish']})
+        self.assertEqual(self.guests()['Erik Berg'].allergies, {'nuts', 'shellfish'})
         self.assertEqual(Event.objects.get().details['fields'], ['allergies'])
         self.reply.refresh_from_db()
         self.assertContains(self.post(), 'Svaret är sparat.')
@@ -157,6 +157,19 @@ class EditTests(HostCase):
         key = self.reply.link_key
         self.post(message='Hej', email='ANNA@example.se')
         self.assertEqual((Submission.objects.get().link_key, mail.outbox), (key, []))
+
+    def test_extra_places_are_given_from_the_reply_s_page(self):
+        address = reverse('hosts:give_places', args=[self.reply.pk])
+        page = self.client.post(address, {'places': '1'}, follow=True)
+        self.assertContains(page, 'Sällskapet har 1 extra plats.')
+        self.assertContains(page, 'Extra platser: 1')
+        self.assertContains(page, 'Ändrade antalet extra platser')
+        self.client.post(address, {'places': '1'})
+        for places in ('-1', '21', 'x', ''):
+            with self.subTest(places):
+                self.assertContains(self.client.post(address, {'places': places}, follow=True), 'Skriv ett antal mellan 0 och 20.')
+        self.assertEqual((Submission.objects.get().extra_places, Event.objects.get().kind), (1, 'rsvp.places_given'))
+        self.assertEqual(Submission.objects.get().version, self.reply.version)
 
     def test_a_new_link_is_mailed_and_ends_the_old(self):
         key = self.reply.link_key

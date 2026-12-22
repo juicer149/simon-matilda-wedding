@@ -8,6 +8,7 @@ from django.conf import settings
 
 from rsvp.datatypes import Allergy, Kind, Meal, Party, Person, Status
 from rsvp.forms import MAX_ROWS, EmailField, MessageField
+from rsvp.rules import MAX_PEOPLE
 from rsvp_rules.text import clean_line, is_name
 
 LIMITS = settings.RSVP_LIMITS
@@ -57,6 +58,10 @@ class ReplyForm(forms.Form):
     message = MessageField(
         label='Meddelande', required=False, max_length=LIMITS.message_max_length, widget=forms.Textarea(attrs={'rows': 3}),
     )
+
+
+class PlacesForm(forms.Form):
+    places = forms.IntegerField(min_value=0, max_value=MAX_PEOPLE)
 
 
 class HostReply:

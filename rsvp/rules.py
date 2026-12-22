@@ -50,16 +50,29 @@ def _companions_and_infants(people):
     return max(coming.count(Kind.ADULT) - 1, 0), coming.count(Kind.INFANT)
 
 
-def room(saved=()):
-    """The usual limits, or what a host has already allowed this reply."""
-    companions, infants = _companions_and_infants(saved)
+def _usual_room():
     # At most one of the extra places is meant for an infant.
     for_infants = min(1, LIMITS.max_extra_guests)
+    return Room(extra=LIMITS.max_extra_guests, companions=max(LIMITS.max_extra_guests - 1, for_infants), infants=for_infants)
+
+
+def room(saved=(), extra_places=0):
+    """The usual limits and what a host has given beyond them, for adults or
+    infants alike. Never less than who is already coming."""
+    companions, infants = _companions_and_infants(saved)
+    usual = _usual_room()
     return Room(
-        extra=max(LIMITS.max_extra_guests, companions + infants),
-        companions=max(LIMITS.max_extra_guests - 1, for_infants, companions),
-        infants=max(for_infants, infants),
+        extra=max(usual.extra + extra_places, companions + infants),
+        companions=max(usual.companions + extra_places, companions),
+        infants=max(usual.infants + extra_places, infants),
     )
+
+
+def places_needed(people):
+    """The places beyond the usual limits that these people take."""
+    companions, infants = _companions_and_infants(people)
+    usual = _usual_room()
+    return max(0, companions + infants - usual.extra, companions - usual.companions, infants - usual.infants)
 
 
 def contact_facts(party):
@@ -84,7 +97,7 @@ def _checked(person):
     return person
 
 
-def settle(party, saved, *, by_host=False):
+def settle(party, saved, *, by_host=False, extra_places=0):
     """The household as it will be stored. saved is {guest id: Person}."""
     people = list(party.people)
     ids = [person.guest_id for person in people if person.guest_id is not None]
@@ -107,7 +120,7 @@ def settle(party, saved, *, by_host=False):
     people = [_checked(person) for person in people]
 
     if not by_host:
-        limit = room(saved.values())
+        limit = room(saved.values(), extra_places)
         companions, infants = _companions_and_infants(people)
         if (companions > limit.companions or infants > limit.infants or companions + infants > limit.extra
                 or len(people) > max(MAX_PEOPLE, len(saved))):

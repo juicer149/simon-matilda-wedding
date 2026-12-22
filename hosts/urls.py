@@ -9,6 +9,7 @@ urlpatterns = [
     path('svar/<int:pk>/', views.reply, name='reply'),
     path('svar/<int:pk>/andra/', views.edit_reply, name='edit_reply'),
     path('svar/<int:pk>/ny-lank/', views.replace_link, name='replace_link'),
+    path('svar/<int:pk>/platser/', views.give_places, name='give_places'),
     path('gaster.csv', views.export_guests, name='export'),
     path('inbjudningar/', views.invitation_list, name='invitations'),
     path('inbjudningar/nya/', views.add_invitations, name='add_invitations'),

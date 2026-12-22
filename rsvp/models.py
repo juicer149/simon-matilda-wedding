@@ -17,6 +17,8 @@ class Submission(models.Model):
     # Asked for by the guest, and used once confirmed from its mail. A
     # typo can not shut anybody out, and an address in use is not revealed.
     pending_email = models.EmailField(max_length=254, blank=True)
+    # What a host has given beyond the usual limits (rules.room).
+    extra_places = models.PositiveSmallIntegerField(default=0)
     message = models.TextField(blank=True, max_length=LIMITS.message_max_length)
     # Replaced by every real change; a form drawn from an older one is refused.
     version = models.UUIDField(default=uuid.uuid4, editable=False)
@@ -27,6 +29,8 @@ class Submission(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        # The latest to ask for an address is the only one waiting for it.
+        constraints = [models.UniqueConstraint(fields=['pending_email'], condition=~Q(pending_email=''), name='rsvp_one_waits_for_address')]
 
     def __str__(self):
         return f'Submission {self.pk}'

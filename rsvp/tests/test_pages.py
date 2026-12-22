@@ -2,6 +2,7 @@ from datetime import date, datetime
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
+from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import Client, override_settings
 from django.urls import reverse
@@ -58,15 +59,15 @@ class ReplyTests(PageCase):
         self.assertEqual((contact.allergies, contact.diet), ({'lactose', 'nuts'}, 'inte rå lök'))
         page = self.client.get(reverse('my_rsvp'))
         self.assertContains(page, 'value="lactose" checked')
-        self.assertContains(page, 'value="vegan">')
+        self.assertContains(page, 'value="shellfish">')
         self.assertContains(page, 'value="inte rå lök"')
 
     def test_special_food_is_kept_when_the_form_is_drawn_again(self):
         # With an error, without JavaScript, and for a no.
         for change in ({'email': ''}, {'add': 'guest'}, {'attending': 'no', 'email': ''}):
             with self.subTest(change=change):
-                page = self.post(answer(guests_0__allergies=['vegan', 'nuts'], guests_0__diet='jordgubbar', **change))
-                for text in ('value="vegan" checked', 'value="nuts" checked', 'value="lactose">', 'value="jordgubbar"'):
+                page = self.post(answer(guests_0__allergies=['shellfish', 'nuts'], guests_0__diet='jordgubbar', **change))
+                for text in ('value="shellfish" checked', 'value="nuts" checked', 'value="lactose">', 'value="jordgubbar"'):
                     self.assertContains(page, text, status_code=page.status_code)
 
     def test_an_unknown_allergy_is_refused_and_said(self):
@@ -283,10 +284,10 @@ class MyRsvpTests(PageCase):
             self.assertContains(self.client.get(reverse('my_rsvp')), 'Gluten/celiaki, Skaldjur, kiwi')
 
     def test_allergies_follow_their_guest_when_the_contact_leaves(self):
-        self.save(**{'guests-0-allergies': ['vegan'], 'guests-1-allergies': ['nuts']})
+        self.save(**{'guests-0-allergies': ['shellfish'], 'guests-1-allergies': ['nuts']})
         page = self.save(remove='0')
         forms = page.context['party'].guests.forms
-        self.assertEqual([form['allergies'].value() for form in forms][:2], [['nuts'], ['vegan']])
+        self.assertEqual([form['allergies'].value() for form in forms][:2], [['nuts'], ['shellfish']])
 
     def test_a_form_from_an_older_version(self):
         old = as_form(self.now(), message='Min hälsning')
@@ -305,7 +306,8 @@ class MyRsvpTests(PageCase):
         self.assertContains(page, 'Vi har skickat ett mejl till ny@example.se')
         self.assertEqual((self.now().email, mail.outbox[0].to), ('astrid@example.se', ['ny@example.se']))
         self.assertContains(self.client.get(reverse('my_rsvp')), 'Vi byter till ny@example.se när')
-        self.client.get(links.url(self.reply).removeprefix('http://127.0.0.1:8000'))
+        old, old_browser = links.url(self.reply).removeprefix('http://127.0.0.1:8000'), Client()
+        self.assertRedirects(old_browser.get(old), reverse('my_rsvp'))
         self.assertEqual(self.now().email, 'astrid@example.se')     # an ordinary link shows nothing about it
         link = links.url(self.now(), for_pending_email=True).removeprefix('http://127.0.0.1:8000')
         scanner = Client()
@@ -315,6 +317,11 @@ class MyRsvpTests(PageCase):
         self.assertRedirects(self.client.post(link), reverse('my_rsvp'))
         self.assertRedirects(self.client.get(link), reverse('my_rsvp'))
         self.assertEqual((self.now().email, self.now().pending_email), ('ny@example.se', ''))
+        # Whoever read the mails at the old address is out, and the new one has the link.
+        self.assertRedirects(old_browser.get(reverse('my_rsvp')), reverse('recover'))
+        self.assertRedirects(old_browser.get(old), reverse('recover') + '?gammal')
+        self.assertEqual((mail.outbox[-1].to, mail.outbox[-1].subject.split(' ·')[0]), (['ny@example.se'], 'Din nya länk till Mitt OSA'))
+        self.assertIn(links.url(self.now()), mail.outbox[-1].body)
 
     def test_a_link_to_a_mistyped_address_opens_nothing_once_corrected(self):
         self.save(email='fel@example.se')
@@ -329,7 +336,8 @@ class MyRsvpTests(PageCase):
         create(contact('Olle'), email='ny@example.se')
         link = links.url(self.now(), for_pending_email=True).removeprefix('http://127.0.0.1:8000')
         owner = Client()    # who reads the mail has a reply of their own, and gets no further into this one
-        self.assertContains(owner.post(link), 'används redan för ett annat svar', status_code=409)
+        for ask in (owner.get, owner.post):
+            self.assertContains(ask(link), 'används redan för ett annat svar', status_code=409)
         self.assertRedirects(owner.get(reverse('my_rsvp')), reverse('recover'))
         self.assertEqual(self.now().email, 'astrid@example.se')
 
@@ -356,6 +364,11 @@ class MyRsvpTests(PageCase):
             services.change(self.reply.pk, datatypes.Party('astrid@example.se', '', (
                 *(as_saved(guest) for guest in self.reply.guests.all()), adult('Olle'), adult('Pia'))), self.reply.version, received_at=self.reply.created_at)
         self.assertContains(self.save(message='Tack!'), 'Vi har sparat det.')
+
+    def test_the_form_has_room_for_a_place_from_a_host(self):
+        self.assertContains(self.client.get(reverse('my_rsvp')), 'data-max-extra="2" data-max-guest="1" data-max-infant="1"')
+        services.give_places(self.reply.pk, 1, host=get_user_model().objects.create_user('vard'))
+        self.assertContains(self.client.get(reverse('my_rsvp')), 'data-max-extra="3" data-max-guest="2" data-max-infant="2"')
 
     def test_start_over_forgets_only_this_browser(self):
         self.assertRedirects(self.client.post(reverse('forget')), reverse('rsvp'))

@@ -57,6 +57,16 @@ class ConcurrencyTests(TransactionTestCase):
         self.assertEqual(sorted(type(result).__name__ for result in results), ['StaleVersion', 'StaleVersion', 'Submission'])
         self.assertEqual(Event.objects.filter(kind='rsvp.changed').count(), 1)
 
+    def test_two_who_ask_for_the_same_address_do_not_both_wait(self):
+        replies = [create(email=f'par{n}@example.se') for n in range(3)]
+
+        def ask(reply, email):
+            return services.change(reply.pk, party(as_saved(reply.contact), email=email), Submission.objects.get(pk=reply.pk).version, received_at=timezone.now())
+        for number in range(10):
+            results = at_once(*[lambda reply=reply, n=number: ask(reply, f'ny{n}@example.se') for reply in replies])
+            self.assertLessEqual({type(result).__name__ for result in results}, {'Submission', 'StaleVersion'})
+            self.assertEqual(Submission.objects.filter(pending_email=f'ny{number}@example.se').count(), 1)
+
     def test_a_change_in_time_may_wait_for_the_lock_past_the_deadline(self):
         now = timezone.now()
         reply = create(contact(), adult('Nils'))

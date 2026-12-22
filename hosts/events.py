@@ -12,6 +12,8 @@ KINDS = {
     'rsvp.changed': ('Ändrade svar', 'Ändrat svar'),
     'rsvp.link_sent': ('Länk igen', 'Länken skickad igen'),
     'rsvp.link_replaced': ('Bytta länkar', 'Bytte personlig länk'),
+    'rsvp.places_given': ('Extra platser', 'Ändrade antalet extra platser'),
+    'rsvp.waiting_ended': ('Avbrutna adressbyten', 'Väntar inte längre på en ny mejladress: ett annat svar vill ha den'),
     'rsvp.duplicate': ('Dubbla svar', 'Svarade igen med samma adress'),
     'hosts.logged_in': ('Inloggningar', 'Loggade in'),
     'hosts.invitations_added': ('Tillagda inbjudningar', 'Lade till inbjudningar'),
@@ -24,7 +26,7 @@ KINDS = {
 # Names of the facts services.change writes in details['fields'].
 FIELDS = {
     'email': 'mejl', 'pending_email': 'ny mejladress väntar', 'message': 'meddelande', 'link_key': 'ny personlig länk',
-    'guest': 'ny person',
+    'guest': 'ny person', 'extra_places': 'extra platser',
     'name': 'namn', 'status': 'vem som kommer', 'meal': 'mat', 'diet': 'specialkost', 'allergies': 'allergier', 'bus': 'buss',
     'kind': 'spädbarn', 'is_contact': 'kontaktperson',
 }
