@@ -4,9 +4,9 @@
 <section class="welcome" data-page="home">
   <h1 class="visually-hidden">Simon &amp; Matilda</h1>
   <div class="couple" aria-hidden="true"></div>
-  <div class="count" data-wedding-date="{{ wedding.date|date:'Y-m-d' }}" data-time-zone="{{ wedding.time_zone }}" data-today="Idag" data-one="dag kvar" data-many="dagar kvar">
-    <span class="days">{% if days_left %}{{ days_left }}{% else %}Idag{% endif %}</span>
-    <p class="until">{% if days_left == 1 %}dag kvar{% elif days_left %}dagar kvar{% endif %}</p>
+  <div class="count{% if clock %} is-clock{% endif %}" data-wedding-date="{{ wedding.date|date:'Y-m-d' }}" data-time-zone="{{ wedding.time_zone }}" data-preview-minutes="{{ preview_minutes }}" data-starts="{{ starts }}" data-today="Idag" data-one="dag kvar" data-many="dagar kvar" data-left="kvar" data-after="Tack">
+    <span class="days">{% if big|length == 2 %}<span>{{ big.0 }}</span> <span>{{ big.1 }}</span>{% else %}{{ big.0 }}{% endif %}</span>
+    <p class="until">{{ small }}</p>
   </div>
   <p class="place"><time datetime="{{ wedding.date|date:'Y-m-d' }}">{{ wedding.date|date:"j F Y" }}</time><span>Halmstad</span></p>
 </section>

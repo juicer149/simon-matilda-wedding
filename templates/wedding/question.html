@@ -1,7 +1,0 @@
-{% extends "partials/disclosure.html" %}
-{% block kind %}question{% endblock %}
-{% block attributes %}data-wash="{{ question.wash }}"{% endblock %}
-{% block id %}question-{{ question.wash }}{% endblock %}
-{% block panel_id %}question-{{ question.wash }}{% endblock %}
-{% block label %}{{ question.question }}{% endblock %}
-{% block panel %}<p class="painted">{{ question.answer }}</p>{% endblock %}

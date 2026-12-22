@@ -12,12 +12,18 @@
 }
 .count {position:absolute; top:20.5%; left:0; z-index:1; width:46%}
 .days {
-  display:block;
+  /* One height whatever it shows, so the line below never moves. */
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  height:20.16cqw;
   font:400 21cqw/.96 var(--serif);
   font-variant-numeric:lining-nums;
   letter-spacing:-.04em;
   color:#3e586c;
 }
+/* Hours above minutes, in the room of the days. */
+.is-clock .days {justify-content:flex-end; font-size:11cqw; line-height:.92; letter-spacing:-.02em; white-space:nowrap}
 .until {margin-top:3px; font:italic 500 clamp(18px, 6cqw, 23px)/1.3 var(--serif); letter-spacing:.02em}
 .place {position:absolute; bottom:clamp(7px, 2.4cqw, 12px); width:100%; font:400 clamp(18px, 5.6cqw, 22px)/1.3 var(--display); letter-spacing:.055em}
 .place span {display:block; margin-top:5px; font:italic 500 20px var(--serif); letter-spacing:.02em}

@@ -1,0 +1,8 @@
+{% extends "partials/dialog.html" %}
+{% load wedding %}
+{# A short explanation: include with id, title and text, and if wanted url, url_label and painting. #}
+{% block dialog_id %}{{ id }}{% endblock %}
+{% block dialog_label %}{{ id }}-title{% endblock %}
+{% block dialog_title_id %}{{ id }}-title{% endblock %}
+{% block dialog_title %}{{ title }}{% endblock %}
+{% block dialog_body %}{% if painting %}<div class="dialog-art">{% painting painting %}</div>{% endif %}<p class="dialog-copy">{{ text }}</p>{% if url %}<p class="dialog-copy"><a class="text-link" href="{{ url }}" target="_blank" rel="noopener">{{ url_label }}</a></p>{% endif %}{% endblock %}

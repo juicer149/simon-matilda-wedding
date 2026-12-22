@@ -52,6 +52,8 @@ export function navigation(mount) {
       push ? location.assign(path) : location.reload()
       return
     }
+    // The back button works with a dialog open: do not keep the page like that.
+    document.querySelector('.wedding-dialog[open]')?.close()
     kept.set(shown.path, {...shown, nodes: [...content.childNodes], scroll: scrollY})
     content.replaceChildren(...page.nodes)
     shown = {path, title: page.title, view: page.view}

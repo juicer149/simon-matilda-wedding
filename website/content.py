@@ -21,6 +21,16 @@ class Event:
     lead: str = ''
     text: str = ''
     courses: tuple = ()
+    address: str = ''   # makes the lead a link to a map
+
+
+@dataclass(frozen=True)
+class Info:
+    """The short explanation behind an "i", and where to read more."""
+    title: str
+    text: str
+    url: str = ''
+    url_label: str = ''
 
 
 @dataclass(frozen=True)
@@ -28,6 +38,8 @@ class Question:
     question: str
     answer: str
     wash: int   # which of the painted washes lies behind the answer
+    address: str = ''
+    info: Info | None = None
 
 
 @dataclass(frozen=True)
@@ -36,16 +48,21 @@ class Topic:
     questions: tuple
 
 
-BUS = 'Från Halmstad resecentrum går bussen kl. 15.30 till Fjelldalens slott. Tillbaka från slottet åker vi kl. 02.00. Kryssa i bussen för varje person som vill åka med.'
+CHURCH = 'Vapnö kyrka, 305 91 Halmstad'
+CASTLE = 'Fjelldalens slott, Fjelldalens Gård 602, 305 61 Harplinge'
+# Also the text behind the bus's "i" in the RSVP form.
+BUS = ('Bussen går från Halmstad resecentrum 15.30 och tar er sedan tillbaka från lokalen klockan 02.00. '
+       'Ange gärna i OSA om ni önskar åka partybussen.')
 
 # In programme order. A time earlier than the one before is after midnight.
 PROGRAM = (
     Event('church', '12.30', 'Vigsel', 'Vapnö kyrka',
-          'Kom gärna en stund före vigseln. Efteråt finns tid för lunch eller incheckning på hotellet.'),
+          'Var gärna på plats senast 10 minuter innan. Efteråt finns en kort tid för lunch, '
+          'incheckning på hotellet eller ett glas i solen.', address=CHURCH),
     Event('bus', '15.30', 'Partybuss', 'Halmstad resecentrum',
           'Partybussen avgår mot Fjelldalens slott.'),
     Event('toast', '16.00', 'Mingel', 'Fjelldalens slott',
-          'Vi samlas för mingel och en skål innan middagen.'),
+          'Vi samlas för mingel och en skål innan middagen.', address=CASTLE),
     # Only the start of the dinner is confirmed.
     Event('dine', '17.00', 'Middag', courses=(
         Course('17.00', 'Till bords', is_example=False),
@@ -59,20 +76,40 @@ PROGRAM = (
           'Partybussen kör tillbaka till Halmstad. Tack för att du firade med oss!'),
 )
 
+# The couple's own answers.
 TOPICS = (
-    Topic('Resan dit och hem', (
-        Question('Hur tar jag mig till vigseln?', 'Vigseln börjar kl. 12.30 i Vapnö kyrka, 305 91 Halmstad. Kyrkan ligger omkring tio minuter med bil från centrala Halmstad. Du ordnar själv resan till och från kyrkan.', 0),
-        Question('Var ligger festlokalen?', 'Fjelldalens slott ligger på Fjelldalens Gård 602, 305 61 Harplinge. Från centrala Halmstad tar det ungefär 20 minuter med bil.', 2),
-        Question('Varifrån går partybussen?', BUS, 1),
+    Topic('Vigseln och resan', (
+        Question('När ska jag vara på plats?',
+                 'Vigseln börjar 12.30, var gärna på plats senast 10 minuter innan. Därefter kommer det att finnas '
+                 'en kort tid för lunch, incheckning på hotellet eller ett glas i solen.', 0),
+        Question('Hur tar jag mig till vigseln?',
+                 'Kyrkan ligger ca 10 minuter med bil från centrala Halmstad och vi hoppas att ni kan lösa smidig '
+                 'transport till och från kyrkan.', 1, address=CHURCH),
+        Question('Hur tar jag mig till festen?',
+                 'Bröllopsfesten hålls i en lokal ca 20 minuter med bil från centrala Halmstad och de som vill får '
+                 'gärna åka med partybussen både till och från lokalen.', 2, address=CASTLE),
+        Question('När går partybussen?', BUS, 3),
+        Question('Finns det lokalbuss?',
+                 'Lokalbuss i Halmstad trafikeras av Hallandstrafiken. Ladda ner appen för att söka resor och köpa '
+                 'biljetter. Ett litet tips: Hallandstrafiken tillämpar mängdrabatt vid biljettköp, så är ni ett '
+                 'gäng, låt en person köpa biljetter till alla.', 4),
     )),
     Topic('Festen', (
-        Question('Vad innebär klädkoden kavaj?', 'En kostym med skjorta och slips eller fluga passar bra, liksom en festfin klänning, kjol eller byxdress.', 3),
-        Question('Är barn välkomna?', 'Vi vill gärna fira i vuxet sällskap. Spädbarn är självklart välkomna. Lägg gärna till dem som extra gäster när du svarar.', 4),
-        Question('Vem kontaktar jag om tal?', 'Hör av dig till våra toastmasters Anton och Ronja om du vill hålla tal eller ordna ett spex.', 5),
+        Question('Vad är klädkoden?', 'Kavaj.', 5, info=Info(
+            'Kavaj',
+            'En kostym med skjorta och slips eller fluga passar bra, liksom en festfin klänning, kjol eller byxdress.',
+            'https://www.kladkoder.nu/kavaj/', 'Läs mer om kavaj')),
+        Question('Är barn välkomna?',
+                 'Barn är underbara, men den här dagen vill vi gärna fira i vuxet sällskap. Spädbarn är självklart '
+                 'välkomna. Lägg i så fall gärna till spädbarn som en extra gäst i OSA.', 6),
+        Question('Vem kontaktar jag om tal?',
+                 'Vill du hålla tal eller annat spex, hör gärna av dig till våra eminenta toastmasters Anton och '
+                 'Ronja.', 7),
     )),
     Topic('Ditt svar', (
-        Question('Hur meddelar jag specialkost?', 'Ange allergier och kostönskemål för varje person i OSA. Du kan ändra dem senare i Mitt OSA.', 6),
-        Question('Kan jag ändra mitt svar?', 'Öppna Mitt OSA via länken i ditt bekräftelsemejl för att ändra uppgifterna för ditt sällskap.', 7),
+        Question('Hur anger jag mat och allergier?',
+                 'Menyval, allergier och kostpreferenser kan anges i OSA. Om något ändras efter att du svarat kan du '
+                 'via länken du fått via mejl ändra ditt svar.', 8),
     )),
 )
 

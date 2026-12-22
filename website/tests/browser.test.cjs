@@ -16,7 +16,7 @@ const python = process.env.PYTHON ?? 'python3'
 // A database of its own, and SQLite whatever the shell says.
 const env = {
   ...process.env, PGHOST: '', SQLITE_PATH: path.join(folder, 'db.sqlite3'), DJANGO_DEBUG: '1', DJANGO_SECRET_KEY: 'browser-tests',
-  GUEST_CODE: '123456', RSVP_MAX_EXTRA_GUESTS: '2', RSVP_DEADLINE_DATE: '',
+  GUEST_CODE: '123456', TOASTMASTER_CONTACTS: '', RSVP_MAX_EXTRA_GUESTS: '2', RSVP_DEADLINE_DATE: '',
 }
 
 before(async () => {
@@ -98,7 +98,7 @@ visit('the header stays and pages keep their state between visits', {}, async pa
   assert.equal(await page.title(), 'Bra att veta · Simon & Matilda')
   assert.equal(await page.locator('.question.open').count(), 1)
   await page.getByRole('button', {name: 'Är barn välkomna?'}).click()
-  await page.waitForFunction(() => document.querySelectorAll('.question.open').length === 1 && document.querySelector('#question-4').offsetHeight > 60)
+  await page.waitForFunction(() => document.querySelectorAll('.question.open').length === 1 && document.querySelector('#question-ar-barn-valkomna').offsetHeight > 60)
   await go(page, 'program')
   await go(page, 'info')
   assert.equal(await page.getByRole('button', {name: 'Är barn välkomna?'}).getAttribute('aria-expanded'), 'true')
@@ -207,9 +207,80 @@ visit('the dinner is open during the dinner, on an offshoot growing upwards', {}
   assert.equal(await dinner.locator('[aria-current="time"]').count(), 1)
 })
 
+visit('the dress code opens in a dialog, also after moving between pages', still, async page => {
+  await page.goto(base + '/')
+  await go(page, 'info')
+  await page.getByRole('button', {name: 'Vad är klädkoden?'}).click()
+  const trigger = page.getByRole('button', {name: 'Om kavaj'})
+  await trigger.click()
+  const dialog = page.getByRole('dialog', {name: 'Kavaj'})
+  await dialog.getByText('En kostym med skjorta').waitFor()
+  assert.equal(await dialog.getByRole('link', {name: 'Läs mer om kavaj'}).getAttribute('href'), 'https://www.kladkoder.nu/kavaj/')
+  await dialog.getByRole('button', {name: 'Stäng'}).click()
+  await dialog.waitFor({state: 'hidden'})
+  assert.equal(await trigger.evaluate(node => node === document.activeElement), true)
+})
+
+visit('the back button leaves an open dialog and the page can scroll again', {}, async page => {
+  const overflow = () => page.evaluate(() => getComputedStyle(document.documentElement).overflowY)
+  await page.goto(base + '/')
+  await go(page, 'info')
+  await page.getByRole('button', {name: 'Vad är klädkoden?'}).click()
+  const trigger = page.getByRole('button', {name: 'Om kavaj'})
+  await trigger.click()
+  await page.getByRole('dialog').waitFor()
+  assert.equal(await overflow(), 'hidden')
+  await page.goBack()
+  await page.locator('[data-page="home"]').waitFor()
+  assert.notEqual(await overflow(), 'hidden')
+  await painted(page)
+  await page.goForward()
+  await page.locator('[data-page="info"]').waitFor()
+  await painted(page)
+  assert.equal(await page.locator('dialog[open]').count(), 0)
+  await trigger.click()
+  await page.getByRole('dialog', {name: 'Kavaj'}).getByRole('button', {name: 'Stäng'}).click()
+  await page.getByRole('dialog').waitFor({state: 'hidden'})
+})
+
+const phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'
+for (const [device, userAgent, start] of [['iPhone', phone, 'https://maps.apple.com/?q=Vapn'], ['Android', 'Mozilla/5.0 (Linux; Android 15)', 'https://www.google.com/maps/search/?api=1&query=Vapn']]) {
+  visit(`an address opens the maps of ${device}`, {userAgent, ...still}, async page => {
+    await page.goto(base + '/')
+    await go(page, 'info')
+    assert((await page.locator('[data-map^="Vapn"]').getAttribute('href')).startsWith(start))
+    await go(page, 'program')
+    assert((await page.locator('[data-map^="Vapn"]').getAttribute('href')).startsWith(start))
+  })
+}
+
+visit('the count shows hours on the wedding day without moving the line below', still, async page => {
+  // Measured within the count: the preview bar pushes the whole page down.
+  const top = () => page.locator('.until').evaluate(node => node.offsetTop)
+  await page.goto(base + '/')
+  const before = await top()
+  await page.goto(base + '/forhandsvisning/?minutes=558&next=/')
+  assert.equal(await page.locator('.days').textContent(), '3 tim 12 min')
+  assert(Math.abs(await top() - before) < 1)
+  await page.goto(base + '/forhandsvisning/?minutes=750&next=/')
+  assert.equal(await page.locator('.days').textContent(), 'Idag')
+})
+
+visit('the count keeps up with the clock', still, async page => {
+  await page.clock.install({time: new Date('2027-08-07T12:28:30+02:00')})
+  await page.goto(base + '/')
+  await page.waitForFunction(() => document.querySelector('.days').textContent === '2 min')
+  await page.clock.runFor(60000)
+  assert.equal(await page.locator('.days').textContent(), '1 min')
+  await page.clock.runFor(60000)
+  assert.equal(await page.locator('.days').textContent(), 'Idag')
+})
+
 visit('everything can be read and sent without JavaScript', {javaScriptEnabled: false}, async page => {
   await page.goto(base + '/bra-att-veta/')
-  assert.equal(await page.getByText('Vi vill gärna fira i vuxet sällskap.').isVisible(), true)
+  assert.equal(await page.getByText('den här dagen vill vi gärna fira i vuxet sällskap').isVisible(), true)
+  assert.equal(await page.getByRole('link', {name: 'Läs mer om kavaj'}).isVisible(), true)
+  assert.equal(await page.locator('.help:visible').count(), 0)
   await page.goto(base + '/inbjudan/')
   await page.getByRole('link', {name: 'OSA', exact: true}).click()
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
@@ -230,6 +301,18 @@ for (const width of [320, 375, 1280]) {
     for (const address of ['/', '/program/', '/bra-att-veta/', '/osa/', '/osa/ny-lank/']) {
       await page.goto(base + address)
       if (address === '/osa/') await page.locator('[name="attending"]').first().check()
+      if (address === '/bra-att-veta/') {
+        for (const toggle of await page.locator('.disclosure-toggle').all()) {
+          await toggle.click()
+          await inside(page, address + await toggle.textContent())
+        }
+      }
+      await inside(page, address)
+    }
+  })
+}
+
+async function inside(page, address) {
       const wide = await page.evaluate(() => {
         const sheet = document.querySelector('.page').getBoundingClientRect()
         return [...document.querySelectorAll('.page :is(a,button,h1,h2,p,strong,.field,.dish-name)')].filter(node => {
@@ -238,8 +321,6 @@ for (const width of [320, 375, 1280]) {
         }).map(node => node.className + ':' + node.textContent.trim().slice(0, 30))
       })
       assert.deepEqual(wide, [], address)
-    }
-  })
 }
 
 })

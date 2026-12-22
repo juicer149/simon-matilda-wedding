@@ -9,5 +9,16 @@
 /* Heavier without taking more room, so the line never breaks differently. */
 .question.open .disclosure-toggle {color:#25465c; -webkit-text-stroke:.28px currentColor}
 .question .sprig {width:36px; height:40px}
-.question .disclosure-panel > p {padding:9px 16px 27px 12px; font-size:18px; line-height:1.42}
+.question-body {font-size:18px; line-height:1.42}
+.question-body > .painted {padding:9px 16px 27px 12px}
+.question-body > .question-extra {margin-top:-12px; padding:0 16px 24px 12px}
+.question-body .map-link {
+  display:inline-block;
+  padding:6px 0;
+  text-decoration:underline;
+  text-decoration-color:var(--gold);
+  text-underline-offset:4px;
+}
+/* The "i" sits in the line: its touch area must not push the lines apart. */
+.question .help {display:inline-grid; vertical-align:middle; margin:-13px -6px}
 .question .painted::before {inset:1px -2% 17px}

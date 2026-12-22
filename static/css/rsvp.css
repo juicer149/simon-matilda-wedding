@@ -86,8 +86,6 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
   em:nth-of-type(even) {background:radial-gradient(ellipse at 45% 80%, #546b40, #8ca882 55%, #5f805a); opacity:.84; transform:rotate(var(--turn)) translateY(-8px) scale(.99)}
   em:nth-of-type(3n) {transform:rotate(var(--turn)) translateY(-8.5px) scale(1.18)}
 }
-.help {position:relative; display:grid; place-items:center; width:44px; font:italic 600 21px var(--serif); color:#38566a}
-.help::before {content:""; position:absolute; width:24px; height:23px; border:1px solid #ae8249; border-radius:55% 48% 53% 47%; background:#dfb46b22; transform:rotate(-12deg)}
 
 .guest-attending > .remove-guest {margin-top:calc(var(--gap-field) - 3px)}
 .remove-guest {display:block; width:fit-content; font:italic 500 17px var(--serif); color:var(--russet)}

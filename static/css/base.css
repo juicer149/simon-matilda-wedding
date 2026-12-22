@@ -16,6 +16,7 @@ button {cursor:pointer; min-height:44px}
 main:focus {outline:0}      /* focused by script on a new page */
 [hidden] {display:none!important}
 html:not(.js) .needs-js {display:none}
+html.js .without-js {display:none}
 .visually-hidden {
   position:absolute!important;
   width:1px;
