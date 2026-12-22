@@ -1,0 +1,10 @@
+/* Cloudflare's check (templates/protection/turnstile.html). Their box is at
+   least 300px wide, which on the narrowest phones is more than the form. */
+.check {margin:22px min(0px, (100% - 300px) / 2) 0; text-align:center}
+.cf-turnstile {min-height:65px}
+.check p {margin-top:8px; font:var(--font-note)}
+/* Their script fills the empty box. Only if it stays empty is there a word
+   about it, after a moment, so that it does not flash by. */
+.check-help {animation:check-help 0s var(--check-patience) both}
+.cf-turnstile:not(:empty) + .check-help,html:not(.js) .check-help {display:none}
+@keyframes check-help {from {visibility:hidden}}

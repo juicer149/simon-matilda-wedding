@@ -36,6 +36,7 @@ export function rsvp(page) {
   const total = form.querySelector('[name="guests-TOTAL_FORMS"]')
   const examples = JSON.parse(page.querySelector('#example-names').textContent).sort(() => Math.random() - .5)
   const guests = () => [...people.children]
+  const isComing = guest => guest.dataset.status === 'coming'
   const panelOf = guest => guest.querySelector('.guest-panel')
   const nameOf = guest => guest.querySelector(guest.dataset.kind === 'contact' ? '[name="name"]' : '[name$="-name"]')
   let active = null
@@ -64,13 +65,16 @@ export function rsvp(page) {
     const {kind} = guest.dataset
     const name = nameOf(guest).value.trim()
     const infant = kind === 'infant'
+    const away = guest.querySelector('.away-name')
+    if (away) away.textContent = name
     guest.querySelector('.guest-name').textContent = name || (infant ? form.dataset.infant : `${form.dataset.guest} ${order}`)
     if (infant) guest.querySelector('.guest-role').textContent = name ? form.dataset.infant : ''
     const dish = guest.querySelector('.meal-picker input:checked')?.value
     for (const picture of guest.querySelectorAll('.summary-meal')) picture.hidden = picture.dataset.dish !== dish
     const missing = guest.querySelector('.summary-missing')
     if (missing) missing.hidden = Boolean(dish)
-    guest.querySelector('.summary-bus').hidden = !guest.querySelector('.bus input').checked
+    const bus = guest.querySelector('.summary-bus')
+    if (bus) bus.hidden = !guest.querySelector('.bus input').checked
     guest.querySelector('.summary-diet').hidden = !guest.querySelector('[name$="-diet"]').value.trim()
   }
 
@@ -93,13 +97,16 @@ export function rsvp(page) {
       }
       summarise(guest, i + 1)
     })
-    const extra = guests().length - 1
-    total.value = extra + 1
+    total.value = guests().length
+    const others = guests().slice(1).filter(isComing)
     for (const button of form.querySelectorAll('[name="add"]')) {
       const kind = button.value
       const limit = Number(kind === 'infant' ? form.dataset.maxInfant : form.dataset.maxGuest)
-      button.hidden = extra >= Number(form.dataset.maxExtra) || guests().filter(guest => guest.dataset.kind === kind).length >= limit
+      button.hidden = others.length >= Number(form.dataset.maxExtra) || others.filter(guest => guest.dataset.kind === kind).length >= limit
     }
+    // The contact person can leave when another adult can take over.
+    const leave = people.firstElementChild.querySelector('.remove-guest')
+    if (leave) leave.hidden = !others.some(guest => guest.dataset.kind === 'guest')
   }
 
   // Paint and example texts, for each guest as they arrive.
@@ -122,6 +129,44 @@ export function rsvp(page) {
     nameOf(guest).focus({preventScroll: true})
     guest.querySelector('.guest-toggle').scrollIntoView({block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth'})
   }
+  // A saved guest stays, as a quiet line with a way back. Only a guest who
+  // was just added goes away.
+  function setComing(guest, coming) {
+    guest.dataset.status = guest.querySelector('[name$="-status"]').value = coming ? 'coming' : 'not_coming'
+    if (!coming) fold(guest, false)
+    refresh()
+  }
+  async function leave(guest) {
+    await pigment(guest, {reverse: true, time: 280})
+    if (active === guest) active = null
+    setComing(guest, false)
+    guest.querySelector('[name="restore"]').focus({preventScroll: true})
+    await pigment(guest)
+  }
+  async function comeBack(guest) {
+    setComing(guest, true)
+    pigment(guest)
+    await openGuest(guest)
+    guest.querySelector('.guest-toggle').focus({preventScroll: true})
+  }
+  // When the contact person leaves, the server draws the form with the next
+  // adult in their place, and it is swapped in without a reload.
+  async function handOver(button) {
+    const data = new FormData(form)
+    data.set('remove', '0')
+    try {
+      const response = await fetch(location.pathname, {method: 'POST', body: data})
+      const next = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-page="rsvp"]')
+      if (!response.ok || !next) throw new Error('No form')
+      await pigment(people, {reverse: true, time: 280})
+      page.replaceWith(next)
+      rsvp(next)
+      next.querySelector('.guest-toggle').focus({preventScroll: true})
+      await pigment(next.querySelector('.people'))
+    } catch {
+      form.requestSubmit(button)
+    }
+  }
   async function remove(guest) {
     const next = guest.nextElementSibling ?? guest.previousElementSibling
     await pigment(guest, {reverse: true, time: 280})
@@ -141,8 +186,13 @@ export function rsvp(page) {
       add(button.value)
     } else if (button.name === 'remove') {
       event.preventDefault()
+      if (guest.dataset.kind === 'contact') return handOver(button)
+      if (guest.querySelector('[name$="-guest_id"]').value) return leave(guest)
       button.disabled = true
       remove(guest)
+    } else if (button.name === 'restore') {
+      event.preventDefault()
+      comeBack(guest)
     } else if (button.matches('.guest-toggle')) openGuest(active === guest ? null : guest)
   })
   form.addEventListener('input', event => {
@@ -182,9 +232,13 @@ export function rsvp(page) {
     error.hidden = false
     field.focus()
   }
+  // Sent twice, the second would look like somebody else with the same address.
+  let sent = false
+  addEventListener('pageshow', () => { sent = false })
   form.addEventListener('submit', event => {
-    if (event.submitter?.name || form.dataset.answer !== 'yes') return
-    for (const guest of guests()) {
+    if (event.submitter?.name) return
+    if (sent) return event.preventDefault()
+    for (const guest of form.dataset.answer === 'yes' ? guests().filter(isComing) : []) {
       const name = nameOf(guest), picker = guest.querySelector('.meal-picker')
       if (guest.dataset.kind !== 'contact' && !name.value.trim()) {
         event.preventDefault()
@@ -195,6 +249,7 @@ export function rsvp(page) {
         return pointOut(guest, picker.querySelector('input'), picker.querySelector('.field-error'))
       }
     }
+    sent = true
   })
 
   const messageToggle = form.querySelector('.message-toggle')

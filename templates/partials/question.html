@@ -1,0 +1,14 @@
+{% extends "partials/disclosure.html" %}
+{% load wedding %}
+{# A question that opens its answer: include with question and answer, and if wanted wash, address (a map link) and info (title, text, url, url_label: an "i" with a dialog). #}
+{% block kind %}question{% endblock %}
+{% block attributes %}data-wash="{{ wash|default:0 }}"{% endblock %}
+{% block id %}{{ "question-"|add:question|slugify }}{% endblock %}
+{% block panel_id %}{{ "question-"|add:question|slugify }}{% endblock %}
+{% block label %}{{ question }}{% endblock %}
+{% block panel %}<div class="question-body">
+    <p class="painted">{% with_contacts answer %}{% if info %} <button type="button" class="help needs-js" data-dialog="{{ "question-"|add:question|slugify }}-info" aria-label="Om {{ info.title|lower }}">i</button>{% endif %}</p>
+    {% if address %}<p class="question-extra">{% include "partials/map_link.html" %}</p>{% endif %}
+    {% if info %}<p class="question-extra without-js">{{ info.text }}{% if info.url %} <a class="text-link" href="{{ info.url }}">{{ info.url_label }}</a>{% endif %}</p>{% endif %}
+  </div>{% endblock %}
+{% block after %}{% if info %}{% include "partials/info_dialog.html" with id="question-"|add:question|slugify|add:"-info" title=info.title text=info.text url=info.url url_label=info.url_label %}{% endif %}{% endblock %}

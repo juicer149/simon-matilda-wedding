@@ -23,6 +23,7 @@
 .wedding-dialog::backdrop {background:var(--night); opacity:0; transition:opacity var(--dur-dialog-paper) ease}
 .wedding-dialog[data-visible] {opacity:1}
 .wedding-dialog[data-visible]::backdrop {opacity:.33}
+html:has(.wedding-dialog[open]) {overflow:hidden}
 .dialog-content {display:flow-root}
 .dialog-heading {gap:11px; margin:0 0 19px; font-size:23px; letter-spacing:.055em}
 .dialog-heading::before,.dialog-heading::after {flex:1}
@@ -37,3 +38,6 @@
   text-decoration-color:var(--gold);
   text-underline-offset:5px;
 }
+/* The "i" that opens a short explanation. */
+.help {position:relative; display:grid; place-items:center; width:44px; font:italic 600 21px var(--serif); color:#38566a}
+.help::before {content:""; position:absolute; width:24px; height:23px; border:1px solid #ae8249; border-radius:55% 48% 53% 47%; background:#dfb46b22; transform:rotate(-12deg)}

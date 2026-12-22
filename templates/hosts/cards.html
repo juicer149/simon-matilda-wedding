@@ -1,0 +1,75 @@
+{% extends "hosts/base.html" %}
+{% block title %}Kort{% endblock %}
+{% block content %}
+<h1 class="heading">Inbjudningskort</h1>
+
+<ul class="totals">
+  <li><b>{{ total }}</b> kort</li>
+  <li><b>{{ answered|length }}</b> har svarat</li>
+  <li><b>{{ suggested|length }}</b> att bekräfta</li>
+  <li><b>{{ waiting|length }}</b> utan svar</li>
+  <li><b>{{ loose|length }}</b> svar utan kort</li>
+</ul>
+
+<form class="paste" method="post" action="{% url 'hosts:add_cards' %}">
+  {% csrf_token %}
+  <label class="category" for="lines">Lägg till kort</label>
+  <p class="quiet">Ett kort per rad, namnen skilda med komma: Anna Berg, Erik Berg. Rader som redan finns hoppas över.</p>
+  <textarea id="lines" name="lines" rows="5" required></textarea>
+  <button class="button">Lägg till</button>
+</form>
+
+{% if suggested %}
+<section>
+  <h2 class="section-title">Att bekräfta</h2>
+  <p class="quiet">Namnen liknar varandra, eller finns på flera ställen. Är det samma sällskap?</p>
+  <ul class="card-list">
+    {% for card, replies in suggested %}
+    <li>
+      {% include "hosts/card_row.html" %}
+      {% for reply in replies %}
+      <div class="suggestion">
+        <span>Svar från <a href="{% url 'hosts:reply' reply.pk %}">{{ reply.names }}</a></span>
+        {% include "hosts/answer_suggestion.html" with submission=reply.pk back="" %}
+      </div>
+      {% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section>
+  <h2 class="section-title">Utan svar</h2>
+  <ul class="card-list">
+    {% for card in waiting %}<li>{% include "hosts/card_row.html" %}</li>{% empty %}<li class="quiet">Alla kort har ett svar eller ett förslag.</li>{% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2 class="section-title">Svar utan kort</h2>
+  <p class="quiet">Kan vara okända, eller någon vars kort saknas eller är felstavat. Öppna svaret för att koppla det till ett kort.</p>
+  <ul class="card-list">
+    {% for reply in loose %}
+    <li><a href="{% url 'hosts:reply' reply.pk %}">{{ reply.names }}</a>{% if reply.suggested %} <span class="tag">förslag finns ovan</span>{% endif %}</li>
+    {% empty %}<li class="quiet">Alla svar finns på ett kort.</li>{% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2 class="section-title">Har svarat</h2>
+  <ul class="card-list">
+    {% for card, replies in answered %}
+    <li>
+      {% include "hosts/card_row.html" %}
+      {% for reply in replies %}
+      <div class="suggestion">
+        <span><a href="{% url 'hosts:reply' reply.pk %}">{{ reply.names }}</a> · {% if reply.coming %}{{ reply.coming }} kommer{% else %}kommer inte{% endif %}{% if reply.how == "confirmed" %} · bekräftat av er{% endif %}</span>
+        {% include "hosts/undo_match.html" with answer=reply back="" %}
+      </div>
+      {% endfor %}
+    </li>
+    {% empty %}<li class="quiet">Inget kort har fått svar än.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

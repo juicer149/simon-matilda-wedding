@@ -1,0 +1,35 @@
+{% extends "hosts/base.html" %}
+{% block title %}{{ reply.contact.name }}{% endblock %}
+{% block content %}
+<h1 class="heading">{{ reply.contact.name }}</h1>
+<div class="reply-page">
+  {% include "hosts/reply_body.html" %}
+
+  <section id="kort">
+    <h2 class="section-title">Inbjudningskort</h2>
+    <ul class="card-list">
+      {% for card, answer in cards.linked %}
+      <li class="suggestion"><span>{{ card.names }}{% if answer.how == "confirmed" %} · kopplat av er{% else %} · namnet stämmer{% endif %}</span>
+        {% include "hosts/undo_match.html" with back="reply" %}
+      </li>
+      {% endfor %}
+      {% for card in cards.suggested %}
+      <li class="suggestion"><span>Förslag: {{ card.names }}</span>
+        {% include "hosts/answer_suggestion.html" with submission=reply.submission.pk back="reply" %}
+      </li>
+      {% endfor %}
+      {% if not cards.linked and not cards.suggested %}<li class="quiet">Svaret finns inte på något kort.</li>{% endif %}
+    </ul>
+    {% if cards.others %}
+    <form class="link-form" method="post" action="{% url 'hosts:add_match' %}">
+      {% csrf_token %}
+      <input type="hidden" name="submission" value="{{ reply.submission.pk }}"><input type="hidden" name="back" value="reply">
+      <label for="card">Koppla till ett kort</label>
+      <select id="card" name="card">{% for card in cards.others %}<option value="{{ card.pk }}">{{ card.names }}</option>{% endfor %}</select>
+      <button class="button">Koppla</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+<p class="filter-actions"><a class="text-link" href="{% url 'hosts:guests' %}">Till gästlistan</a></p>
+{% endblock %}

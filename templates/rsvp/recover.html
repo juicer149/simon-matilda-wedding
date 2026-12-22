@@ -1,18 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Ny länk till Mitt OSA{% endblock %}
+{% block title %}Din länk till Mitt OSA{% endblock %}
 {% block content %}
 <section class="note" data-page="recover">
-  <h1 class="heading">Ny länk</h1>
+  <h1 class="heading">Din länk</h1>
   {% if sent_to %}
-  <p role="status">Om {{ sent_to }} har svarat är en ny länk på väg. Titta i skräpposten om den dröjer.</p>
+  <p role="status">Om {{ sent_to }} har svarat är länken på väg. Titta i skräpposten om den dröjer.</p>
   {% else %}
-  <p>Skriv mejladressen du svarade med, så skickar vi en ny länk till Mitt OSA.</p>
-  <form method="post" novalidate>
+  {% if old_link %}<p role="alert">Länken gäller inte längre. Kanske har du fått en nyare i ett senare mejl?</p>{% endif %}
+  <p>Skriv mejladressen du svarade med, så skickar vi din länk till Mitt OSA igen.</p>
+  <form method="post" action="{% url 'recover' %}" novalidate>
     {% csrf_token %}
     {% include "partials/field.html" with field=form.email wash=2 missing="" %}
+    {% if ask_check %}<p class="field-error" role="alert">Vi behöver se att du inte är en robot. Vänta tills rutan här under är klar och tryck sedan på Skicka länk.</p>{% endif %}
+    {% if check %}{% include "protection/turnstile.html" %}{% endif %}
     <button class="action">Skicka länk</button>
   </form>
   {% endif %}
-  <p class="sub small">Provläge · Inga mejl skickas</p>
 </section>
 {% endblock %}

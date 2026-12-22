@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{# For Simon and Matilda. locked_minutes: too many tries, no form for a while. #}
+{% block title %}Logga in{% endblock %}
+{% block content %}
+<section class="note" data-page="login">
+  <h1 class="heading">{% if locked_minutes %}En liten paus{% else %}Logga in{% endif %}</h1>
+  {% if locked_minutes %}
+  <p role="status">Det blev för många försök. Vänta {{ locked_minutes }} minuter och försök sedan igen.</p>
+  <a class="action" href="{% url 'hosts:login' %}">Tillbaka</a>
+  {% else %}
+  <p>För brudparet.</p>
+  <form method="post" action="{% url 'hosts:login' %}" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% include "partials/field.html" with field=form.username wash=4 missing="" %}
+    {% include "partials/field.html" with field=form.password wash=2 missing="" %}
+    {% for error in form.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+    {% if form.check %}{% include "protection/turnstile.html" %}{% endif %}
+    <button class="action">Logga in</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

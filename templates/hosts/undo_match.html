@@ -1,0 +1,6 @@
+{# Undo a host's own link, or say no to one made by an exact name: card, answer, back. #}
+{% if answer.how == "confirmed" %}
+<form method="post" action="{% url 'hosts:remove_match' answer.match.pk %}">{% csrf_token %}<input type="hidden" name="back" value="{{ back }}"><button class="button plain">Ta bort kopplingen</button></form>
+{% else %}
+<form method="post" action="{% url 'hosts:dismiss_match' %}">{% csrf_token %}<input type="hidden" name="card" value="{{ card.pk }}"><input type="hidden" name="submission" value="{{ answer.pk }}"><input type="hidden" name="back" value="{{ back }}"><button class="button plain">Stämmer inte</button></form>
+{% endif %}

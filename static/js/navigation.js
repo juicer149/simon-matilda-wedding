@@ -27,13 +27,17 @@ export function navigation(mount) {
 
   const menuOf = root => [...root.querySelectorAll('.site-nav a')].map(link => link.getAttribute('href')).join()
 
+  // A page with a script of its own (Cloudflare's check) only works when it is
+  // loaded for real, also on the way back to it.
+  const ownScript = root => root.querySelector('script[src]')
+
   async function load(path) {
     if (kept.has(path)) return kept.get(path)
     const response = await fetch(path, {headers: {Accept: 'text/html'}})
     const next = new DOMParser().parseFromString(await response.text(), 'text/html')
     const nodes = next.querySelector('#content')
     // An error, another layout, a redirect or a changed menu: a real load.
-    if (!response.ok || response.redirected || !nodes || menuOf(next) !== menuOf(document)) return null
+    if (!response.ok || response.redirected || !nodes || menuOf(next) !== menuOf(document) || ownScript(nodes)) return null
     return {path, title: next.title, view: next.querySelector('.site-nav [aria-current]')?.dataset.view, nodes: [...nodes.childNodes], fresh: true, scroll: 0}
   }
 
@@ -52,7 +56,9 @@ export function navigation(mount) {
       push ? location.assign(path) : location.reload()
       return
     }
-    kept.set(shown.path, {...shown, nodes: [...content.childNodes], scroll: scrollY})
+    // The back button works with a dialog open: do not keep the page like that.
+    document.querySelector('.wedding-dialog[open]')?.close()
+    if (!ownScript(content)) kept.set(shown.path, {...shown, nodes: [...content.childNodes], scroll: scrollY})
     content.replaceChildren(...page.nodes)
     shown = {path, title: page.title, view: page.view}
     if (push) history.pushState(null, '', path)

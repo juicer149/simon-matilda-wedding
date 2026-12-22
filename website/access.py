@@ -1,17 +1,18 @@
 """What a visitor may do with the RSVP.
 
-Every card carries the same QR code, so a visit can be known to come from an
-invitation but not from whom; guests give their name and email instead. For
-now an invitation is remembered in the session once the card has been opened,
-which decides what the menu shows but is no protection.
+Every card carries the same guest code, so a visit can be known to come from
+an invitation but not from whom; guests give their name and email instead.
+Invited means having given the code in use now (protection/). A browser that
+has already replied keeps Mitt OSA without it.
 """
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
 
-INVITED = 'invited'
-ANSWER = 'rsvp'
+from protection.code import has_code
+from rsvp import links, services
+
 PREVIEW_CLOSED = 'preview_closed'
 
 
@@ -22,18 +23,22 @@ def venue_now():
 def is_open(request):
     if settings.DESIGN_PREVIEW and request.session.get(PREVIEW_CLOSED):
         return False
-    deadline = settings.RSVP_DEADLINE_DATE
-    return deadline is None or venue_now().date() <= deadline
+    return services.before_deadline(venue_now())
 
 
 def answer(request):
-    return request.session.get(ANSWER)
+    """The saved reply (rsvp.Submission) this browser has opened, or None."""
+    return links.reply(request)
+
+
+def is_invited(request):
+    return has_code(request)
 
 
 def rsvp_page(request):
     """The RSVP page the menu leads to, or None when it shows no RSVP."""
     if answer(request):
         return 'my_rsvp'
-    if request.session.get(INVITED) and is_open(request):
+    if is_invited(request) and is_open(request):
         return 'rsvp'
     return None

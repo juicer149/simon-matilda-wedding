@@ -1,6 +1,12 @@
-"""The painted parts whose shape depends on their place in a list."""
+"""The painted parts whose shape depends on their place in a list, and the
+links to people who can be contacted."""
+import re
+
 from django import template
-from django.utils.html import format_html
+from django.conf import settings
+from django.utils.html import format_html, format_html_join
+
+from protection.code import has_code
 
 register = template.Library()
 
@@ -37,6 +43,27 @@ def flower_place(order):
 def painting(name):
     place = PAINTINGS.index(name)
     return format_html('<span class="art" style="--place:{}% {}%" aria-hidden="true"></span>', place % 3 * 50, place // 3 * 100)
+
+
+# What a contact's link may be: nothing that can run a script.
+CONTACT_SCHEMES = ('sms:', 'tel:', 'mailto:', 'https:')
+
+
+@register.simple_tag(takes_context=True)
+def with_contacts(context, text):
+    """text, with the toastmasters' names as links for those who have the code."""
+    contacts = {
+        name.strip(): link.strip() for name, link in settings.TOASTMASTER_CONTACTS.items()
+        if name.strip() and link.strip().lower().startswith(CONTACT_SCHEMES)
+    }
+    if not contacts or not has_code(context['request']):
+        return text
+    # With a group in the pattern, every second part is a name.
+    parts = re.split(rf'\b({"|".join(map(re.escape, contacts))})\b', text)
+    return format_html_join('', '{}', (
+        (format_html('<a class="text-link contact" href="{}">{}</a>', contacts[part], part) if i % 2 else part,)
+        for i, part in enumerate(parts)
+    ))
 
 
 @register.filter

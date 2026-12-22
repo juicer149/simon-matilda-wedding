@@ -5,7 +5,7 @@ from django.conf import settings
 from . import access
 
 PREVIEW_TIMES = (
-    ('', 'Aktuell tid'), ('-1', 'Före bröllopet'), ('750', '12.30 · Vigsel'), ('990', '16.30 · Mingel'),
+    ('', 'Aktuell tid'), ('-1', 'Före bröllopet'), ('558', '09.18 · Bröllopsdagen'), ('750', '12.30 · Vigsel'), ('990', '16.30 · Mingel'),
     ('1110', '18.30 · Middag'), ('1350', '22.30 · Fest'), ('1575', '02.15 · Hemresa'),
 )
 RSVP_PAGES = {'rsvp', 'receipt', 'my_rsvp', 'recover'}

@@ -1,6 +1,6 @@
 // The paper dialogs. A button with data-dialog="<id>" opens one: the paper
 // first, then its text is painted in. Closing runs it backwards. The page
-// behind never scrolls.
+// behind never scrolls (dialog.css).
 import {duration, paint, reduced} from './motion.js'
 
 const wait = time => new Promise(resolve => setTimeout(resolve, time))
@@ -8,7 +8,7 @@ export const dialogOpen = () => Boolean(document.querySelector('.wedding-dialog[
 
 function paperDialog(dialog) {
   const content = dialog.querySelector('.dialog-content')
-  let progress = 0, turn = 0, closing = false, opener, scroll, overflow
+  let progress = 0, turn = 0, closing = false, opener, scroll
 
   // Resolves when done, or at once when a newer move has taken over.
   function paintTo(target, time) {
@@ -33,10 +33,10 @@ function paperDialog(dialog) {
     await paintTo(0, duration('--dur-dialog-out'))
     delete dialog.dataset.visible
     await wait(duration('--dur-dialog-paper'))
-    dialog.close()
-    document.documentElement.style.overflow = overflow
-    keepScroll()
     closing = false
+    if (!dialog.open) return   // the page was left meanwhile
+    dialog.close()
+    keepScroll()
     opener?.focus({preventScroll: true})
   }
 
@@ -44,8 +44,6 @@ function paperDialog(dialog) {
     if (dialog.open) return
     opener = trigger
     scroll = {x: scrollX, y: scrollY}
-    overflow = document.documentElement.style.overflow
-    document.documentElement.style.overflow = 'hidden'
     progress = 0
     paint(content, 0, reduced.matches)
     dialog.showModal()
@@ -56,6 +54,8 @@ function paperDialog(dialog) {
     if (!closing && dialog.open) paintTo(1, duration('--dur-dialog-in'))
   }
 
+  // Also when navigation.js closes it at once.
+  dialog.addEventListener('close', () => { delete dialog.dataset.visible })
   dialog.addEventListener('cancel', event => {
     event.preventDefault()
     close()

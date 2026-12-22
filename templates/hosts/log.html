@@ -1,0 +1,51 @@
+{% extends "hosts/base.html" %}
+{% block title %}Logg{% endblock %}
+{% block content %}
+<h1 class="heading">Logg</h1>
+
+<ul class="chips" aria-label="Filtrera händelser">
+  <li><a class="chip" href="?"{% if not kind %} aria-current="true"{% endif %}>Allt</a></li>
+  {% for value, name in kinds %}<li><a class="chip" href="?typ={{ value|urlencode }}"{% if kind == value %} aria-current="true"{% endif %}>{{ name }}</a></li>{% endfor %}
+</ul>
+
+<ul class="log">
+  {% for event in events %}
+  <li>
+    <time datetime="{{ event.at|date:'c' }}">{{ event.at|date:"j b H:i" }}</time>
+    <span><b>{{ event.what }}</b>{% if event.subject %}: {{ event.subject }}{% endif %}{% if event.extra %} ({{ event.extra }}){% endif %}</span>
+    <span class="quiet">{{ event.who }}</span>
+  </li>
+  {% empty %}<li class="quiet">Inget har hänt än.</li>{% endfor %}
+</ul>
+
+{% if page.paginator.num_pages > 1 %}
+<p class="pager">
+  {% if page.has_previous %}<a class="text-link" href="?sida={{ page.previous_page_number }}{% if kind %}&amp;typ={{ kind|urlencode }}{% endif %}">Nyare</a>{% endif %}
+  <span>Sida {{ page.number }} av {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="text-link" href="?sida={{ page.next_page_number }}{% if kind %}&amp;typ={{ kind|urlencode }}{% endif %}">Äldre</a>{% endif %}
+</p>
+{% endif %}
+
+<div class="usage">
+  <section>
+    <h2 class="section-title">Visningar per sida</h2>
+    <p class="quiet">De senaste 30 dagarna. {{ visits }} olika besök.</p>
+    {% if pages %}
+    <table class="bars">
+      <thead><tr><th>Sida</th><th>Visningar</th></tr></thead>
+      <tbody>{% for row in pages %}<tr><th scope="row">{{ row.title }}</th><td><span class="bar" style="--share:{{ row.share }}%"></span>{{ row.views }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+  </section>
+  <section>
+    <h2 class="section-title">Besök per dag</h2>
+    <p class="quiet">Ett besök är en webbläsare som angett gästkoden. Visningar räknar alla.</p>
+    {% if days %}
+    <table class="bars">
+      <thead><tr><th>Dag</th><th>Besök</th><th>Visningar</th></tr></thead>
+      <tbody>{% for row in days %}<tr><th scope="row">{{ row.day|date:"j b" }}</th><td><span class="bar" style="--share:{{ row.share }}%"></span>{{ row.visits }}</td><td>{{ row.views }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="quiet">Inga besök än.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

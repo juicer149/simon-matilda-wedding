@@ -2,13 +2,23 @@
 // the interpreter and CHROME_PATH the browser.
 const {describe, test, before, after} = require('node:test')
 const assert = require('node:assert/strict')
-const {spawn} = require('node:child_process')
+const {spawn, execFileSync} = require('node:child_process')
+const fs = require('node:fs')
 const net = require('node:net')
+const os = require('node:os')
 const path = require('node:path')
 const {chromium} = require('playwright-core')
 
 const ROOT = path.resolve(__dirname, '../..')
 let server, browser, base
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wedding-'))
+const python = process.env.PYTHON ?? 'python3'
+// A database of its own, and SQLite whatever the shell says.
+const env = {
+  ...process.env, PGHOST: '', SQLITE_PATH: path.join(folder, 'db.sqlite3'), DJANGO_DEBUG: '1', DJANGO_SECRET_KEY: 'browser-tests',
+  GUEST_CODE: '123456', TOASTMASTER_CONTACTS: '', RSVP_MAX_EXTRA_GUESTS: '2', RSVP_DEADLINE_DATE: '',
+  DJANGO_SETTINGS_MODULE: 'website.tests.browser_settings',
+}
 
 before(async () => {
   const port = await new Promise(resolve => {
@@ -18,9 +28,9 @@ before(async () => {
     })
   })
   base = `http://127.0.0.1:${port}`
-  server = spawn(process.env.PYTHON ?? 'python3', ['manage.py', 'runserver', '--noreload', `127.0.0.1:${port}`], {
-    cwd: ROOT, stdio: 'ignore',
-    env: {...process.env, DJANGO_DEBUG: '1', DJANGO_SECRET_KEY: 'browser-tests', RSVP_MAX_EXTRA_GUESTS: '2', RSVP_DEADLINE_DATE: ''},
+  execFileSync(python, ['manage.py', 'migrate', '-v', '0'], {cwd: ROOT, env})
+  server = spawn(python, ['manage.py', 'runserver', '--noreload', `127.0.0.1:${port}`], {
+    cwd: ROOT, stdio: 'ignore', env,
   })
   for (let i = 0; ; i++) {
     if (server.exitCode !== null || i > 100) throw new Error('The Django server did not start')
@@ -35,17 +45,23 @@ before(async () => {
 after(async () => {
   await browser?.close()
   server?.kill()
+  fs.rmSync(folder, {recursive: true, force: true})
 })
+
+// Tries are counted per network, so every visit comes from one of its own,
+// except those about the guest code: they build on each other's wrong codes.
+let visits = 0
+const sameNetwork = {extraHTTPHeaders: {'X-Real-IP': '203.0.113.250'}}
 
 // A visit of its own that must end without script errors or missing files.
 function visit(name, options, steps) {
   test(name, {timeout: 40000}, async () => {
-    const context = await browser.newContext({viewport: {width: 375, height: 800}, locale: 'sv-SE', ...options})
+    const context = await browser.newContext({viewport: {width: 375, height: 800}, locale: 'sv-SE', extraHTTPHeaders: {'X-Real-IP': `203.0.113.${++visits}`}, ...options})
     const page = await context.newPage()
     page.setDefaultTimeout(9000)
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    page.on('response', response => response.status() >= 400 && response.status() !== 422 && !/favicon/.test(response.url()) && errors.push(`${response.status()} ${response.url()}`))
+    page.on('response', response => response.status() >= 400 && ![409, 422].includes(response.status()) && !/favicon/.test(response.url()) && errors.push(`${response.status()} ${response.url()}`))
     try {
       await steps(page)
       assert.deepEqual(errors, [])
@@ -53,7 +69,7 @@ function visit(name, options, steps) {
   })
 }
 const invited = async page => {
-  await page.request.get(base + '/inbjudan/')
+  await page.request.get(base + '/osa/123456/')     // the QR code's address
   await page.goto(base + '/osa/')
 }
 const painted = page => page.waitForFunction(() => !document.querySelector('#content').style.maskImage && document.querySelector('#content').style.visibility !== 'hidden')
@@ -62,13 +78,29 @@ const go = async (page, view) => {
   await page.locator(`[data-page="${view}"]`).waitFor()
   await painted(page)
 }
+// Each visit has an address of its own: they share a database.
+async function reply(page, email, {companion} = {}) {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
+  await page.getByRole('textbox', {name: 'Mejl'}).fill(email)
+  await page.getByRole('radio', {name: 'Kött'}).check()
+  if (companion) {
+    await page.getByRole('button', {name: 'Lägg till gäst'}).click()
+    const second = page.locator('.guest-card').nth(1)
+    await second.getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
+    await second.getByRole('radio', {name: 'Fisk'}).check()
+  }
+  await page.getByRole('button', {name: 'Skicka svar'}).last().click()
+  await page.getByText('Tack för ditt svar!').waitFor()
+}
 const still = {reducedMotion: 'reduce'}
 
 // Every visit has its own session, so they can run side by side.
 describe('the guide', {concurrency: 3}, () => {
 
 visit('the card is painted in, dissolves into the form, and comes back', {}, async page => {
-  await page.goto(base + '/inbjudan/')
+  await page.goto(base + '/osa/123456/')
   await page.waitForFunction(() => document.documentElement.dataset.card === 'ready')
   await page.mouse.wheel(0, 500)
   assert.equal(new URL(page.url()).pathname, '/inbjudan/')
@@ -88,7 +120,7 @@ visit('the header stays and pages keep their state between visits', {}, async pa
   assert.equal(await page.title(), 'Bra att veta · Simon & Matilda')
   assert.equal(await page.locator('.question.open').count(), 1)
   await page.getByRole('button', {name: 'Är barn välkomna?'}).click()
-  await page.waitForFunction(() => document.querySelectorAll('.question.open').length === 1 && document.querySelector('#question-4').offsetHeight > 60)
+  await page.waitForFunction(() => document.querySelectorAll('.question.open').length === 1 && document.querySelector('#question-ar-barn-valkomna').offsetHeight > 60)
   await go(page, 'program')
   await go(page, 'info')
   assert.equal(await page.getByRole('button', {name: 'Är barn välkomna?'}).getAttribute('aria-expanded'), 'true')
@@ -129,13 +161,13 @@ visit('a dialog opens in the middle, never scrolls the page and gives focus back
   assert.equal(await trigger.evaluate(node => node === document.activeElement), true)
 })
 
-visit('a party of three replies, removes one and saves again', still, async page => {
+visit('a party of three replies, one drops out and comes back', still, async page => {
   await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   const guests = page.locator('.guest-card')
   assert.match(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).getAttribute('placeholder'), /^\S+ \S+$/)
   await guests.nth(0).getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
-  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('astrid@example.se')
+  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('trio@example.se')
   await guests.nth(0).getByRole('radio', {name: 'Fisk'}).check()
   await page.getByRole('button', {name: 'Lägg till gäst'}).click()
   await page.getByRole('button', {name: 'Har du ett spädbarn?'}).click()
@@ -156,14 +188,76 @@ visit('a party of three replies, removes one and saves again', still, async page
   assert.match(await guests.nth(1).locator('.guest-toggle').innerText(), /Nils Provsson/)
   await guests.nth(1).locator('.guest-toggle').click()
   assert.equal(await guests.nth(1).getByRole('radio', {name: 'Vegetariskt'}).isChecked(), true)
-  await guests.nth(1).getByRole('button', {name: 'Ta bort gäst'}).click()
-  await page.waitForFunction(() => document.querySelectorAll('.guest-card').length === 2)
+  await guests.nth(1).getByRole('button', {name: 'Kan inte komma längre'}).click()
+  await page.getByText('Nils Provsson kommer inte').waitFor()
+  assert.equal(await page.getByRole('button', {name: 'Lägg till gäst'}).isVisible(), true)
+  await page.getByRole('button', {name: 'Spara ändringar'}).click()
+  await page.waitForURL('**/osa/tack/')
+
+  // The line is still there next time, and his choices come back with him.
+  await page.goto(base + '/osa/mitt/')
+  assert.equal(await guests.nth(1).locator('.guest-toggle').isVisible(), false)
+  assert.equal(await guests.nth(0).getByRole('button', {name: 'Kan inte komma längre'}).isVisible(), false)
+  await page.getByRole('button', {name: 'Ändra till kommer'}).click()
+  assert.equal(await guests.nth(1).getByRole('radio', {name: 'Vegetariskt'}).isChecked(), true)
+  assert.equal(await page.locator('[name="add"]:visible').count(), 0)
   await page.getByRole('button', {name: 'Spara ändringar'}).click()
   await page.waitForURL('**/osa/tack/')
   await page.goto(base + '/osa/mitt/')
-  assert.equal(await guests.count(), 2)
-  assert.equal(await guests.nth(1).getAttribute('data-kind'), 'infant')
+  assert.equal(await page.locator('[data-status="coming"]').count(), 3)
+  assert.equal(await guests.nth(2).getAttribute('data-kind'), 'infant')
+  assert.equal(await guests.nth(2).locator('.bus').count(), 0)
+})
+
+visit('the contact person leaves and the companion takes over', {}, async page => {
+  await reply(page, 'par@example.se', {companion: true})
+  await page.goto(base + '/osa/mitt/')
+  await painted(page)
+  const guests = page.locator('.guest-card')
+  await page.evaluate(() => { document.querySelector('.masthead').dataset.same = '1' })
+  await page.getByRole('textbox', {name: 'Mejl'}).fill('par@example.se')
+  await guests.nth(0).getByRole('button', {name: 'Kan inte komma längre'}).click()
+  await page.getByText('Astrid Exempel kommer inte').waitFor()
+  assert.equal(await page.locator('.masthead').getAttribute('data-same'), '1')
+  assert.equal(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).inputValue(), 'Nils Provsson')
+  assert.equal(await page.getByRole('textbox', {name: 'Mejl'}).inputValue(), 'par@example.se')
   assert.equal(await guests.nth(0).getByRole('radio', {name: 'Fisk'}).isChecked(), true)
+  await page.getByRole('button', {name: 'Spara ändringar'}).click()
+  await page.waitForURL('**/osa/tack/')
+  await page.goto(base + '/osa/mitt/')
+  assert.equal(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).inputValue(), 'Nils Provsson')
+  assert.equal(await page.getByText('Astrid Exempel kommer inte').isVisible(), true)
+})
+
+visit('dropping out and coming back works without JavaScript', {javaScriptEnabled: false}, async page => {
+  await reply(page, 'utan-skript@example.se', {companion: true})
+  await page.goto(base + '/osa/mitt/')
+  const save = page.getByRole('button', {name: 'Spara ändringar'})
+  await page.getByRole('button', {name: 'Kan inte komma längre'}).last().click()
+  await page.getByText('Nils Provsson kommer inte').waitFor()
+  await save.click()
+  await page.getByText('Tack för ditt svar!').waitFor()
+  await page.goto(base + '/osa/mitt/')
+  await page.getByRole('button', {name: 'Ändra till kommer'}).click()
+  await page.getByRole('button', {name: 'Kan inte komma längre'}).first().click()
+  await page.getByText('Astrid Exempel kommer inte').waitFor()
+  assert.equal(await page.getByRole('textbox', {name: 'Namn'}).first().inputValue(), 'Nils Provsson')
+  await save.click()
+  await page.getByText('Tack för ditt svar!').waitFor()
+})
+
+visit('a form from an older tab is not saved over a newer reply', {}, async page => {
+  await reply(page, 'flikar@example.se')
+  await page.goto(base + '/osa/mitt/')
+  const other = await page.context().newPage()
+  await other.goto(base + '/osa/mitt/')
+  await other.getByRole('radio', {name: 'Vegetariskt'}).check()
+  await other.getByRole('button', {name: 'Spara ändringar'}).click()
+  await other.waitForURL('**/osa/tack/')
+  await page.getByRole('radio', {name: 'Kött'}).check()
+  await page.getByRole('button', {name: 'Spara ändringar'}).click()
+  await page.getByText('Svaret har ändrats').waitFor()
+  assert.equal(await page.getByRole('radio', {name: 'Vegetariskt'}).isChecked(), true)
 })
 
 visit('an error from the server opens the guest it concerns', still, async page => {
@@ -197,14 +291,87 @@ visit('the dinner is open during the dinner, on an offshoot growing upwards', {}
   assert.equal(await dinner.locator('[aria-current="time"]').count(), 1)
 })
 
+visit('the dress code opens in a dialog, also after moving between pages', still, async page => {
+  await page.goto(base + '/')
+  await go(page, 'info')
+  await page.getByRole('button', {name: 'Vad är klädkoden?'}).click()
+  const trigger = page.getByRole('button', {name: 'Om kavaj'})
+  await trigger.click()
+  const dialog = page.getByRole('dialog', {name: 'Kavaj'})
+  await dialog.getByText('En kostym med skjorta').waitFor()
+  assert.equal(await dialog.getByRole('link', {name: 'Läs mer om kavaj'}).getAttribute('href'), 'https://www.kladkoder.nu/kavaj/')
+  await dialog.getByRole('button', {name: 'Stäng'}).click()
+  await dialog.waitFor({state: 'hidden'})
+  assert.equal(await trigger.evaluate(node => node === document.activeElement), true)
+})
+
+visit('the back button leaves an open dialog and the page can scroll again', {}, async page => {
+  const overflow = () => page.evaluate(() => getComputedStyle(document.documentElement).overflowY)
+  await page.goto(base + '/')
+  await go(page, 'info')
+  await page.getByRole('button', {name: 'Vad är klädkoden?'}).click()
+  const trigger = page.getByRole('button', {name: 'Om kavaj'})
+  await trigger.click()
+  await page.getByRole('dialog').waitFor()
+  assert.equal(await overflow(), 'hidden')
+  await page.goBack()
+  await page.locator('[data-page="home"]').waitFor()
+  assert.notEqual(await overflow(), 'hidden')
+  await painted(page)
+  await page.goForward()
+  await page.locator('[data-page="info"]').waitFor()
+  await painted(page)
+  assert.equal(await page.locator('dialog[open]').count(), 0)
+  await trigger.click()
+  await page.getByRole('dialog', {name: 'Kavaj'}).getByRole('button', {name: 'Stäng'}).click()
+  await page.getByRole('dialog').waitFor({state: 'hidden'})
+})
+
+const phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'
+for (const [device, userAgent, start] of [['iPhone', phone, 'https://maps.apple.com/?q=Vapn'], ['Android', 'Mozilla/5.0 (Linux; Android 15)', 'https://www.google.com/maps/search/?api=1&query=Vapn']]) {
+  visit(`an address opens the maps of ${device}`, {userAgent, ...still}, async page => {
+    await page.goto(base + '/')
+    await go(page, 'info')
+    assert((await page.locator('[data-map^="Vapn"]').getAttribute('href')).startsWith(start))
+    await go(page, 'program')
+    assert((await page.locator('[data-map^="Vapn"]').getAttribute('href')).startsWith(start))
+  })
+}
+
+visit('the count shows hours on the wedding day without moving the line below', still, async page => {
+  // Measured within the count: the preview bar pushes the whole page down.
+  const top = () => page.locator('.until').evaluate(node => node.offsetTop)
+  await page.goto(base + '/')
+  const before = await top()
+  await page.goto(base + '/forhandsvisning/?minutes=558&next=/')
+  assert.equal(await page.locator('.days').textContent(), '3 tim 12 min')
+  assert(Math.abs(await top() - before) < 1)
+  await page.goto(base + '/forhandsvisning/?minutes=750&next=/')
+  assert.equal(await page.locator('.days').textContent(), 'Idag')
+})
+
+visit('the count keeps up with the clock', still, async page => {
+  await page.clock.install({time: new Date('2027-08-07T12:28:30+02:00')})
+  await page.goto(base + '/')
+  await page.waitForFunction(() => document.querySelector('.days').textContent === '2 min')
+  await page.clock.runFor(60000)
+  assert.equal(await page.locator('.days').textContent(), '1 min')
+  await page.clock.runFor(60000)
+  assert.equal(await page.locator('.days').textContent(), 'Idag')
+})
+
 visit('everything can be read and sent without JavaScript', {javaScriptEnabled: false}, async page => {
   await page.goto(base + '/bra-att-veta/')
-  assert.equal(await page.getByText('Vi vill gärna fira i vuxet sällskap.').isVisible(), true)
+  assert.equal(await page.getByText('den här dagen vill vi gärna fira i vuxet sällskap').isVisible(), true)
+  assert.equal(await page.getByRole('link', {name: 'Läs mer om kavaj'}).isVisible(), true)
+  assert.equal(await page.locator('.help:visible').count(), 0)
   await page.goto(base + '/inbjudan/')
   await page.getByRole('link', {name: 'OSA', exact: true}).click()
+  await page.getByRole('textbox', {name: 'Kod'}).fill('123456')
+  await page.getByRole('button', {name: 'Fortsätt'}).click()
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
-  await page.getByRole('textbox', {name: 'Mejl'}).fill('astrid@example.se')
+  await page.getByRole('textbox', {name: 'Mejl'}).fill('utan@example.se')
   await page.getByRole('radio', {name: 'Kött'}).check()
   await page.getByRole('button', {name: 'Lägg till gäst'}).click()
   const second = page.locator('.guest-card').nth(1)
@@ -216,10 +383,24 @@ visit('everything can be read and sent without JavaScript', {javaScriptEnabled: 
 
 for (const width of [320, 375, 1280]) {
   visit(`nothing is wider than the page at ${width}px`, {viewport: {width, height: 800}, ...still}, async page => {
-    await page.request.get(base + '/inbjudan/')
-    for (const address of ['/', '/program/', '/bra-att-veta/', '/osa/', '/osa/ny-lank/']) {
+    await page.goto(base + '/kod/')
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.request.get(base + '/osa/123456/')
+    for (const address of ['/', '/program/', '/bra-att-veta/', '/osa/', '/osa/ny-lank/', '/vardar/logga-in/']) {
       await page.goto(base + address)
       if (address === '/osa/') await page.locator('[name="attending"]').first().check()
+      if (address === '/bra-att-veta/') {
+        for (const toggle of await page.locator('.disclosure-toggle').all()) {
+          await toggle.click()
+          await inside(page, address + await toggle.textContent())
+        }
+      }
+      await inside(page, address)
+    }
+  })
+}
+
+async function inside(page, address) {
       const wide = await page.evaluate(() => {
         const sheet = document.querySelector('.page').getBoundingClientRect()
         return [...document.querySelectorAll('.page :is(a,button,h1,h2,p,strong,.field,.dish-name)')].filter(node => {
@@ -228,8 +409,177 @@ for (const width of [320, 375, 1280]) {
         }).map(node => node.className + ':' + node.textContent.trim().slice(0, 30))
       })
       assert.deepEqual(wide, [], address)
+}
+
+})
+
+// Last and one at a time: wrong codes are counted together.
+describe('the guest code', () => {
+
+const give = async (page, code) => {
+  await page.getByRole('textbox', {name: 'Kod'}).fill(code)
+  await page.getByRole('button', {name: 'Fortsätt'}).click()
+}
+const cloudflare = 'https://challenges.cloudflare.com/**'
+
+visit('the code opens the RSVP, also after a wrong one', {...sameNetwork, ...still}, async page => {
+  await page.goto(base + '/osa/')
+  assert.equal(new URL(page.url()).pathname, '/kod/')
+  const field = page.getByRole('textbox', {name: 'Kod'})
+  assert.equal(await field.getAttribute('inputmode'), 'numeric')
+  await give(page, '999999')
+  await page.getByText('Den koden stämmer inte.').waitFor()
+  assert.equal(await field.inputValue(), '999999')
+  await give(page, '123 456')
+  await page.waitForURL('**/osa/')
+  await page.getByText('Kan du komma på festen?').waitFor()
+})
+
+visit('after three wrong codes a link shows the check and says nothing about the code', {...sameNetwork, viewport: {width: 320, height: 800}, ...still}, async page => {
+  const asked = []
+  await page.route(cloudflare, route => {
+    asked.push(route.request().headers())
+    route.fulfill({contentType: 'text/javascript', body: `
+      const box = document.querySelector('.cf-turnstile')
+      box.innerHTML = '<div style="width:300px;height:65px"></div><input type="hidden" name="cf-turnstile-response" value="">'`})
+  })
+  await page.goto(base + '/osa/999999/')
+  await page.getByText('Koden i länken stämmer inte.').waitFor()
+  assert.equal(asked.length, 0)
+  await give(page, '999999')
+  await page.locator('.cf-turnstile input').waitFor({state: 'attached'})
+  await page.locator('.check-help').waitFor({state: 'hidden'})
+
+  await page.goto(base + '/osa/123456/')
+  assert.equal(await page.getByRole('textbox', {name: 'Kod'}).inputValue(), '123456')
+  await page.locator('.cf-turnstile input').waitFor({state: 'attached'})
+  const box = await page.locator('.cf-turnstile').boundingBox()
+  assert(box.x >= 0 && box.width >= 300 && box.x + box.width <= 320)
+  await page.getByRole('button', {name: 'Fortsätt'}).click()
+  await page.waitForURL('**/kod/')
+  await page.getByText('Vi behöver se att du inte är en robot.').waitFor()
+  assert(asked.every(headers => !/\d{6}/.test(headers.referer ?? '')), 'the code is not told to Cloudflare')
+
+  // Away and back: the check only works in a page loaded for real.
+  await page.locator('.masthead [data-view="program"]').click()
+  await page.locator('[data-page="program"]').waitFor()
+  await page.goBack()
+  await page.locator('.cf-turnstile input').waitFor({state: 'attached'})
+})
+
+visit('a check that never shows is explained', {...sameNetwork, ...still}, async page => {
+  await page.route(cloudflare, route => route.abort())
+  await page.goto(base + '/kod/')
+  const help = page.getByText('Syns ingen ruta här?')
+  assert.equal(await help.isVisible(), false)
+  await help.waitFor()
+})
+
+visit('without JavaScript the check says what it needs', {...sameNetwork, javaScriptEnabled: false}, async page => {
+  await page.route(cloudflare, route => route.abort())
+  await page.goto(base + '/kod/')
+  assert.equal(await page.locator('.check noscript p').isVisible(), true)
+  assert.equal(await page.getByText('Syns ingen ruta här?').isVisible(), false)
+})
+
+})
+
+// The hosts' pages, with replies of their own in the shared database.
+describe('the hosts', () => {
+
+const password = 'ett-langt-testlosen'
+before(() => {
+  execFileSync(python, ['manage.py', 'createsuperuser', '--noinput', '--username', 'vard', '--email', 'vard@example.se'], {
+    cwd: ROOT, stdio: 'ignore', env: {...env, DJANGO_SUPERUSER_PASSWORD: password},
+  })
+  execFileSync(python, ['manage.py', 'seed_demo'], {cwd: ROOT, stdio: 'ignore', env})
+})
+
+async function logIn(page) {
+  await page.goto(base + '/vardar/')
+  await page.getByRole('textbox', {name: 'Namn'}).fill('vard')
+  await page.getByLabel('Lösenord').fill(password)
+  await page.getByRole('button', {name: 'Logga in'}).click()
+  await page.getByRole('heading', {name: 'Gäster'}).waitFor()
+}
+const shot = async (page, name) => {
+  if (!process.env.SCREENSHOTS) return
+  await page.screenshot({path: path.join(process.env.SCREENSHOTS, `${name}-${page.viewportSize().width}.png`)})
+}
+const narrow = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+const chip = (page, name) => page.locator('.chips a', {hasText: new RegExp(`^${name}$`)})
+const names = page => page.locator('.rows .col-name a').allTextContents()
+
+for (const width of [375, 1280]) {
+  visit(`log in, filter the table and open a reply at ${width}px`, {viewport: {width, height: 800}, ...still}, async page => {
+    await logIn(page)
+    const everyone = (await names(page)).length
+    await shot(page, 'guests')
+    await chip(page, 'Fisk').click()
+    await page.waitForURL(url => url.search === '?mat=fish')
+    await chip(page, 'Partybuss').click()
+    await page.waitForURL(url => url.search === '?mat=fish&buss=ja')
+    const some = await names(page)
+    assert(some.length > 0 && some.length < everyone)
+    assert(await narrow(page))
+    await page.locator('.rows .col-status').first().click()
+    const dialog = page.locator('#reply-dialog[open]')
+    await dialog.getByText('Ändra svaret').waitFor()
+    await shot(page, 'dialog')
+    await dialog.getByRole('button', {name: 'Stäng'}).click()
+    await dialog.waitFor({state: 'hidden'})
+    for (const address of ['/vardar/kort/', '/vardar/logg/', '/vardar/svar/1/', '/vardar/svar/1/andra/']) {
+      await page.goto(base + address)
+      assert(await narrow(page), address)
+      await shot(page, address.split('/').filter(part => part && part !== 'vardar').join('-'))
     }
   })
 }
+
+visit('a reply is edited from its dialog, with one more person', still, async page => {
+  await logIn(page)
+  await page.locator('.rows a[data-dialog]').nth(2).click()
+  await page.locator('#reply-dialog').getByText('Ändra svaret').click()
+  await page.getByRole('button', {name: 'Lägg till en person'}).click()
+  const added = page.locator('.edit fieldset').last()
+  await added.getByLabel('Namn').fill('Ny Gäst')
+  await added.getByLabel('Mat').selectOption('veg')
+  await page.getByRole('button', {name: 'Spara'}).click()
+  await page.getByText('Svaret är sparat.').waitFor()
+  await page.locator('.reply-people').getByText('Ny Gäst').waitFor()
+})
+
+visit('saving with a double press saves once', still, async page => {
+  await logIn(page)
+  await page.goto(base + '/vardar/svar/2/andra/')
+  await page.getByLabel('Meddelande').fill('Dubbelt tryck')
+  let posts = 0
+  await page.route('**/andra/', async route => {   // an answer slow enough for a second press
+    posts++
+    await new Promise(resolve => setTimeout(resolve, 400))
+    await route.continue()
+  })
+  await page.getByRole('button', {name: 'Spara'}).evaluate(async button => {
+    button.click()
+    await new Promise(resolve => setTimeout(resolve, 100))
+    button.click()
+  })
+  await page.getByText('Svaret är sparat.').waitFor()
+  assert.equal(posts, 1)
+})
+
+visit('without JavaScript the table, the reply and its changes all work', {javaScriptEnabled: false}, async page => {
+  await logIn(page)
+  await chip(page, 'Kött').click()
+  await page.locator('.rows a[data-dialog]').nth(5).click()
+  await page.waitForURL('**/vardar/svar/*/')
+  await page.getByRole('link', {name: 'Ändra svaret'}).click()
+  await page.getByLabel('Meddelande').fill('Ändrat utan skript')
+  await page.getByRole('button', {name: 'Spara'}).click()
+  await page.getByText('Ändrat utan skript').waitFor()
+  await page.getByText('Byt personlig länk').click()
+  await page.getByRole('button', {name: 'Byt och skicka mejl'}).click()
+  await page.getByText('En ny länk har skickats till').waitFor()
+})
 
 })

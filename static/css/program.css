@@ -43,6 +43,7 @@
 .event .disclosure-panel > p {padding:0 12px 24px; font-size:19px; font-style:italic; line-height:1.35; text-align:center; text-wrap:pretty}
 .event .disclosure-panel > p > span {display:block}
 .lead {margin-bottom:5px; font-size:20px; font-style:normal; color:#324e62}
+.lead .map-link {text-decoration:none}
 .lead::after {content:""; display:block; width:75px; height:7px; margin:7px auto; background:var(--gold); mask:var(--stroke) center / 100% 100% no-repeat}
 
 /* The stalk: a pale wash, the line itself and a broken thread of gold. */

@@ -5,7 +5,7 @@
   <h1 class="visually-hidden">Bra att veta</h1>
   {% for topic in topics %}
   <h2 class="heading">{{ topic.title }}</h2>
-  {% for question in topic.questions %}{% include "wedding/question.html" %}{% endfor %}
+  {% for item in topic.questions %}{% include "partials/question.html" with question=item.question answer=item.answer wash=item.wash address=item.address info=item.info %}{% endfor %}
   {% endfor %}
 </section>
 {% endblock %}

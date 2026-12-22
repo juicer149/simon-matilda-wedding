@@ -1,0 +1,57 @@
+{% extends "hosts/base.html" %}
+{% block title %}Ändra svaret{% endblock %}
+{% block content %}
+<h1 class="heading">Ändra svaret</h1>
+
+{% if sent %}
+<div class="stale-box" role="alert">
+  <p><b>Svaret har ändrats</b> sedan du öppnade sidan, så det du skickade sparades inte. Nedan finns svaret som det är nu. Gör ändringen igen om den fortfarande gäller.</p>
+  <h2 class="category">Det här skickade du</h2>
+  <p>{{ sent.email }}</p>
+  {% include "rsvp/people.html" with people=sent_people only %}
+  {% if sent.message %}<p class="quiet">{{ sent.message|linebreaksbr }}</p>{% endif %}
+</div>
+{% endif %}
+
+<form class="edit" method="post" action="{% url 'hosts:edit_reply' submission.pk %}" novalidate>
+  {% csrf_token %}
+  {# Enter in a field saves, not "add a person". #}
+  <button class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
+  {{ form.people.management_form }}
+  <input type="hidden" name="version" value="{{ form.version }}">
+  {% if form.error %}<p class="field-problem" role="alert">{{ form.error }}</p>{% endif %}
+  {% for error in form.people.non_form_errors %}<p class="field-problem" role="alert">{{ error }}</p>{% endfor %}
+
+  <fieldset>
+    <legend>Sällskapet</legend>
+    {% for field in form.reply %}
+    <div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="field-problem" role="alert">{{ error }}</p>{% endfor %}</div>
+    {% endfor %}
+    {% if submission.pending_email %}<p class="quiet">Gästen vill byta till {{ submission.pending_email }} men har inte bekräftat det än.</p>{% endif %}
+  </fieldset>
+
+  <p class="quiet">Ingen tas bort: välj Kommer inte. För den som inte kommer sparas bara namnet, och tidigare val finns kvar. En ny rad utan namn hoppas över.</p>
+
+  {% for person in form.people %}
+  <fieldset>
+    <legend>{% if person.is_new %}Ny person{% else %}{{ person.name.value }}{% endif %}</legend>
+    {{ person.guest_id }}
+    <div><label for="{{ person.name.id_for_label }}">{{ person.name.label }}</label>{{ person.name }}{% for error in person.name.errors %}<p class="field-problem" role="alert">{{ error }}</p>{% endfor %}</div>
+    {% if person.is_new %}<div><label for="{{ person.kind.id_for_label }}">{{ person.kind.label }}</label>{{ person.kind }}</div>{% else %}<input type="hidden" name="{{ person.kind.html_name }}" value="{{ person.kind.value }}">{% endif %}
+    <div><label for="{{ person.status.id_for_label }}">{{ person.status.label }}</label>{{ person.status }}</div>
+    {% if person.is_new or not person.is_infant %}
+    <div><label for="{{ person.meal.id_for_label }}">{{ person.meal.label }}</label>{{ person.meal }}{% for error in person.meal.errors %}<p class="field-problem" role="alert">{{ error }}</p>{% endfor %}</div>
+    <label class="check">{{ person.bus }} {{ person.bus.label }}</label>
+    <label class="check"><input type="radio" name="contact" value="{{ forloop.counter0 }}"{% if form.contact == forloop.counter0|stringformat:"d" %} checked{% endif %}> Kontaktperson</label>
+    {% else %}<p class="quiet">Spädbarn</p>{% endif %}
+    <div><label for="{{ person.diet.id_for_label }}">{{ person.diet.label }}</label>{{ person.diet }}{% for error in person.diet.errors %}<p class="field-problem" role="alert">{{ error }}</p>{% endfor %}</div>
+  </fieldset>
+  {% endfor %}
+
+  <p class="reply-actions">
+    <button class="button">Spara</button>
+    <button class="button plain" name="add" value="1">Lägg till en person</button>
+    <a class="text-link" href="{% url 'hosts:reply' submission.pk %}">Avbryt</a>
+  </p>
+</form>
+{% endblock %}

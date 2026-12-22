@@ -1,0 +1,11 @@
+{% autoescape off %}{{ heading }}
+
+{{ body }}
+
+Mitt OSA:
+{{ link }}
+
+{{ note }}
+
+Simon & Matilda · {{ day }}
+{% endautoescape %}

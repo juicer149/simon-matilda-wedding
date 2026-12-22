@@ -6,4 +6,5 @@
     {% include "partials/bloom.html" with open=False only %}
   </button>
   <div class="disclosure-panel" id="{% block panel_id %}{% endblock %}">{% block panel %}{% endblock %}</div>
+  {% block after %}{% endblock %}
 </div>

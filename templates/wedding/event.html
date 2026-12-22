@@ -6,4 +6,4 @@
 {% block id %}event-{{ event.slug }}{% endblock %}
 {% block panel_id %}event-{{ event.slug }}{% endblock %}
 {% block label %}{% painting event.slug %}<span class="caption"><time datetime="{{ event.time|clock }}">{{ event.time }}</time><strong>{{ event.title }}</strong></span>{% endblock %}
-{% block panel %}{% if event.courses %}{% include "wedding/courses.html" with courses=event.courses %}{% else %}<p><span class="lead">{{ event.lead }}</span><span class="painted">{{ event.text }}</span></p>{% endif %}{% endblock %}
+{% block panel %}{% if event.courses %}{% include "wedding/courses.html" with courses=event.courses %}{% else %}<p><span class="lead">{% if event.address %}{% include "partials/map_link.html" with address=event.address label=event.lead %}{% else %}{{ event.lead }}{% endif %}</span><span class="painted">{{ event.text }}</span></p>{% endif %}{% endblock %}
