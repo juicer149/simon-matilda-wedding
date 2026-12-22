@@ -516,8 +516,9 @@ for (const width of [375, 1280]) {
     const everyone = (await names(page)).length
     await shot(page, 'guests')
     await chip(page, 'Fisk').click()
+    await page.waitForURL(url => url.search === '?mat=fish')
     await chip(page, 'Partybuss').click()
-    await page.waitForURL('**mat=fish&buss=ja')
+    await page.waitForURL(url => url.search === '?mat=fish&buss=ja')
     const some = await names(page)
     assert(some.length > 0 && some.length < everyone)
     assert(await narrow(page))
