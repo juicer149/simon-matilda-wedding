@@ -1,0 +1,78 @@
+import uuid
+
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+
+LIMITS = settings.RSVP_LIMITS
+
+
+class Submission(models.Model):
+    """One household's reply. Whether it comes follows from its guests."""
+
+    email = models.EmailField(max_length=254, unique=True)   # stored normalised (rsvp_rules.email)
+    message = models.TextField(blank=True, max_length=LIMITS.message_max_length)
+    # Replaced by every real change; a form drawn from an older one is refused.
+    version = models.UUIDField(default=uuid.uuid4, editable=False)
+    # Part of the personal link. A new link replaces it, which ends the old.
+    link_key = models.UUIDField(default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Submission {self.pk}'
+
+    @property
+    def contact(self):
+        return next(guest for guest in self.guests.all() if guest.is_contact)
+
+    @property
+    def is_coming(self):
+        return any(guest.is_coming for guest in self.guests.all())
+
+
+class Guest(models.Model):
+    """One person in a reply, coming or not."""
+
+    class Kind(models.TextChoices):
+        ADULT = 'adult', 'Vuxen'
+        INFANT = 'infant', 'Spädbarn'
+
+    class Status(models.TextChoices):
+        COMING = 'coming', 'Kommer'
+        NOT_COMING = 'not_coming', 'Kommer inte'
+
+    class Meal(models.TextChoices):   # keys as in rsvp_rules.meals.MEALS
+        NONE = '', 'Inget valt'
+        MEAT = 'meat', 'Kött'
+        FISH = 'fish', 'Fisk'
+        VEG = 'veg', 'Vegetariskt'
+
+    submission = models.ForeignKey(Submission, on_delete=models.CASCADE, related_name='guests')
+    position = models.PositiveSmallIntegerField()
+    kind = models.CharField(max_length=10, choices=Kind, default=Kind.ADULT)
+    is_contact = models.BooleanField(default=False)
+    status = models.CharField(max_length=12, choices=Status)
+    name = models.CharField(max_length=LIMITS.name_max_length)
+    meal = models.CharField(max_length=10, choices=Meal, blank=True, default=Meal.NONE)
+    diet = models.CharField(max_length=LIMITS.diet_max_length, blank=True)
+    bus = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['submission', 'position']
+        constraints = [
+            models.UniqueConstraint(fields=['submission', 'position'], name='rsvp_guest_position'),
+            models.UniqueConstraint(fields=['submission'], condition=Q(is_contact=True), name='rsvp_one_contact'),
+            models.CheckConstraint(condition=Q(kind='adult') | Q(is_contact=False, meal='', bus=False), name='rsvp_infant_has_no_choices'),
+            models.CheckConstraint(condition=~Q(kind='adult', status='coming', meal=''), name='rsvp_coming_adult_has_meal'),
+        ]
+
+    def __str__(self):
+        return f'Guest {self.pk}'
+
+    @property
+    def is_coming(self):
+        return self.status == self.Status.COMING

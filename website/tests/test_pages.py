@@ -1,7 +1,7 @@
 from datetime import date
 from unittest.mock import patch
 
-from django.test import SimpleTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from website import access
@@ -23,7 +23,7 @@ def extra(number, kind='guest', **fields):
     return {f'guests-{number}-kind': kind, **{f'guests-{number}-{key}': value for key, value in fields.items()}}
 
 
-class PageCase(SimpleTestCase):
+class PageCase(TestCase):
     def invite(self):
         self.client.get(reverse('invite'))
 

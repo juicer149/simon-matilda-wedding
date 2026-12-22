@@ -10,6 +10,8 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 
+from protection.code import has_code
+
 INVITED = 'invited'
 ANSWER = 'rsvp'
 PREVIEW_CLOSED = 'preview_closed'
@@ -30,10 +32,14 @@ def answer(request):
     return request.session.get(ANSWER)
 
 
+def is_invited(request):
+    return bool(request.session.get(INVITED)) or has_code(request)
+
+
 def rsvp_page(request):
     """The RSVP page the menu leads to, or None when it shows no RSVP."""
     if answer(request):
         return 'my_rsvp'
-    if request.session.get(INVITED) and is_open(request):
+    if is_invited(request) and is_open(request):
         return 'rsvp'
     return None

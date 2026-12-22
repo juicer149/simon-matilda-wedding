@@ -7,7 +7,6 @@ checks the same limits the server will enforce. Rerun after changing .env
 or domains.json. In Django the same values go into the template instead.
 """
 import json
-from pathlib import Path
 
 from .config import ROOT, limits, wedding
 from .email import DOMAINS, TLDS

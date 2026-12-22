@@ -11,8 +11,7 @@ from django.forms import BaseFormSet, formset_factory
 from rsvp_rules.email import looks_like_email, normalise
 from rsvp_rules.meals import validate_meal
 from rsvp_rules.text import clean_line, clean_text, is_name
-
-from .content import MEALS
+from website.content import MEALS
 
 LIMITS = settings.RSVP_LIMITS
 MAX_EXTRA = LIMITS.max_extra_guests

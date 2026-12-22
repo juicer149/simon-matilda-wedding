@@ -2,13 +2,22 @@
 // the interpreter and CHROME_PATH the browser.
 const {describe, test, before, after} = require('node:test')
 const assert = require('node:assert/strict')
-const {spawn} = require('node:child_process')
+const {spawn, execFileSync} = require('node:child_process')
+const fs = require('node:fs')
 const net = require('node:net')
+const os = require('node:os')
 const path = require('node:path')
 const {chromium} = require('playwright-core')
 
 const ROOT = path.resolve(__dirname, '../..')
 let server, browser, base
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wedding-'))
+const python = process.env.PYTHON ?? 'python3'
+// A database of its own, and SQLite whatever the shell says.
+const env = {
+  ...process.env, PGHOST: '', SQLITE_PATH: path.join(folder, 'db.sqlite3'), DJANGO_DEBUG: '1', DJANGO_SECRET_KEY: 'browser-tests',
+  GUEST_CODE: '123456', RSVP_MAX_EXTRA_GUESTS: '2', RSVP_DEADLINE_DATE: '',
+}
 
 before(async () => {
   const port = await new Promise(resolve => {
@@ -18,9 +27,9 @@ before(async () => {
     })
   })
   base = `http://127.0.0.1:${port}`
-  server = spawn(process.env.PYTHON ?? 'python3', ['manage.py', 'runserver', '--noreload', `127.0.0.1:${port}`], {
-    cwd: ROOT, stdio: 'ignore',
-    env: {...process.env, DJANGO_DEBUG: '1', DJANGO_SECRET_KEY: 'browser-tests', RSVP_MAX_EXTRA_GUESTS: '2', RSVP_DEADLINE_DATE: ''},
+  execFileSync(python, ['manage.py', 'migrate', '-v', '0'], {cwd: ROOT, env})
+  server = spawn(python, ['manage.py', 'runserver', '--noreload', `127.0.0.1:${port}`], {
+    cwd: ROOT, stdio: 'ignore', env,
   })
   for (let i = 0; ; i++) {
     if (server.exitCode !== null || i > 100) throw new Error('The Django server did not start')
@@ -35,6 +44,7 @@ before(async () => {
 after(async () => {
   await browser?.close()
   server?.kill()
+  fs.rmSync(folder, {recursive: true, force: true})
 })
 
 // A visit of its own that must end without script errors or missing files.

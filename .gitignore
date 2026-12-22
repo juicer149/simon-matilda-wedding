@@ -7,3 +7,8 @@ prototype/shots/
 db.sqlite3
 staticfiles/
 .venv/
+*.egg-info/
+node_modules/
+.pytest_cache/
+.ruff_cache/
+build/
