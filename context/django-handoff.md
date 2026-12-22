@@ -12,7 +12,8 @@ Bröllopet är den 7 augusti 2027 i Halmstad. Sidan ska vara redo när inbjudnin
 | Antal gäster | PR #8 (`design/rsvp-extra-guest-limit`) ändrar standardvärdet till två extra gäster och bevarar miljövariabel för gränsen. |
 | Sammanhållen design | Den sammanhållna guiden samlar Hem, Program, Bra att veta och OSA, inklusive gästsektioner, gemensamma dialoger, stabil navigation och en bistjälk för middagen. Öppna lokalt. Lägg till `?preview=1` för att prova olika behörighetslägen och tider. |
 | Django, första steget | Etablerat: mallar, gemensamma komponenter, statiskt innehåll. Sidan är bara på svenska. Se projektets README. |
-| Modeller och PostgreSQL | Ännu ej etablerade. |
+| Modeller och PostgreSQL | Etablerat: `rsvp`, `protection`, `hosts` och `audit`. |
+| Bildflödet | Planerat i `photos/__init__.py`, inte byggt. |
 
 PR #8 bygger vidare på PR #7. Båda dessa grenar ingår i den sammanhållna överlämningen. Undvik att lägga provbilder, referensbilder eller jämförelsevarianter i repot. Behåll valda, transparenta bildassets och använd Git-historiken för äldre genomarbetade alternativ.
 
@@ -26,14 +27,20 @@ PR #8 bygger vidare på PR #7. Båda dessa grenar ingår i den sammanhållna öv
 
 Utseendet finns nu i `templates/` och `static/` och är jämfört med den fristående guiden. Ändra det där framöver. Nya illustrationer läggs som tidigare i `prototype/assets/`. Guidens egna bilder (programmet, paret, laveringarna, rankan och monogrammet) finns i `static/images/`.
 
-Övriga punkter är **preliminära** och väntar på besluten nedan:
+Besluten som har tagits därefter:
 
-- **Beslutat:** alla kort får samma QR-kod, så att de kan beställas i en upplaga. Gästen identifieras därför med namn och mejl i OSA, och ändringar görs via den personliga länken i mejlet. Paret stämmer av svaren mot gästlistan.
-- **Beslutat:** ingen språkväxlare. Alla gäster kan svenska.
-- `/osa/` leder till kortet `/inbjudan/` tills kortet har öppnats i webbläsaren. Det styr vad menyn visar men är ingen åtkomstkontroll. Allt sitter i `website/access.py`.
-- Högst en medföljande gäst och ett spädbarn. Spädbarn har inget matval. Kontaktpersonen räknas alltid som deltagare vid ja.
-- Svaret finns bara i serverprocessens minne och inga mejl skickas.
-- `RSVP_DEADLINE_DATE` är tom, vilket betyder öppet. Servern nekar svar och ändringar efter datumet.
+- **En gemensam gästkod** på sex siffror finns i QR-koden på alla kort och öppnar OSA, toastmasters kontaktuppgifter och senare bilderna. Inga gästkonton. Webbläsaren minns koden.
+- **Turnstile** krävs först efter tre felaktiga koder från samma adress. Ingen adress låses, eftersom gäster kan dela nät.
+- **Den som får förhinder** markeras "kommer inte" och raderas aldrig. Faller kontaktpersonen bort tar nästa vuxna över, med samma mejladress.
+- **Spädbarn** har varken matval eller bussplats. Andra barn är inte bjudna. Paret kan lägga till undantag.
+- **Parets egna sidor** ersätter Django admin, med två konton med samma rättigheter.
+- **Gästlistan** har en rad per kort. Exakta namn prickas av automatiskt, liknande namn godkänns av paret.
+- **Nedräkningen** går till vigseln 12.30. Därefter ska Hem bli ett gemensamt bildflöde.
+- **Ingen språkväxlare.** Alla gäster kan svenska.
+
+Kvar att bestämma: sista OSA-datum, domän, gästkod, hur Anton och Ronja vill bli nådda, hur länge bilder kan laddas upp samt svar om boende, presenter, parkering, taxi, fotografering under vigseln och kontaktperson.
+
+Avsnitten längre ned beskriver läget före besluten och finns kvar för designens skull. Där de skiljer sig gäller listan ovan och apparnas docstrings.
 
 Förslagen vid stavfel i mejladressen (`prototype/validate.js`) och den målade scrollisten är inte överförda. Dörranimationen väntar på den nya porten.
 

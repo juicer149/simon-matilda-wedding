@@ -1,6 +1,6 @@
 # Överlämning: Simon & Matildas bröllopssida
 
-Den här överlämningen gäller för nästa lead. Den aktuella designreferensen är [den sammanhållna klickbara guiden](context/guide/index.html). Öppna den lokalt och använd `?preview=1` för att testa behörighetslägen och programtider. Sidan ska vara redo när korten skickas i mars 2027.
+Den här överlämningen gäller för nästa lead. Sidan byggs i Django: börja med README, sedan varje apps docstring i `__init__.py`, där reglerna och besluten står. [Drift på Railway](context/railway.md) beskriver inställningar och kontroller. Den aktuella designreferensen är [den sammanhållna klickbara guiden](context/guide/index.html). Öppna den lokalt och använd `?preview=1` för att testa behörighetslägen och programtider. Sidan ska vara redo när korten skickas i mars 2027.
 
 För den senare bröllopsguiden, senaste designriktningen och planerade Django- och Alloy-arbetet, se [överlämning inför Django](context/django-handoff.md).
 
