@@ -3,11 +3,20 @@
 {% block content %}
 <section class="rsvp" data-page="rsvp">
 <h1 class="visually-hidden">{% block rsvp_title %}OSA{% endblock %}</h1>
-{% block rsvp_intro %}{% endblock %}
+{% if stale %}
+<div class="stale" role="alert">
+  <h2 class="section-heading">Svaret har ändrats</h2>
+  <p>Ditt OSA sparades från en annan flik eller telefon efter att du öppnade den här sidan. Därför sparades inte det du nyss skickade. Nedan ser du svaret som det är nu. Gör ändringen igen om den fortfarande gäller.</p>
+  <h3 class="category">Det här skickade du</h3>
+  {% if sent %}{% include "rsvp/people.html" with people=sent only %}{% else %}<p>Tyvärr inte.</p>{% endif %}
+  {% if sent_message %}<p class="sent-message">{{ sent_message|linebreaksbr }}</p>{% endif %}
+</div>
+{% endif %}
 {# data-answer: waiting, yes or no. It decides which parts are shown (rsvp.css). #}
-<form class="rsvp-form" method="post" novalidate data-answer="{{ party.attending }}" data-guest="Gäst" data-infant="Spädbarn" data-max-extra="{{ party.guests.max_extra }}" data-max-guest="{{ party.guests.max_companions }}" data-max-infant="{{ party.guests.max_infants }}">
+<form class="rsvp-form" method="post" novalidate data-answer="{{ party.attending }}" data-guest="Gäst" data-infant="Spädbarn" data-max-extra="{{ party.room.extra }}" data-max-guest="{{ party.room.companions }}" data-max-infant="{{ party.room.infants }}">
   {% csrf_token %}
   {{ party.guests.management_form }}
+  <input type="hidden" name="version" value="{{ party.version }}">
   {# Enter in a field sends the answer, not the first add or remove button. #}
   <button class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
   <div class="attendance" role="radiogroup" aria-labelledby="attending-question" aria-describedby="attending_error">
@@ -21,7 +30,7 @@
   </div>
   <div class="party">
     <h2 class="section-heading">Gäster</h2>
-    {% for error in party.guests.non_form_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+    {% for error in party.answer.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
     <div class="people">
       {% for form in party.guests %}{% include "partials/guest_panel.html" with order=forloop.counter %}{% endfor %}
     </div>
@@ -30,11 +39,12 @@
   </div>
   <div class="message-group">
     <button class="message-toggle" type="button" aria-expanded="true" aria-controls="message-panel"><span>Meddelande <small>(valfritt)</small></span>{% include "partials/bloom.html" with open=False only %}</button>
-    <div class="message-panel" id="message-panel"><div class="field" data-wash="3"><label class="visually-hidden" for="{{ party.answer.message.id_for_label }}">{{ party.answer.message.label }}</label>{{ party.answer.message }}</div></div>
+    <div class="message-panel" id="message-panel"><div class="field" data-wash="3"><label class="visually-hidden" for="{{ party.answer.message.id_for_label }}">{{ party.answer.message.label }}</label>{{ party.answer.message }}</div>{% for error in party.answer.message.errors %}<p class="field-error" id="{{ party.answer.message.auto_id }}_error" role="alert">{{ error }}</p>{% endfor %}</div>
   </div>
   <div class="send">
+    {% if ask_check %}<p class="field-error" role="alert">Vi behöver se att du inte är en robot. Vänta tills rutan här under är klar och tryck sedan på Skicka svar.</p>{% endif %}
+    {% if check %}{% include "protection/turnstile.html" %}{% endif %}
     <button class="action{% block rsvp_submit_size %}{% endblock %}">{% block rsvp_submit %}Skicka svar{% endblock %}</button>
-    <p class="sub small">Provsvar · Använd fiktiva uppgifter</p>
   </div>
 </form>
 {% block rsvp_after %}{% endblock %}

@@ -1,58 +1,61 @@
 # OSA
 
-Det här dokumentet beskriver reglerna för första versionen, från QR-koden på inbjudan till parets gäst-, buss- och specialkostlistor.
+Reglerna för OSA, från QR-koden på kortet till listorna för mat och buss. De är beslutade och byggda om inget annat står. Koden finns i `rsvp/`, och `rsvp/services.py` är det enda stället som skriver svar.
 
 ## Gästens flöde
 
-- Samma QR-kod på alla kort leder till en permanent adress, `/osa/<gästkoden>/`. Den allmänna bröllopsinformationen är publik.
-- En kontaktperson lämnar ett svar för sitt sällskap och anger namn och mejladress. Vid ja ingår en gästrad per person som kommer, inklusive kontaktpersonen om hen deltar. Gäster lägger till personer som omfattas av inbjudan. Paret stämmer av svaren mot sina kort och sin gästlista.
-- Efter sparning visar sidan direkt att svaret är mottaget. Ett bekräftelsemejl länkar till **Mitt OSA**, där kontaktpersonen kan se och ändra sällskapets uppgifter. Länken är tidsbegränsad och ger tillgång till just det svaret.
-- **Skicka en ny länk till mitt OSA** använder mejladressen från svaret. Det publika formuläret visar samma bekräftelse oavsett om adressen finns. Gästen kan läsa sitt svar även efter deadline och får då en kontaktväg för ändringar.
+- Samma QR-kod på alla kort leder till en permanent adress, `/osa/<gästkoden>/`. Bröllopsinformationen är publik, men för att svara behövs koden, i QR-koden eller för hand.
+- En kontaktperson svarar för sitt hushåll med namn och mejladress. Vid ja anges varje person som kommer. Vid nej räcker namn och mejl, och ett meddelande om man vill.
+- Sidan visar direkt att svaret är sparat. Den säger att ett mejl har skickats bara om mejltjänsten har tagit emot det.
+- Bekräftelsemejlet har en personlig länk till **Mitt OSA**, där svaret kan ses och ändras. Länken fungerar utan gästkoden.
+- Efter sista dagen kan svaret fortfarande läsas, men bara ett värdkonto kan ändra det.
 
-## Data och planeringslistor
+## Vem som kommer
 
-| Del | Ansvar |
-| --- | --- |
-| `RsvpSubmission` | Kontaktperson, kontaktmejl, sällskapets ja/nej, valfritt meddelande och aktuell versions-UUID. Mejladressen är kontaktuppgift. Varje svar har ett eget ID. |
-| `RsvpGuest` | Namn, bussval och specialkost per deltagare, kopplat till sällskapets svar. |
-| `RsvpEvent` | Händelse kopplad till svaret med tid, aktör och en kort beskrivning av vad som ändrades. Historiken visas för admin. Vid specialkost räcker det att ange att uppgiften ändrades och för vem. |
-
-Busslistan är de deltagande gäster som valt buss. Specialkostlistan är de deltagande gäster som angett specialkost. Vid ett nej räknas ingen i sällskapet med i planeringen. Admin ska kunna söka på namn och mejl och se antal deltagare, bussresenärer och specialkost per person.
+- Varje person är *Kommer* eller *Kommer inte*. En sparad person tas aldrig bort. Då syns det vilka som tackat nej, och det skiljer sig från dem som inte har svarat.
+- Den som inte kommer behåller sina val, men räknas inte i mat, buss eller specialkost. Ändras det till *Kommer* är valen kvar. Det gäller även när hela sällskapet går från nej till ja: kontaktpersonen kommer då, och de andra läggs tillbaka med *Ändra till kommer*.
+- I Mitt OSA finns *Kan inte komma längre* för varje person. En ny gäst som ännu inte är sparad kan tas bort helt.
+- Kontaktpersonen kan också lämna återbud när en annan vuxen kommer. Den första vuxna som kommer blir då ny kontaktperson. Mejladressen är kvar och kan ändras. Kommer den gamla kontaktpersonen tillbaka blir hen en gäst som andra.
+- Ett spädbarn kan inte vara kontaktperson. Är bara spädbarn kvar kommer ingen i sällskapet.
+- Vuxna som kommer väljer kött, fisk eller vegetariskt. Spädbarn har varken matval eller plats på bussen, men specialkost kan anges.
+- En gäst kan ha med sig en vuxen och ett spädbarn (`RSVP_MAX_EXTRA_GUESTS=2`). Bara de som kommer räknas. En värd kan lägga till fler. Gästen kan då behålla dem men inte lägga till ytterligare.
 
 ## Sparregler
 
-1. Servern registrerar när förfrågan kommer in. Ett enda slutdatum gäller både nya svar och gäständringar till och med hela datumet i `Europe/Stockholm`. Konfigurationsnamn för v0.1 är `RSVP_DEADLINE_DATE`. Efter gränsen kan endast behörig admin ändra. Ett giltigt försök som kom in före gränsen får slutföras även om det väntar på databaslåset över midnatt.
-2. Jämför formulärets UUID med OSA-svarets aktuella UUID när svaret är låst. Regeln gäller även admin. Vid konflikt förblir svaret oförändrat och gästen eller admin hämtar aktuell version.
-3. En faktisk ändring byter UUID och lägger till exakt en händelse i samma transaktion. Vid avslag, konflikt eller ett aktuellt svar med identiska uppgifter förblir både data och historik oförändrade.
-4. Historiken anger om ändringen gjordes via en gästs OSA-länk eller av en identifierad admin. Appen som äger ändringen skriver händelsen. Tekniska fel hör hemma i applikationsloggen.
+1. Servern noterar när förfrågan kommer in. Sista dagen (`RSVP_DEADLINE_DATE`) gäller till midnatt i `Europe/Stockholm`, både för nya svar och gästens ändringar. Det som kom in i tid får sparas klart även om det väntar på databaslåset över midnatt. En värd kan alltid ändra.
+2. Varje svar har en version, ett UUID som byts vid varje ändring. Formuläret skickar med versionen det ritades från. Stämmer den inte när svaret är låst sparas inget. Gästen ser svaret som det är nu, en förklaring och vad hen själv skickade. Regeln gäller även värdar.
+3. En faktisk ändring byter version och skriver exakt en händelse i samma transaktion. Identiska uppgifter, avslag och konflikter ändrar varken svar eller logg.
+4. Händelsen säger om en gäst eller vilken värd som gjorde ändringen, vilka fält som ändrades och för vilka gäster (id). Namn, adresser, allergier och andra värden skrivs aldrig i loggen.
 
-Föreslaget skydd på publika formulär är Turnstile för nya OSA-svar och för att begära en ny mejllänk. Om vi använder det verifieras token på servern före transaktionen.
+## Mejladresser
 
-## Ny designriktning före Django
+- En adress har högst ett svar. Stora och små bokstäver räknas som samma adress. Databasen avgör om två svar kommer samtidigt.
+- **Adressen har redan svarat.** Ett nytt svar med samma adress ändrar inget. Kvittot är detsamma som vanligt, så att det inte avslöjar vilka som svarat, och webbläsaren får inte tillgång till det gamla svaret. Till adressen går mejlet *Du har redan svarat* med länken till Mitt OSA. Händelsen loggas.
+- **Ny adress.** Ändrar gästen sin mejladress skickas ett mejl till den nya. Adressen byts när gästen öppnar länken där och bekräftar med en knapp, eftersom skräppostfilter också öppnar länkar. Ändras adressen igen slutar länken till den förra att gälla. En felskriven adress stänger därför inte ute någon. Används adressen redan av ett annat svar säger mejlet det, medan sidan ser likadan ut. En värd byter adress direkt.
+- Högst tre mejl med länk i timmen går till samma adress (`LINK_MAILS_PER_HOUR`), utöver bekräftelsen av ett nytt svar.
 
-Den sammanhållna [guiden](guide/README.md) visar OSA med en närvarofråga först, kontaktpersonens namn och mejl, individuella matval, valfri buss och specialkost. Vid nej visas kontaktuppgifter och valfritt meddelande. Standardgränsen är två extra gäster. Designstudien visar en medföljande gäst och ett spädbarn, med måltidsval för vanliga deltagare.
+## Personlig länk
 
-[Överlämning inför Django](django-handoff.md) beskriver de modellbeslut som återstår: behörighet via QR och personlig länk, antal inbjudningar och kapacitet, kontaktpersonens individuella närvaro, deltagartyp och spädbarns måltid och bussplats. Dessa förslag måste beslutas och föras in i Alloy och serverreglerna innan modellerna byggs. Tidigare transaktions- och loggregler gäller fortsatt.
+- Länken är signerad och gäller tills en ny länk ersätter den. Den har ingen annan tidsgräns och innehåller ingen mejladress.
+- När länken öppnas minns webbläsaren svaret i sin session, i upp till ett år, och adressfältet visar bara `/osa/mitt/`. Sessionen får samtidigt en ny nyckel.
+- **Ny länk.** Sidan ger alltid samma besked, oavsett om adressen har svarat. Den nya länken stänger den gamla och alla webbläsare som öppnat den. Även webbläsaren som bad om länken behöver öppna det nya mejlet.
+- **Inte du? Börja om** gör att just den webbläsaren glömmer svaret. Svaret och andra webbläsare påverkas inte.
 
-## Förslag från prototypen
+## Mejl
 
-Prototypen visar dessa tillägg. De behöver beslut och kompletteras i Alloy-modellen innan de byggs i Django.
+Bekräftelse, *Du har redan svarat*, *Ny länk till Mitt OSA* och *Din nya mejladress* har en gemensam layout och en textversion (`templates/emails/`, texterna i `rsvp/mails.py`). De skickas när svaret är sparat. Ett mejl som inte går iväg loggas utan adress och påverkar aldrig svaret. Vanliga ändringar ger inget mejl.
 
-- **Mejladress som redan har svarat.** Ett nytt svar med en adress som redan har ett svar ändrar inget. Sidan visar samma bekräftelse som vanligt, så att formuläret inte avslöjar vilka som har svarat. Till adressen går mejlet *Du har redan svarat*, som länkar till Mitt OSA för ändringar. Händelsen loggas utan att det befintliga svaret rörs.
-- **Ny länk till Mitt OSA.** Sidan nås från en länk under OSA på kortet. Gästen skriver sin adress och får alltid samma besked, och mejlet *Ny länk till Mitt OSA* går bara ut om adressen har svarat. En ny länk ogiltigförklarar den gamla.
-- **Webbläsaren minns svaret.** När Mitt OSA öppnas via mejllänken, eller direkt efter ett svar, sparar servern en signerad, långlivad cookie (`HttpOnly`, `Secure`, `SameSite=Lax`) som pekar på svaret. OSA-knappen leder då direkt till Mitt OSA. Med *Inte du? Börja om* raderas cookien. Livslängden behöver beslutas, till exempel fram till deadline, liksom om det är godtagbart på delade enheter. Prototypen simulerar detta med webbläsarens lagring och fiktiva uppgifter.
-- **Vet inte ännu för extra gäster.** En tillagd gäst kan markeras som *Vet inte ännu* i stället för *Kommer*. Det behövs ett beslut om hur sådana gäster räknas i deltagar-, buss- och specialkostlistorna, och om de ska påminnas före deadline.
-- **Gränser från miljön.** Max antal extra gäster och fältlängder läses från miljövariabler (`RSVP_MAX_EXTRA_GUESTS`, `RSVP_NAME_MAX_LENGTH`, `RSVP_EMAIL_MAX_LENGTH`, `RSVP_DIET_MAX_LENGTH`, `RSVP_MESSAGE_MAX_LENGTH`) av paketet `rsvp_rules`. Webbläsaren får samma värden, men servern, formulären och databasen kontrollerar dem själva.
-- **Mejl i sidans stil.** Bekräftelse, *Du har redan svarat* och *Ny länk* byggs som HTML-mejl med en gemensam layout och en textversion (`prototype/emails/`).
+## Listor
 
-## Verifiering inför implementation
+`rsvp/selectors.py` ger alla som kommer, busslistan, specialkosten och antalen. Listor ska byggas därifrån, eftersom även den som inte kommer har sina val kvar i databasen.
 
-[Alloy-modellen](../spec/wedding-rsvp.als) beskriver deadline som öppen eller stängd, UUID som en identitet och ändringar som steg mellan tillstånd. Den täcker sena formulär, adminändringar, två flikar, omspelning av samma formulär, loggregeln och planeringslistorna. Den senaste körningen gav sex möjliga scenarier och inga motexempel för de sex avsedda reglerna inom angiven omfattning. Den avsiktligt felaktiga busslistan gav ett motexempel.
+## Verifiering
 
-Verifiera midnattsgränsen, radlåset i PostgreSQL, rollback av svar och händelse, samt leverans och förnyelse av mejllänken genom Django-flödet.
+[Alloy-modellen](../spec/wedding-rsvp.als) beskriver ändringar av sparade svar: status per person, byte av kontaktperson, spädbarn, sista dagen, versioner och logg. Senaste körningen (Alloy 6.2.0) gav åtta möjliga scenarier och inga motexempel för de nio reglerna. Den avsiktligt felaktiga busslistan gav ett motexempel.
+
+Testerna i `rsvp/tests/` prövar samma regler i Django. Samtidiga svar och ändringar prövas mot PostgreSQL, eftersom SQLite saknar radlås.
 
 ## Beslut som återstår
 
-- Faktiskt OSA-datum, kontaktperson och mejladress för sena ändringar.
-- Om sparade buss- och specialkostval ska återställas när ett sällskap går från nej till ja igen.
-- Om paret senare vill följa vilka namngivna personer som avböjt eller ännu inte svarat. V0.1 utgår från registrerade deltagare och manuell avstämning.
+- Datum för sista OSA-dag, och hur gäster når paret efter det.
+- Hur länge uppgifterna ska sparas efter bröllopet.

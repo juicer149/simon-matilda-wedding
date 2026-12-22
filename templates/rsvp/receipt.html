@@ -3,7 +3,13 @@
 {% block content %}
 <section class="note" data-page="receipt">
   <h1 class="heading">Tack för ditt svar!</h1>
-  <p class="sub">Ditt provsvar visas bara här.</p>
+  {% if not sent.email %}
+  <p class="sub">Vi har sparat det.</p>
+  {% elif sent.mailed %}
+  <p role="status">Vi har skickat ett mejl till {{ sent.email }} med din länk till Mitt OSA. Titta i skräpposten om det dröjer.</p>
+  {% else %}
+  <p role="status">Mejlet till {{ sent.email }} kom tyvärr inte iväg. Kontrollera att adressen stämmer, eller <a class="text-link" href="{% url 'recover' %}">be om en ny länk</a> om en stund.</p>
+  {% endif %}
   <a class="action" href="{% url 'my_rsvp' %}" data-view="rsvp">Mitt OSA</a>
 </section>
 {% endblock %}

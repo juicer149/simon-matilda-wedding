@@ -10,7 +10,10 @@ LIMITS = settings.RSVP_LIMITS
 class Submission(models.Model):
     """One household's reply. Whether it comes follows from its guests."""
 
-    email = models.EmailField(max_length=254, unique=True)   # stored normalised (rsvp_rules.email)
+    email = models.EmailField(max_length=254, unique=True)   # stored as services.address() writes it
+    # Asked for by the guest, and used once confirmed from its mail. A
+    # typo can not shut anybody out, and an address in use is not revealed.
+    pending_email = models.EmailField(max_length=254, blank=True)
     message = models.TextField(blank=True, max_length=LIMITS.message_max_length)
     # Replaced by every real change; a form drawn from an older one is refused.
     version = models.UUIDField(default=uuid.uuid4, editable=False)

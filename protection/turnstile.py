@@ -23,6 +23,16 @@ def needs_check(request, kind):
     return ip is None or attempts.count(kind, ip) >= settings.CODE_FAILURES_BEFORE_CHECK
 
 
+
+def allows(request, kind):
+    """Counts this try. False when it first needs a check that is not solved."""
+    if needs_check(request, kind) and not passed(request):
+        return False
+    if ip := counted_ip(request):
+        attempts.add(kind, ip)
+    return True
+
+
 def passed(request):
     """Whether the posted form carries a solved check. A token works once.
 

@@ -17,6 +17,7 @@ const python = process.env.PYTHON ?? 'python3'
 const env = {
   ...process.env, PGHOST: '', SQLITE_PATH: path.join(folder, 'db.sqlite3'), DJANGO_DEBUG: '1', DJANGO_SECRET_KEY: 'browser-tests',
   GUEST_CODE: '123456', TOASTMASTER_CONTACTS: '', RSVP_MAX_EXTRA_GUESTS: '2', RSVP_DEADLINE_DATE: '',
+  DJANGO_SETTINGS_MODULE: 'website.tests.browser_settings',
 }
 
 before(async () => {
@@ -47,15 +48,20 @@ after(async () => {
   fs.rmSync(folder, {recursive: true, force: true})
 })
 
+// Tries are counted per network, so every visit comes from one of its own,
+// except those about the guest code: they build on each other's wrong codes.
+let visits = 0
+const sameNetwork = {extraHTTPHeaders: {'X-Real-IP': '203.0.113.250'}}
+
 // A visit of its own that must end without script errors or missing files.
 function visit(name, options, steps) {
   test(name, {timeout: 40000}, async () => {
-    const context = await browser.newContext({viewport: {width: 375, height: 800}, locale: 'sv-SE', ...options})
+    const context = await browser.newContext({viewport: {width: 375, height: 800}, locale: 'sv-SE', extraHTTPHeaders: {'X-Real-IP': `203.0.113.${++visits}`}, ...options})
     const page = await context.newPage()
     page.setDefaultTimeout(9000)
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    page.on('response', response => response.status() >= 400 && response.status() !== 422 && !/favicon/.test(response.url()) && errors.push(`${response.status()} ${response.url()}`))
+    page.on('response', response => response.status() >= 400 && ![409, 422].includes(response.status()) && !/favicon/.test(response.url()) && errors.push(`${response.status()} ${response.url()}`))
     try {
       await steps(page)
       assert.deepEqual(errors, [])
@@ -71,6 +77,22 @@ const go = async (page, view) => {
   await page.locator(`.masthead [data-view="${view}"]`).click()
   await page.locator(`[data-page="${view}"]`).waitFor()
   await painted(page)
+}
+// Each visit has an address of its own: they share a database.
+async function reply(page, email, {companion} = {}) {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
+  await page.getByRole('textbox', {name: 'Mejl'}).fill(email)
+  await page.getByRole('radio', {name: 'Kött'}).check()
+  if (companion) {
+    await page.getByRole('button', {name: 'Lägg till gäst'}).click()
+    const second = page.locator('.guest-card').nth(1)
+    await second.getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
+    await second.getByRole('radio', {name: 'Fisk'}).check()
+  }
+  await page.getByRole('button', {name: 'Skicka svar'}).last().click()
+  await page.getByText('Tack för ditt svar!').waitFor()
 }
 const still = {reducedMotion: 'reduce'}
 
@@ -139,13 +161,13 @@ visit('a dialog opens in the middle, never scrolls the page and gives focus back
   assert.equal(await trigger.evaluate(node => node === document.activeElement), true)
 })
 
-visit('a party of three replies, removes one and saves again', still, async page => {
+visit('a party of three replies, one drops out and comes back', still, async page => {
   await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   const guests = page.locator('.guest-card')
   assert.match(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).getAttribute('placeholder'), /^\S+ \S+$/)
   await guests.nth(0).getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
-  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('astrid@example.se')
+  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('trio@example.se')
   await guests.nth(0).getByRole('radio', {name: 'Fisk'}).check()
   await page.getByRole('button', {name: 'Lägg till gäst'}).click()
   await page.getByRole('button', {name: 'Har du ett spädbarn?'}).click()
@@ -166,14 +188,76 @@ visit('a party of three replies, removes one and saves again', still, async page
   assert.match(await guests.nth(1).locator('.guest-toggle').innerText(), /Nils Provsson/)
   await guests.nth(1).locator('.guest-toggle').click()
   assert.equal(await guests.nth(1).getByRole('radio', {name: 'Vegetariskt'}).isChecked(), true)
-  await guests.nth(1).getByRole('button', {name: 'Ta bort gäst'}).click()
-  await page.waitForFunction(() => document.querySelectorAll('.guest-card').length === 2)
+  await guests.nth(1).getByRole('button', {name: 'Kan inte komma längre'}).click()
+  await page.getByText('Nils Provsson kommer inte').waitFor()
+  assert.equal(await page.getByRole('button', {name: 'Lägg till gäst'}).isVisible(), true)
+  await page.getByRole('button', {name: 'Spara ändringar'}).click()
+  await page.waitForURL('**/osa/tack/')
+
+  // The line is still there next time, and his choices come back with him.
+  await page.goto(base + '/osa/mitt/')
+  assert.equal(await guests.nth(1).locator('.guest-toggle').isVisible(), false)
+  assert.equal(await guests.nth(0).getByRole('button', {name: 'Kan inte komma längre'}).isVisible(), false)
+  await page.getByRole('button', {name: 'Ändra till kommer'}).click()
+  assert.equal(await guests.nth(1).getByRole('radio', {name: 'Vegetariskt'}).isChecked(), true)
+  assert.equal(await page.locator('[name="add"]:visible').count(), 0)
   await page.getByRole('button', {name: 'Spara ändringar'}).click()
   await page.waitForURL('**/osa/tack/')
   await page.goto(base + '/osa/mitt/')
-  assert.equal(await guests.count(), 2)
-  assert.equal(await guests.nth(1).getAttribute('data-kind'), 'infant')
+  assert.equal(await page.locator('[data-status="coming"]').count(), 3)
+  assert.equal(await guests.nth(2).getAttribute('data-kind'), 'infant')
+  assert.equal(await guests.nth(2).locator('.bus').count(), 0)
+})
+
+visit('the contact person leaves and the companion takes over', {}, async page => {
+  await reply(page, 'par@example.se', {companion: true})
+  await page.goto(base + '/osa/mitt/')
+  await painted(page)
+  const guests = page.locator('.guest-card')
+  await page.evaluate(() => { document.querySelector('.masthead').dataset.same = '1' })
+  await page.getByRole('textbox', {name: 'Mejl'}).fill('par@example.se')
+  await guests.nth(0).getByRole('button', {name: 'Kan inte komma längre'}).click()
+  await page.getByText('Astrid Exempel kommer inte').waitFor()
+  assert.equal(await page.locator('.masthead').getAttribute('data-same'), '1')
+  assert.equal(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).inputValue(), 'Nils Provsson')
+  assert.equal(await page.getByRole('textbox', {name: 'Mejl'}).inputValue(), 'par@example.se')
   assert.equal(await guests.nth(0).getByRole('radio', {name: 'Fisk'}).isChecked(), true)
+  await page.getByRole('button', {name: 'Spara ändringar'}).click()
+  await page.waitForURL('**/osa/tack/')
+  await page.goto(base + '/osa/mitt/')
+  assert.equal(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).inputValue(), 'Nils Provsson')
+  assert.equal(await page.getByText('Astrid Exempel kommer inte').isVisible(), true)
+})
+
+visit('dropping out and coming back works without JavaScript', {javaScriptEnabled: false}, async page => {
+  await reply(page, 'utan-skript@example.se', {companion: true})
+  await page.goto(base + '/osa/mitt/')
+  const save = page.getByRole('button', {name: 'Spara ändringar'})
+  await page.getByRole('button', {name: 'Kan inte komma längre'}).last().click()
+  await page.getByText('Nils Provsson kommer inte').waitFor()
+  await save.click()
+  await page.getByText('Tack för ditt svar!').waitFor()
+  await page.goto(base + '/osa/mitt/')
+  await page.getByRole('button', {name: 'Ändra till kommer'}).click()
+  await page.getByRole('button', {name: 'Kan inte komma längre'}).first().click()
+  await page.getByText('Astrid Exempel kommer inte').waitFor()
+  assert.equal(await page.getByRole('textbox', {name: 'Namn'}).first().inputValue(), 'Nils Provsson')
+  await save.click()
+  await page.getByText('Tack för ditt svar!').waitFor()
+})
+
+visit('a form from an older tab is not saved over a newer reply', {}, async page => {
+  await reply(page, 'flikar@example.se')
+  await page.goto(base + '/osa/mitt/')
+  const other = await page.context().newPage()
+  await other.goto(base + '/osa/mitt/')
+  await other.getByRole('radio', {name: 'Vegetariskt'}).check()
+  await other.getByRole('button', {name: 'Spara ändringar'}).click()
+  await other.waitForURL('**/osa/tack/')
+  await page.getByRole('radio', {name: 'Kött'}).check()
+  await page.getByRole('button', {name: 'Spara ändringar'}).click()
+  await page.getByText('Svaret har ändrats').waitFor()
+  assert.equal(await page.getByRole('radio', {name: 'Vegetariskt'}).isChecked(), true)
 })
 
 visit('an error from the server opens the guest it concerns', still, async page => {
@@ -287,7 +371,7 @@ visit('everything can be read and sent without JavaScript', {javaScriptEnabled: 
   await page.getByRole('button', {name: 'Fortsätt'}).click()
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
-  await page.getByRole('textbox', {name: 'Mejl'}).fill('astrid@example.se')
+  await page.getByRole('textbox', {name: 'Mejl'}).fill('utan@example.se')
   await page.getByRole('radio', {name: 'Kött'}).check()
   await page.getByRole('button', {name: 'Lägg till gäst'}).click()
   const second = page.locator('.guest-card').nth(1)
@@ -329,7 +413,7 @@ async function inside(page, address) {
 
 })
 
-// Last and one at a time: wrong codes are counted for the whole machine.
+// Last and one at a time: wrong codes are counted together.
 describe('the guest code', () => {
 
 const give = async (page, code) => {
@@ -338,7 +422,7 @@ const give = async (page, code) => {
 }
 const cloudflare = 'https://challenges.cloudflare.com/**'
 
-visit('the code opens the RSVP, also after a wrong one', still, async page => {
+visit('the code opens the RSVP, also after a wrong one', {...sameNetwork, ...still}, async page => {
   await page.goto(base + '/osa/')
   assert.equal(new URL(page.url()).pathname, '/kod/')
   const field = page.getByRole('textbox', {name: 'Kod'})
@@ -351,7 +435,7 @@ visit('the code opens the RSVP, also after a wrong one', still, async page => {
   await page.getByText('Kan du komma på festen?').waitFor()
 })
 
-visit('after three wrong codes a link shows the check and says nothing about the code', {viewport: {width: 320, height: 800}, ...still}, async page => {
+visit('after three wrong codes a link shows the check and says nothing about the code', {...sameNetwork, viewport: {width: 320, height: 800}, ...still}, async page => {
   const asked = []
   await page.route(cloudflare, route => {
     asked.push(route.request().headers())
@@ -383,7 +467,7 @@ visit('after three wrong codes a link shows the check and says nothing about the
   await page.locator('.cf-turnstile input').waitFor({state: 'attached'})
 })
 
-visit('a check that never shows is explained', still, async page => {
+visit('a check that never shows is explained', {...sameNetwork, ...still}, async page => {
   await page.route(cloudflare, route => route.abort())
   await page.goto(base + '/kod/')
   const help = page.getByText('Syns ingen ruta här?')
@@ -391,7 +475,7 @@ visit('a check that never shows is explained', still, async page => {
   await help.waitFor()
 })
 
-visit('without JavaScript the check says what it needs', {javaScriptEnabled: false}, async page => {
+visit('without JavaScript the check says what it needs', {...sameNetwork, javaScriptEnabled: false}, async page => {
   await page.route(cloudflare, route => route.abort())
   await page.goto(base + '/kod/')
   assert.equal(await page.locator('.check noscript p').isVisible(), true)

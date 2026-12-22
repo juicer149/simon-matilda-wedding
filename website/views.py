@@ -7,6 +7,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET
 
 from protection import code
+from rsvp import demo, links
 
 from . import access, content
 
@@ -72,12 +73,12 @@ def preview(request):
     session['preview_on'] = True
     if visit:
         code.forget(request)
-        for key in (access.ANSWER, access.PREVIEW_CLOSED):
-            session.pop(key, None)
+        session.pop(access.PREVIEW_CLOSED, None)
+        links.forget(request)
         if visit == 'invited':
             code.remember(request)
         if visit in ('answered', 'answered-closed'):
-            session[access.ANSWER] = content.SAMPLE_ANSWER
+            links.attach(request, demo.sample())
         if visit in ('closed', 'answered-closed'):
             session[access.PREVIEW_CLOSED] = True
     session['preview_minutes'] = minutes if re.fullmatch('-?[0-9]{1,6}', minutes) else ''

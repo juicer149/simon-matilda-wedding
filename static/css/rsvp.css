@@ -87,6 +87,20 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
   em:nth-of-type(3n) {transform:rotate(var(--turn)) translateY(-8.5px) scale(1.18)}
 }
 
+/* A saved guest who dropped out: one quiet line, and the way back. */
+.guest-away {display:none}
+.guest-card[data-status="not_coming"] {
+  .guest-toggle,.guest-panel {display:none}
+  .guest-away {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; column-gap:12px; min-height:52px; padding:4px 3px 4px 8px; font-style:italic; color:var(--ink-soft)}
+  .guest-away > span {overflow-wrap:anywhere; min-width:0}
+}
+.field-note {margin:7px 3px 0; font:var(--font-note); color:var(--ink-soft)}
+
+/* The reply was changed elsewhere: what was sent, above the reply as it is. */
+.stale {margin-bottom:var(--gap-section); padding-bottom:8px; border-bottom:1px solid var(--hairline); text-align:center}
+.stale .category {margin:var(--gap-heading) 0 var(--gap-category)}
+.sent-message {font-style:italic}
+
 .guest-attending > .remove-guest {margin-top:calc(var(--gap-field) - 3px)}
 .remove-guest {display:block; width:fit-content; font:italic 500 17px var(--serif); color:var(--russet)}
 .add-guest {display:flex; align-items:center; justify-content:center; gap:9px; min-height:48px; margin:var(--gap-heading) auto 10px; font-size:20px; font-style:italic}

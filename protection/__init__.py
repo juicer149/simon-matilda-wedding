@@ -3,7 +3,8 @@
 Modules
     client.py     client_ip(request): the one source of a visitor's address,
                   and counted_ip(request), what tries are counted under
-    turnstile.py  Cloudflare's check, asked on the server
+    turnstile.py  Cloudflare's check, asked on the server; allows() counts replies
+                  and asked-for links too, and wants the check from the fourth
     attempts.py   counts attempts per address in the database
     code.py       the shared guest code, in the session or in a QR link
     views.py      /kod/, the QR address, and ask_for_code(request)

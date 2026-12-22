@@ -17,7 +17,7 @@ help:
 	@echo "  make makemigrations    Create migrations"
 	@echo "  make account           Create a login for the hosts' pages"
 	@echo "  make seed              Add made-up replies and cards"
-	@echo "  make reset-demo        Empty the LOCAL database and seed it"
+	@echo "  make reset-demo        Replace ALL local replies with made-up ones"
 	@echo "  make shell             Django shell"
 	@echo ""
 	@echo "Checks"

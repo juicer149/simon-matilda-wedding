@@ -11,8 +11,8 @@ from zoneinfo import ZoneInfo
 from django.conf import settings
 
 from protection.code import has_code
+from rsvp import links, services
 
-ANSWER = 'rsvp'
 PREVIEW_CLOSED = 'preview_closed'
 
 
@@ -23,12 +23,12 @@ def venue_now():
 def is_open(request):
     if settings.DESIGN_PREVIEW and request.session.get(PREVIEW_CLOSED):
         return False
-    deadline = settings.RSVP_DEADLINE_DATE
-    return deadline is None or venue_now().date() <= deadline
+    return services.before_deadline(venue_now())
 
 
 def answer(request):
-    return request.session.get(ANSWER)
+    """The saved reply (rsvp.Submission) this browser has opened, or None."""
+    return links.reply(request)
 
 
 def is_invited(request):

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Din nya mejladress{% endblock %}
+{% block content %}
+<section class="note" data-page="new-address">
+  <h1 class="heading">Ny mejladress</h1>
+  {% if taken %}
+  <p role="alert">{{ email }} används redan för ett annat svar. Ditt svar har kvar sin tidigare adress.</p>
+  <a class="action" href="{% url 'my_rsvp' %}">Mitt OSA</a>
+  {% else %}
+  <p>Vill du använda {{ email }} för ditt svar i fortsättningen?</p>
+  <form method="post">{% csrf_token %}<button class="action wide">Ja, använd den</button></form>
+  {% endif %}
+</section>
+{% endblock %}

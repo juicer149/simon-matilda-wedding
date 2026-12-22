@@ -1,16 +1,12 @@
 {% extends "base.html" %}
-{% block title %}OSA är stängd{% endblock %}
+{% block title %}{% if saved %}Mitt OSA{% else %}OSA är stängd{% endif %}{% endblock %}
 {% block content %}
 <section class="note" data-page="closed">
   <h1 class="heading">{% if saved %}Mitt OSA{% else %}OSA är stängd{% endif %}</h1>
-  {% if saved.attending == 'yes' %}
-  <ul class="saved-guests">
-    {% for guest in saved.guests %}
-    <li><strong>{{ guest.name }}</strong>{% if guest.meal %} <span>{{ guest.meal }}</span>{% endif %}{% if guest.bus %} <span>Partybuss</span>{% endif %}{% if guest.diet %} <span>{{ guest.diet }}</span>{% endif %}</li>
-    {% endfor %}
-  </ul>
+  {% if saved.is_coming %}
+  {% include "rsvp/people.html" with people=people only %}
   {% elif saved %}
-  <p>{{ saved.name }} har svarat: Tyvärr inte.</p>
+  <p>{{ saved.contact.name }} har svarat: Tyvärr inte.</p>
   {% endif %}
   <p>Sista dagen att svara har passerat. Hör av dig till oss om något behöver ändras.</p>
 </section>

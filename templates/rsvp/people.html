@@ -1,0 +1,5 @@
+<ul class="saved-guests">
+  {% for person in people %}
+  <li><strong>{{ person.name }}</strong>{% if not person.is_coming %} <span>Kommer inte</span>{% else %}{% if person.meal %} <span>{{ person.meal }}</span>{% endif %}{% if person.bus %} <span>Partybuss</span>{% endif %}{% if person.diet %} <span>{{ person.diet }}</span>{% endif %}{% endif %}</li>
+  {% endfor %}
+</ul>

@@ -25,6 +25,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("email", models.EmailField(max_length=254, unique=True)),
+                ("pending_email", models.EmailField(blank=True, max_length=254)),
                 ("message", models.TextField(blank=True, max_length=1000)),
                 ("version", models.UUIDField(default=uuid.uuid4, editable=False)),
                 ("link_key", models.UUIDField(default=uuid.uuid4, editable=False)),

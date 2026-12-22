@@ -122,12 +122,3 @@ EXAMPLE_NAMES = (
     'Albin Larsson', 'Anton Zetterlund', 'Victor Nordqvist', 'Oliver Håkansson',
     'Jonna Holmberg', 'Filippa Larsson', 'Alexandra Fröberg',
 )
-
-# Made up, for the design preview.
-SAMPLE_ANSWER = {
-    'attending': 'yes', 'name': 'Astrid Exempel', 'email': 'astrid@example.se', 'message': '',
-    'guests': [
-        {'kind': 'contact', 'name': '', 'meal': 'fish', 'diet': '', 'bus': True},
-        {'kind': 'guest', 'name': 'Nils Provsson', 'meal': 'veg', 'diet': '', 'bus': False},
-    ],
-}
