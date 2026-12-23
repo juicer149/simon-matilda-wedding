@@ -25,7 +25,24 @@ Svara på svenska. Visa skisser och låt ägaren välja innan du bygger.
 - Ägaren granskar på telefonen.
 - Ägaren gillar att bilder görs lokalt på den egna datorn.
 
-## Bussen (inte vald, lägg inte mer tid på nya)
+## Beslut 2026-12-23
+
+- **Pennan (`#prova`) är den variant som gäller.** Utgå från den, inte från grundformuläret.
+- **Bara allergier.** Vegan, LCHF och andra kostmönster frågar vi inte om. Vegetariskt räcker.
+- **Bussen i OSA:** ägaren är inte nöjd med bilden. Pröva två val utan illustration, med egen transport förvalt. Skissa och låt ägaren välja. Bilden kan användas i Programmet.
+
+Bussvalet per gäst är i dag en ruta: ikryssad betyder bussen, annars inte. Två val kan betyda samma sak utan ny modell, men formuläret i `rsvp/forms.py` behöver då en liten ändring **[ANNAN CHATT]**.
+
+## UX-granskning av `76444ec` (Sonnet 5.6), viktigast först
+
+1. **Ringarna försvinner i Mitt OSA.** Hos en gäst som är hopfälld när sidan öppnas syns bara lösa bläckstreck, så att sparad mat och buss ser ovalda ut. `pen.js` mäter `clientWidth` medan panelen är dold och får 0. I `answers.js` faller matringens `top` av samma skäl tillbaka på 40 px. Rita med fasta mått eller när panelen öppnas, och ha en CSS-ring som reserv.
+2. **Bussen ser inte valbar ut** innan den är vald. Två val löser det.
+3. **Allergierna i gästraden:** den överkryssade nöten kan läsas som "borttagen", och det som skrivs under Annat blir bara en fjäder. Förslag: skriv "Nötter, kiwi" under namnet.
+4. **"Ändra till kommer"** är knagglig svenska. Förslag: "Kommer ändå".
+
+Behåll: alla fel samtidigt med ord i raden, inget rött före första försöket, plusraderna och frågan innan en namngiven gäst tas bort.
+
+## Bussbilderna (för Programmet, inte vald, lägg inte mer tid på nya)
 
 Tre kandidater finns kvar:
 
@@ -39,7 +56,7 @@ De två nya är gjorda med Stable Diffusion XL lokalt, med djuren som stilförla
 
 ## Öppet
 
-- Förslag utan svar: raden "Hoppa över om du tar dig dit själv."; tunt guldstreck under "Ta bort gäst".
+- Förslag utan svar: tunt guldstreck under "Ta bort gäst".
 - Fetare text syns knappt: typsnittsfilen för Cormorant har en enda vikt.
 - "Specialkost" och "kostpreferenser" finns kvar i formulärets Python, värdarnas sidor och Bra att veta.
 - Fråga paret om "Laktos" räcker (mjölkprotein är något annat).
