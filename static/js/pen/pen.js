@@ -117,8 +117,10 @@ export function draw(context, mark, t = Infinity) {
 
 // Draws the mark on a canvas with its origin in the middle, as the pen goes.
 // Returns {finished, seek(ms), cancel()}. Without motion it is there at once.
-export function play(canvas, mark, {instantly = reduced?.matches, scale = 1} = {}) {
-  const context = canvas.getContext('2d'), ratio = canvas.width / canvas.clientWidth
+// width is the canvas's in px on the page: say it if the canvas may be hidden,
+// since it then has none to measure.
+export function play(canvas, mark, {instantly = reduced?.matches, scale = 1, width = canvas.clientWidth} = {}) {
+  const context = canvas.getContext('2d'), ratio = canvas.width / width
   let frame, done
   const seek = t => {
     context.setTransform(1, 0, 0, 1, 0, 0)

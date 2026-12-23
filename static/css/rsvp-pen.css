@@ -1,6 +1,7 @@
 /* Prototype: loaded by pen/answers.js when the form is opened with #prova. */
 .prova-ink {position:absolute; z-index:1; left:50%; translate:-50% -50%; pointer-events:none}
 .prova-ink.answer-ring {top:50%}
+.prova-ink.meal-ring {top:calc(9px + var(--meal-size) / 2)}     /* the label's padding, then the painting */
 .prova-ink.diet-ring {top:32px}
 .prova-ink.bus-ring {top:39px}
 /* The ring takes the place of the painted dabs. */

@@ -35,7 +35,7 @@ Bussvalet per gäst är i dag en ruta: ikryssad betyder bussen, annars inte. Tv�
 
 ## UX-granskning av `76444ec` (Sonnet 5.6), viktigast först
 
-1. **Ringarna försvinner i Mitt OSA.** Hos en gäst som är hopfälld när sidan öppnas syns bara lösa bläckstreck, så att sparad mat och buss ser ovalda ut. `pen.js` mäter `clientWidth` medan panelen är dold och får 0. I `answers.js` faller matringens `top` av samma skäl tillbaka på 40 px. Rita med fasta mått eller när panelen öppnas, och ha en CSS-ring som reserv.
+1. **Rättat: ringarna försvann i Mitt OSA** hos gäster som var hopfällda när sidan öppnades. Ringarnas mått och läge är nu fasta i stället för mätta, och ett webbläsartest vaktar det. Kvar är en CSS-ring som reserv, så att valet syns även om pennan inte laddas ([regler.md](regler.md), avsnitt 5).
 2. **Bussen ser inte valbar ut** innan den är vald. Två val löser det.
 3. **Allergierna i gästraden:** den överkryssade nöten kan läsas som "borttagen", och det som skrivs under Annat blir bara en fjäder. Förslag: skriv "Nötter, kiwi" under namnet.
 4. **"Ändra till kommer"** är knagglig svenska. Förslag: "Kommer ändå".

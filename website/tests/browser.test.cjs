@@ -575,6 +575,48 @@ visit('special food is folded, ticked, and comes back as it was sent', still, as
   assert.match(await child.getByRole('button', {name: 'Några allergier'}).innerText(), /Skaldjur$/)
 })
 
+visit('the pen rings what a saved guest chose, also one who was folded', still, async page => {
+  await invited(page)
+  await page.goto(base + '/osa/#prova')
+  await page.reload()
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const cards = page.locator('.guest-card')
+  await cards.first().getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
+  await cards.first().getByRole('textbox', {name: 'Mejl'}).fill('ringar@example.se')
+  await cards.first().getByRole('radio', {name: 'Kött'}).check()
+  await page.getByRole('button', {name: 'Lägg till gäst'}).click()
+  const guest = cards.nth(1)
+  await guest.getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
+  await guest.getByRole('radio', {name: 'Fisk'}).check()
+  await guest.locator('.bus input').check()
+  await guest.locator('.diet .optional-toggle').click()
+  await guest.getByRole('checkbox', {name: 'Nötter'}).check()
+  await page.getByRole('button', {name: 'Skicka svar'}).click()
+  await page.waitForURL('**/osa/tack/**')
+  await page.goto(base + '/osa/mitt/#prova')
+  await page.waitForFunction(() => document.querySelectorAll('.guest-card')[1]?.querySelectorAll('.prova-ink').length === 3)
+  await guest.locator('.guest-toggle').click()
+  await guest.locator('.diet .optional-toggle').click()
+  // Where the ink lies on the page, against the middle of what it is round.
+  const rings = await guest.evaluate(card => [['.meal-ring', '.meal-painting'], ['.diet-ring', '.prova-allergy'], ['.bus-ring', '.art']].map(([ring, picture]) => {
+    const canvas = card.querySelector(ring), {width, height} = canvas
+    const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data
+    let [left, top, right, bottom] = [width, height, 0, 0]
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (pixels[(y * width + x) * 4 + 3] > 40) {
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y)
+    }
+    const sheet = canvas.getBoundingClientRect(), box = canvas.parentElement.querySelector(picture).getBoundingClientRect(), scale = sheet.width / width
+    return {
+      ring, wide: (right - left) * scale, high: (bottom - top) * scale,
+      x: sheet.left + (left + right) / 2 * scale - box.left - box.width / 2, y: sheet.top + (top + bottom) / 2 * scale - box.top - box.height / 2,
+    }
+  }))
+  for (const {ring, wide, high, x, y} of rings) {
+    assert.ok(wide > 50 && high > 45, `${ring} is ${wide} × ${high}`)
+    assert.ok(Math.abs(x) < 20 && Math.abs(y) < 20, `${ring} is ${x}, ${y} from its picture`)
+  }
+})
+
 visit('the bud is green when all is there, and red only after trying to send', still, async page => {
   await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()

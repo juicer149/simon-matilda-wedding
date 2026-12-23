@@ -14,7 +14,8 @@ const CROSS = {tip: 'pointed', nib: 4, catches: .8, splatter: .6}
 const NIGHT = [51, 52, 90]
 const DISH = {meat: [156, 79, 74], fish: [63, 107, 140], veg: [85, 119, 79]}
 const ALLERGY = {gluten: [163, 128, 58], lactose: [79, 111, 150], nuts: [110, 122, 72], shellfish: [166, 90, 76], other: INK}
-// The room each ring has to be drawn in, in px.
+// The room each ring has to be drawn in, in px. Never measured: a saved guest
+// is folded when the rings are drawn.
 const ROOM = {answer: [240, 140], meal: [200, 200], diet: [170, 160], bus: [260, 170]}
 
 const kindOf = label => label.querySelector('input').classList.contains('diet-more') ? 'other' : label.querySelector('input').value
@@ -46,11 +47,7 @@ export function inkAnswers(form) {
       return [random => ring(Math.min(170, Math.max(112, width + 48)), 50, random), {...PEN, speed: 1.4}]
     },
     // Round the painting: the name is left clear.
-    meal(label, canvas) {
-      const picture = label.querySelector('.meal-painting')
-      canvas.style.top = `${picture.offsetTop + picture.offsetHeight / 2 || 40}px`
-      return [random => loose(ring(84, 74, random), random), {...PEN, ink: DISH[label.dataset.dish], speed: 1.9}]
-    },
+    meal: label => [random => loose(ring(84, 74, random), random), {...PEN, ink: DISH[label.dataset.dish], speed: 1.9}],
     diet: label => [random => loose(ring(64, 57, random), random), {...PEN, ink: ALLERGY[kindOf(label)], speed: 1.9}],
     bus: () => [random => loose(ring(150, 92, random), random), {...PEN, pressure: .5, catches: 4, splatter: 3.2, ink: NIGHT, speed: 1.9}],
   }
@@ -68,14 +65,13 @@ export function inkAnswers(form) {
     const ratio = Math.min(devicePixelRatio || 1, 3), [wide, high] = ROOM[kind]
     canvas.width = wide * ratio
     canvas.height = high * ratio
-    // The pen measures the canvas as it starts: it must have its size already.
     canvas.style.width = `${wide}px`
     canvas.style.height = `${high}px`
     label.append(canvas)
     const [lines, options] = RINGS[kind](label, canvas)
     const drawn = write(lines, {seed: seedOf(label), ...options})
     lifted.set(label, instantly ? 0 : Math.max(0, ...drawn.pieces.map(piece => piece.end)))
-    written.set(label, play(canvas, drawn, instantly ? {instantly} : {}))
+    written.set(label, play(canvas, drawn, {width: wide, ...instantly && {instantly}}))
   }
 
   // The chosen allergies in the guest's row, beside the meal and the bus. Up
@@ -96,9 +92,8 @@ export function inkAnswers(form) {
         row.querySelector('.summary-diet').before(item)
         if (kind === 'other') continue
         const canvas = Object.assign(document.createElement('canvas'), {width: 120, height: 120})
-        Object.defineProperty(canvas, 'clientWidth', {value: 40})     // the row may be hidden as it is drawn
         item.append(canvas)
-        play(canvas, write(random => cross(24, random), {seed: 31 + i * 13 + kinds.indexOf(kind) * 7, ...CROSS, ink: ALLERGY[kind]}), {instantly: true})
+        play(canvas, write(random => cross(24, random), {seed: 31 + i * 13 + kinds.indexOf(kind) * 7, ...CROSS, ink: ALLERGY[kind]}), {instantly: true, width: 40})
       }
     }
   }
