@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Frihand</title><link rel="icon" href="data:,">
+<style>@font-face {font-family:Cinzel; src:url(../../prototype/assets/8vIU7ww63mVu7gtR-kwKxNvkNOjw-tbnTYo.ttf)} body {margin:0; padding:16px 20px; width:max-content; background:#fff3e3; color:#40596c; font:15px Cinzel} .row {display:flex; align-items:center} .row b {font-weight:400; width:150px} canvas {display:block}</style>
+<body><script>window.ready = false</script><script type="module">
+import {addSample, writeDrawing} from './freehand.js'
+import {draw} from '../../static/js/pen/pen.js'
+import {figures} from './figures.js'
+const q = new URLSearchParams(location.search), tip = q.get('tip') ?? 'flat', zoom = +(q.get('zoom') ?? 1), rows = [['Rått', null], ['Långsamt', {}, 4], ['Lagom', {}, 1], ['Snabbt', {}, .35], ['Hårt tryck', {pressure: 1.8}, 1], ['Lätt tryck', {pressure: .45}, 1]]
+const keep = stroke => { const out = []; stroke.forEach((s, i) => addSample(out, s, i === stroke.length - 1 ? .3 : undefined)); return out }
+for (const [name, options, slow = 1] of rows) {
+  const row = document.createElement('div'); row.className = 'row'; row.innerHTML = `<b>${name}</b>`; document.body.append(row)
+  for (const [i, make] of Object.values(figures).entries()) {
+    let start = 0
+    const strokes = make(slow).map(stroke => { const out = stroke.map(([x, y, t]) => [x, y, t + start]); start = out.at(-1)[2] + 200; return out })
+    const c = document.createElement('canvas'), w = 230, h = 220; c.width = w * zoom * devicePixelRatio; c.height = h * zoom * devicePixelRatio; c.style.width = w * zoom + 'px'; row.append(c)
+    const x = c.getContext('2d'); x.setTransform(zoom * devicePixelRatio, 0, 0, zoom * devicePixelRatio, c.width / 2, c.height / 2)
+    if (!options) { x.strokeStyle = '#40596c'; x.lineWidth = 1; for (const s of strokes) { x.beginPath(); s.forEach(([a, b]) => x.lineTo(a, b)); x.stroke() } }
+    else { const at = performance.now(), mark = writeDrawing({seed: i + 3, strokes: strokes.map(keep)}, {tip, ...options}); console.log(name, Object.keys(figures)[i], 'ms', (performance.now() - at).toFixed(1), 'plays', Math.round(mark.end)); draw(x, mark) }
+  }
+}
+window.ready = true
+</script>
