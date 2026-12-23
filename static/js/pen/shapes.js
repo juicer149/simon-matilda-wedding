@@ -1,6 +1,6 @@
 // What a guest draws with the pen, as the lines a right-handed person means to draw, in
 // the order they come. Sizes in px, the origin in the middle of the shape.
-const curve = (a, b, c, d, n = 40) => Array.from({length: n + 1}, (_, i) => {
+export const curve = (a, b, c, d, n = 40) => Array.from({length: n + 1}, (_, i) => {
   const t = i / n, u = 1 - t
   return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k])
 })

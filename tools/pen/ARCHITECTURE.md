@@ -61,7 +61,7 @@ nya former.
 | `demo.html` | Hela sidan: kortet, reglagen, ritytan, förstoringen |
 | `settings.js` | Sorter, gränser, startvärden, färger, att spara och kopiera |
 | `marks.js` | Varje form med mått och värden per spets |
-| `shapes.js` | Formerna: även bock, streck, hjärta och snirkel |
+| `shapes.js` | Bock, streck, hjärta och snirkel; `ring` och `cross` hämtas ur motorn |
 | `board.js` | Ritytan: pekaren, ångra, spela upp, SVG |
 | `freehand.js` | Skriver det handen ritar, medan den ritar |
 | `name.js`, `glyph-strokes.json` | Skriver ett namn i Great Vibes |
@@ -137,9 +137,6 @@ gör punkterna till månghörningar.
 
 ## Kända begränsningar
 
-- `ring` och `cross` finns i två likadana kopior, i `static/js/pen/shapes.js`
-  och `tools/pen/shapes.js`. Ändras den ena ska den andra följa med, annars
-  visar verktyget något annat än formuläret.
 - Verktyget kan inte visa formulärets penna exakt: `BROAD` går inte att välja,
   bussringen har mer hugg och stänk än reglagen når, och snedheten (`loose`)
   finns bara i `answers.js`.

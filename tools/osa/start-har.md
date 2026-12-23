@@ -40,7 +40,6 @@ De två nya är gjorda med Stable Diffusion XL lokalt, med djuren som stilförla
 ## Öppet
 
 - Förslag utan svar: raden "Hoppa över om du tar dig dit själv."; tunt guldstreck under "Ta bort gäst".
-- Småfel i verktyget: ring och kryss finns i två kopior; `demo.html` säger "klistra in den i chatten" och har "prototyp" i titeln.
 - Fetare text syns knappt: typsnittsfilen för Cormorant har en enda vikt.
 - "Specialkost" och "kostpreferenser" finns kvar i formulärets Python, värdarnas sidor och Bra att veta.
 - Fråga paret om "Laktos" räcker (mjölkprotein är något annat).
