@@ -1,5 +1,5 @@
 {% load static wedding %}
-{# One guest: form, order (1 for the contact person), party, meals, examples. #}
+{# One guest: form, order (1 for the contact person), party, meals. #}
 {% with kind=form.kind.value %}
 <article class="guest-card" data-kind="{{ kind }}" data-status="{{ form.status.value }}"{% if form.errors or kind == 'contact' and party.answer.errors %} data-invalid{% endif %}>
   {{ form.kind }}{{ form.guest_id }}{{ form.status }}
@@ -16,7 +16,7 @@
       {% for key, name in meals %}<img class="summary-meal" data-dish="{{ key }}" src="{% static 'assets/generated/meals/' %}{{ key }}.png" alt="{{ name }}" width="40" height="40" hidden>{% endfor %}
       <span class="summary-bus" hidden>{% painting "bus" %}<span class="visually-hidden">Partybuss</span></span>
       {% endif %}
-      <span class="summary-diet" hidden><span class="visually-hidden">Specialkost angiven</span></span>
+      <span class="summary-diet" hidden><span class="visually-hidden">Allergier angivna</span></span>
     </span>
     {% include "partials/bloom.html" with open=False only %}
   </button>
@@ -33,10 +33,12 @@
         {% if kind != 'infant' %}{% include "partials/meal_picker.html" %}{% endif %}
         {% include "partials/diet_picker.html" %}
         {% if kind != 'infant' %}<div class="transport">
-          <h3 class="category">Transport</h3>
+          <div class="meal-caption">
+            <h3 class="category">Transport</h3>
+            <button type="button" class="text-link needs-js" data-dialog="bus-dialog">Om bussen</button>
+          </div>
           <div class="bus">
             <label>{{ form.bus }}{% painting "bus" %}<span class="bus-words">{{ form.bus.label }}</span></label>
-            <button type="button" class="help needs-js" data-dialog="bus-dialog" aria-label="Om partybussen">i</button>
           </div>
         </div>{% endif %}
         {% if kind != 'contact' %}

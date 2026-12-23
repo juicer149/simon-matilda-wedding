@@ -3,16 +3,15 @@
 import {dialogs} from './dialog.js'
 import {bloom} from './flower.js'
 import {menuDialog} from './menu.js'
-import {duration, pigment, reduced} from './motion.js'
+import {duration, paint, pigment, reduced} from './motion.js'
 import {createPaintDab} from './paint-dab.js'
 import {createSequinDab} from './sequins.js'
 
 const EASE = 'cubic-bezier(.45,0,.2,1)'
 
 // Painting takes a phone a moment, so the guests share these.
-let sequins, wordDabs
+let sequins
 const partyDab = () => sequins ??= createSequinDab()
-const wordDab = i => (wordDabs ??= [0, 1, 2].map(() => createPaintDab(true)))[i % 3]
 
 // Opens or closes a panel and paints its content the same way. A newer turn
 // starts from the height the older one had reached.
@@ -39,17 +38,26 @@ async function setPanel(panel, open) {
   motion.cancel()
 }
 
+// Paints the groups in from the top, each a moment after the one above. All of
+// them hold their room from the start and can be used at once.
+function arrive(groups) {
+  if (reduced.matches) return
+  return Promise.all(groups.flatMap((group, i) => group.map(async element => {
+    paint(element, 0)
+    await new Promise(resolve => setTimeout(resolve, i * 150))
+    await pigment(element)
+  })))
+}
+
 export function rsvp(page) {
   const form = page.querySelector('.rsvp-form')
   const people = form.querySelector('.people')
   const total = form.querySelector('[name="guests-TOTAL_FORMS"]')
-  const examples = JSON.parse(page.querySelector('#example-names').textContent).sort(() => Math.random() - .5)
   const guests = () => [...people.children]
   const isComing = guest => guest.dataset.status === 'coming'
   const panelOf = guest => guest.querySelector('.guest-panel')
   const nameOf = guest => guest.querySelector(guest.dataset.kind === 'contact' ? '[name="name"]' : '[name$="-name"]')
   let active = null
-  let tried = Boolean(form.querySelector('[data-invalid]'))     // to send
 
   function mark(toggle, open, instantly = false) {
     toggle.setAttribute('aria-expanded', open)
@@ -113,14 +121,40 @@ export function rsvp(page) {
     const other = guest.querySelector('.diet-other input')
     return [...chosen, other.disabled ? '' : other.value.trim()].filter(Boolean).join(', ')
   }
-  // What this guest still has to fill in, in the order of the form.
-  function lacking(guest) {
-    const {kind} = guest.dataset, email = guest.querySelector('[name="email"]')
-    return [
-      !nameOf(guest).value.trim() && 'Namn',
-      email && !/^\S+@\S+\.\S+$/.test(email.value.trim()) && 'Mejl',
-      kind !== 'infant' && !guest.querySelector('.meal-picker input:checked') && 'Matval',
-    ].filter(Boolean)
+  // What this guest still has to fill in or put right, in the order of the
+  // form: the field, its message, and the word for it in the guest's row.
+  function problems(guest) {
+    const found = [], name = nameOf(guest), email = guest.querySelector('[name="email"]')
+    const under = field => field.closest('.field').nextElementSibling
+    if (!name.value.trim()) found.push({field: name, error: under(name), gone: 'namn'})
+    if (email && !/^\S+@\S+\.\S+$/.test(email.value.trim())) {
+      const empty = !email.value.trim()
+      found.push({field: email, error: under(email), ...empty ? {gone: 'mejl', text: 'Skriv din mejladress.'}
+        : {other: 'Kontrollera mejlen', text: 'Skriv en hel mejladress, till exempel namn@example.se.'}})
+    }
+    const picker = guest.querySelector('.meal-picker')
+    if (picker && !picker.querySelector(':checked')) found.push({field: picker, error: picker.querySelector('.field-error'), gone: 'matval'})
+    const other = guest.querySelector('.diet-other input')
+    if (guest.querySelector('.diet-more').checked && !other.value.trim()) {
+      found.push({field: other, error: guest.querySelector('.diet-other .field-error'), other: 'Skriv vilken allergi'})
+    }
+    return found
+  }
+  // All of it in one line: "Namn och matval saknas".
+  function inWords(found) {
+    const gone = found.map(problem => problem.gone).filter(Boolean)
+    const list = gone.length > 1 ? `${gone.slice(0, -1).join(', ')} och ${gone.at(-1)}` : gone[0]
+    const parts = [list && `${list[0].toUpperCase()}${list.slice(1)} saknas`, ...found.map(problem => problem.other)]
+    return parts.filter(Boolean).join('. ')
+  }
+  // The message under the field, the red line, and the two tied together.
+  // Several at once: none of them interrupts a screen reader.
+  function show({field, error, text}) {
+    if (text) error.textContent = text
+    error.removeAttribute('role')
+    error.hidden = false
+    field.setAttribute('aria-invalid', 'true')
+    if (error.id) field.setAttribute('aria-describedby', error.id)
   }
 
   // The closed card: name, dish, bus and a mark for special food.
@@ -136,16 +170,23 @@ export function rsvp(page) {
     for (const picture of guest.querySelectorAll('.summary-meal')) picture.hidden = picture.dataset.dish !== dish
     // The bud is green when all is there. What is missing is only pointed
     // out in red once the guest has tried to send.
-    const lacks = lacking(guest)
+    const lacks = problems(guest), tried = 'tried' in guest.dataset     // to send
     guest.querySelector('.guest-toggle').dataset.state = lacks.length ? tried ? 'missing' : '' : 'done'
     guest.querySelector('.summary-done').hidden = lacks.length > 0
     const missing = guest.querySelector('.summary-missing')
-    missing.textContent = (tried ? lacks[0] : lacks.find(lack => lack === 'Matval')) ?? ''
-    if (missing.textContent) missing.textContent += ' saknas'
+    missing.textContent = tried ? inWords(lacks) : ''
     missing.hidden = !missing.textContent
     const bus = guest.querySelector('.summary-bus')
     if (bus) bus.hidden = !guest.querySelector('.bus input').checked
-    guest.querySelector('.summary-diet').hidden = !dietOf(guest)
+    const diet = dietOf(guest), mark = guest.querySelector('.summary-diet')
+    mark.hidden = !diet
+    mark.firstElementChild.textContent = `Allergier: ${diet}`
+    // A new guest with a name is not removed without asking first.
+    const remover = guest.querySelector('.remove-guest')
+    if (remover && kind !== 'contact' && !guest.querySelector('[name$="-guest_id"]').value) {
+      if (name) remover.dataset.dialog = 'remove-dialog'
+      else delete remover.dataset.dialog
+    }
   }
 
   // Numbers the guests as Django's formset expects them, and offers more
@@ -179,37 +220,73 @@ export function rsvp(page) {
     if (leave) leave.hidden = !others.some(guest => guest.dataset.kind === 'guest')
   }
 
-  // Paint and example texts, for each guest as they arrive.
+  // Paint and placeholders, for each guest as they arrive.
   function dress(guest) {
     for (const dish of guest.querySelectorAll('[data-dish]:not(img)')) dish.style.setProperty('--dab', createPaintDab(true))
-    for (const [i, word] of guest.querySelectorAll('.diet-options span').entries()) {
-      word.style.setProperty('--dab', wordDab(i))
-      word.style.setProperty('--tilt', Math.random() * 8 - 4 + 'deg')
-    }
     const more = guest.querySelector('.diet-more'), other = guest.querySelector('.diet-other')
     more.checked = Boolean(other.querySelector('input').value)
     other.hidden = other.querySelector('input').disabled = !more.checked
     const diet = guest.querySelector('.diet .optional-toggle')
     diet.querySelector('.diet-chosen').textContent = dietOf(guest)
-    foldRow(diet, Boolean(guest.querySelector('.diet .field-error')))
+    foldRow(diet, Boolean(guest.querySelector('.diet .field-error:not([hidden])')))
     const {kind} = guest.dataset
+    nameOf(guest).placeholder = 'För- och efternamn'
+    nameOf(guest).enterKeyHint = kind === 'contact' ? 'next' : 'done'
+    for (const field of guest.querySelectorAll('[name="email"], .diet-other input')) field.enterKeyHint = 'done'
     if (kind === 'infant') return
     guest.querySelector('.bus-words').style.setProperty('--dab', partyDab())
-    const example = examples.pop() ?? ''
-    nameOf(guest).placeholder = example
-    if (kind === 'contact') guest.querySelector('[name="email"]').placeholder = example ? example.split(' ')[0].toLowerCase() + '@example.se' : ''
+    if (kind === 'contact') guest.querySelector('[name="email"]').placeholder = 'namn@example.se'
   }
 
-  async function add(kind) {
+  // Scrolls in step with the panels, and leaves off if the guest scrolls.
+  function glide(target, time) {
+    const from = scrollY, start = performance.now(), takeover = ['touchstart', 'wheel']
+    let holding = true
+    const letGo = () => { holding = false }
+    for (const type of takeover) addEventListener(type, letGo, {once: true, passive: true})
+    return new Promise(resolve => {
+      function frame(now) {
+        const t = reduced.matches || !time ? 1 : Math.min(1, Math.max(0, (now - start) / time))
+        if (holding) scrollTo({top: from + (target() - from) * t * t * (3 - 2 * t), behavior: 'instant'})
+        if (holding && t < 1) return requestAnimationFrame(frame)
+        for (const type of takeover) removeEventListener(type, letGo)
+        resolve()
+      }
+      frame(start)
+    })
+  }
+  const inPage = element => element.getBoundingClientRect().top + scrollY
+
+  // The open card folds first. Then the new one arrives and unfolds in its
+  // place, with the line above the guests at the top of the screen, so that
+  // those already there are still seen. Further down the list, the new name
+  // stays in the upper part instead.
+  async function addNow(kind) {
+    if (form.querySelector(`[name="add"][value="${kind}"]`).hidden) return
+    const list = people.closest('.party'), time = duration('--dur-move')
+    // Painted before anything moves: it takes a phone a moment.
     const guest = page.querySelector(`template[data-guest-kind="${kind}"]`).content.querySelector('.guest-card').cloneNode(true)
     dress(guest)
+    const target = () => Math.max(inPage(list), guest.isConnected ? inPage(guest) - innerHeight * .4 : 0)
+    // The page keeps its length meanwhile, and the browser does not steady it
+    // by itself: either would pull the screen past the place and back.
+    const root = document.documentElement
+    page.style.minHeight = page.offsetHeight + 'px'
+    root.style.overflowAnchor = 'none'
+    const gliding = glide(target, time * 2.2)
+    if (active) await openGuest(null)
     people.append(guest)
     fold(guest, false)
     refresh()
+    pigment(guest)
     // Not the name field: on a phone the keyboard would cover the new card.
     guest.querySelector('.guest-toggle').focus({preventScroll: true})
-    await openInView(guest)
+    await Promise.all([openGuest(guest), gliding])
+    page.style.minHeight = root.style.overflowAnchor = ''
   }
+  // One at a time, so that two quick taps keep their order.
+  let adding = Promise.resolve()
+  const add = kind => { adding = adding.then(() => addNow(kind)) }
   // A saved guest stays, as a quiet line with a way back. Only a guest who
   // was just added goes away.
   function setComing(guest, coming) {
@@ -252,7 +329,6 @@ export function rsvp(page) {
     const next = guest.nextElementSibling ?? guest.previousElementSibling
     await pigment(guest, {reverse: true, time: 280})
     if (active === guest) active = null
-    if (nameOf(guest).placeholder) examples.push(nameOf(guest).placeholder)
     guest.remove()
     refresh()
     next.querySelector('.guest-toggle').focus({preventScroll: true})
@@ -267,6 +343,7 @@ export function rsvp(page) {
       add(button.value)
     } else if (button.name === 'remove') {
       event.preventDefault()
+      if (button.dataset.dialog) return     // asked about first
       if (guest.dataset.kind === 'contact') return handOver(button)
       if (guest.querySelector('[name$="-guest_id"]').value) return leave(guest)
       button.disabled = true
@@ -279,13 +356,28 @@ export function rsvp(page) {
       turnRow(button)
     } else if (button.matches('.guest-toggle')) active === guest ? openGuest(null) : openInView(guest)
   })
+  function corrected(field) {
+    field.removeAttribute('aria-invalid')
+    const error = field.closest('.field')?.nextElementSibling ?? field.closest('.meal-picker')?.querySelector('.field-error')
+    if (error?.matches('.field-error')) error.hidden = true
+    // A hidden message still tied to its field would be read out.
+    if (error?.id && field.getAttribute('aria-describedby') === error.id) field.removeAttribute('aria-describedby')
+    field.closest('.meal-picker')?.removeAttribute('aria-invalid')
+  }
+  // An address is looked at again when the guest leaves it.
+  form.addEventListener('focusout', event => {
+    const field = event.target
+    if (field.name !== 'email' || !('tried' in field.closest('.guest-card').dataset)) return
+    const wrong = problems(field.closest('.guest-card')).find(problem => problem.field === field)
+    if (wrong) show(wrong)
+  })
   form.addEventListener('input', event => {
     const guest = event.target.closest('.guest-card')
-    const error = event.target.closest('.field')?.nextElementSibling ?? event.target.closest('.meal-picker')?.querySelector('.field-error')
-    if (error?.matches('.field-error')) error.hidden = true
+    corrected(event.target)
     if (event.target.matches('.diet-more')) {
       const other = guest.querySelector('.diet-other')
       other.querySelector('input').disabled = !event.target.checked     // then it is not sent
+      other.querySelector('.field-error').hidden = true
       setPanel(other, event.target.checked)
     }
     if (guest) summarise(guest, guests().indexOf(guest) + 1)
@@ -299,6 +391,11 @@ export function rsvp(page) {
     const mine = ++turn, first = form.dataset.answer === 'waiting'
     form.querySelector('#attending_error').hidden = true
     pigment(radio.parentElement, {time: 360})
+    // Prototype: the ring is drawn first (pen/answers.js).
+    if (form.inked) {
+      await form.inked(radio)
+      if (mine !== turn) return
+    }
     if (first) {
       stage.style.paddingTop = '0'
       await new Promise(resolve => setTimeout(resolve, duration('--dur-move')))
@@ -311,15 +408,24 @@ export function rsvp(page) {
     if (mine !== turn) return
     form.dataset.answer = value
     stage.style.paddingTop = ''
-    await pigment(party, {time: duration('--dur-ink')})
+    if (!first) return pigment(party, {time: duration('--dur-ink')})
+    const all = selector => [...form.querySelectorAll(selector)]
+    await arrive([
+      all('.guest-toggle, .guest-away, .guest-content > :not(.guest-attending)'),
+      all('.meal-picker, .diet'),
+      all('.transport, .remove-guest, .add-guest, .add-infant, .message-group, .send'),
+    ])
   })
 
-  // What can be seen to be missing is pointed out before sending. The server
-  // checks everything again.
-  async function pointOut(guest, field, error) {
+  // What can be seen to be missing is pointed out before sending, all of it at
+  // once. The server checks everything again.
+  async function pointOut(guest, error) {
+    // The guest's row, not a field: a keyboard would cover what is shown.
+    guest.querySelector('.guest-toggle').focus({preventScroll: true})
     await openGuest(guest)
-    error.hidden = false
-    field.focus()
+    const card = guest.getBoundingClientRect().top - 16
+    const to = error.getBoundingClientRect().bottom - card > innerHeight ? error.getBoundingClientRect().top - innerHeight * .4 : card
+    scrollBy({top: to, behavior: reduced.matches ? 'instant' : 'smooth'})
   }
   // Sent twice, the second would look like somebody else with the same address.
   let sent = false
@@ -327,26 +433,41 @@ export function rsvp(page) {
   form.addEventListener('submit', event => {
     if (event.submitter?.name) return
     if (sent) return event.preventDefault()
-    const coming = form.dataset.answer === 'yes' ? guests().filter(isComing) : []
-    if (coming.some(guest => lacking(guest).length)) {
-      tried = true
-      refresh()
+    // A no asks only who is answering. Without an answer the server says so.
+    const {answer} = form.dataset
+    const asked = answer === 'yes' ? guests().filter(isComing) : answer === 'no' ? [people.firstElementChild] : []
+    const wrong = []
+    for (const guest of asked) {
+      guest.dataset.tried = ''
+      const found = problems(guest).filter(({field}) => answer === 'yes' || field.matches('[name="name"], [name="email"]'))
+      if (!found.length) continue
+      wrong.push([guest, found])
+      found.forEach(show)
+      const diet = guest.querySelector('.diet .optional-toggle')
+      if (found.some(problem => problem.field.closest('.diet-other'))) foldRow(diet, true)
     }
-    for (const guest of coming) {
-      const picker = guest.querySelector('.meal-picker')
-      const empty = [nameOf(guest), guest.querySelector('[name="email"]')].find(field => field && !field.value.trim())
-      if (empty) {
-        event.preventDefault()
-        return pointOut(guest, empty, empty.closest('.field').nextElementSibling)
-      }
-      if (picker && !picker.querySelector(':checked')) {
-        event.preventDefault()
-        return pointOut(guest, picker.querySelector('input'), picker.querySelector('.field-error'))
-      }
+    if (!wrong.length) {
+      sent = true
+      return
     }
-    sent = true
+    event.preventDefault()
+    refresh()
+    const [[guest, [first]]] = wrong
+    // A no has no guest rows, and is short: the field itself is chosen.
+    if (answer === 'no') first.field.focus()
+    else pointOut(guest, first.error)
   })
-
+  // Enter in a field never sends: that takes the button, by finger, mouse or
+  // keyboard. From the name it goes on to the address.
+  form.addEventListener('keydown', event => {
+    const field = event.target
+    if (event.key !== 'Enter' || event.isComposing || !field.matches('input')) return
+    event.preventDefault()
+    if (field.matches('[type="radio"], [type="checkbox"]')) return
+    const next = field.name === 'name' && form.querySelector('[name="email"]')
+    if (next) next.focus()
+    else field.blur()
+  })
   const messageToggle = form.querySelector('.message-toggle')
   const message = form.querySelector('.message-panel textarea')
   let messageSeen = false
@@ -357,7 +478,20 @@ export function rsvp(page) {
   })
 
   // Looking through the menu starts at the guest's dish.
-  dialogs(page, menuDialog(page, trigger => trigger.closest('.meal-picker').querySelector(':checked')?.value))
+  const asking = page.querySelector('#remove-dialog')
+  let asked = null, confirmed = false
+  dialogs(page, {
+    ...menuDialog(page, trigger => trigger.closest('.meal-picker').querySelector(':checked')?.value),
+    'remove-dialog': trigger => {
+      asked = trigger
+      confirmed = false
+      asking.querySelector('.remove-who').textContent = nameOf(trigger.closest('.guest-card')).value.trim()
+      // Enter straight away keeps the guest.
+      return asking.querySelector('.dialog-close:not(.dialog-confirm)')
+    },
+  })
+  asking.querySelector('.dialog-confirm').addEventListener('click', () => { confirmed = true })
+  asking.addEventListener('close', () => { if (confirmed) remove(asked.closest('.guest-card')) })
 
   // As the server drew it: the guest with something to correct open, else
   // the first.
@@ -366,6 +500,10 @@ export function rsvp(page) {
     answer.style.setProperty('--tilt', Math.random() * 14 - 7 + 'deg')
   })
   guests().forEach(dress)
+  // Prototype: the answers in quill ink, when asked for.
+  if (location.hash === '#prova') import('./pen/answers.js').then(module => module.inkAnswers(form))
+  // Turned down by the server: what is missing is said in the rows too.
+  if (form.querySelector('[data-invalid]')) for (const guest of guests()) guest.dataset.tried = ''
   const answered = form.dataset.answer === 'yes'
   active = (answered && guests().find(guest => guest.hasAttribute('data-invalid'))) || people.firstElementChild
   for (const guest of guests()) fold(guest, guest === active)

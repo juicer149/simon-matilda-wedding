@@ -26,7 +26,7 @@
 .field:focus-within::after {height:5px; background:var(--slate-deep); opacity:1}
 .field:has([aria-invalid="true"])::after {background:var(--error)}
 .key {display:block; margin-bottom:var(--gap-control)}
-.key,.category {font:var(--font-category); letter-spacing:.065em; color:#385568}
+.key,.category {font:var(--font-category); letter-spacing:.065em; color:var(--ink-heading)}
 .key small,.optional-toggle small {font:var(--font-note); letter-spacing:0}
 .field :is(input,textarea) {
   display:block;
@@ -38,7 +38,7 @@
   outline:0;
 }
 .field textarea {height:auto; min-height:56px; max-height:210px; padding-top:9px; resize:none; field-sizing:content}
-.field :is(input,textarea)::placeholder {font:italic 500 19px var(--serif); color:#526373; opacity:.82}
+.field :is(input,textarea)::placeholder {font:italic 500 19px var(--serif); color:#435767; opacity:.92}
 /* The browser's autofill, without its yellow box. */
 .field input:is(:-webkit-autofill,:autofill) {
   -webkit-text-fill-color:#2e485b;

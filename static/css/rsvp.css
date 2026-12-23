@@ -33,7 +33,10 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
 .attendance .field-error {margin:3px 10px}
 
 /* Guests. */
-.party {margin-top:var(--gap-section)}
+/* The same gold hairline as under each guest, between the question and them. */
+.party {margin-top:var(--gap-section); border-top:1px solid var(--hairline)}
+/* The heading is read out but not shown; its room stays. */
+.party > .section-heading {min-height:1.35em}
 .guest-card {position:relative; padding-bottom:7px; border-bottom:1px solid var(--hairline)}
 .guest-card + .guest-card {margin-top:8px}
 .guest-toggle,.optional-toggle {
@@ -43,7 +46,7 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
   gap:8px;
   width:100%;
   min-height:59px;
-  padding:7px 3px 8px 8px;
+  padding:7px 3px 8px 10px;
   text-align:left;
 }
 :is(.guest-toggle,.optional-toggle) .sprig {justify-self:center; width:28px; height:35px}
@@ -55,66 +58,67 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
 .guest-toggle[aria-expanded="false"][data-state="missing"] .sprig canvas {filter:hue-rotate(-30deg) saturate(1.35) brightness(.8)}
 .guest-toggle[data-state="missing"] .summary-missing {color:var(--error)}
 .guest-name {display:block; font-size:22px; line-height:1.2; overflow-wrap:anywhere}
-.guest-role {display:block; margin-top:3px; font:italic 500 15px/1.15 var(--serif); color:#687b84}
+.guest-role {display:block; margin-top:3px; font:italic 600 17px/1.15 var(--serif); color:var(--ink-soft)}
 .guest-role:empty {display:none}
 .guest-summary {display:flex; align-items:center; gap:3px; min-width:0}
 .summary-meal,.summary-bus,.summary-bus .art {display:block; width:40px; height:40px; object-fit:contain}
-.summary-missing {font:italic 500 15px/1.1 var(--serif); white-space:nowrap; color:#795c47}
+.summary-missing {font:italic 600 17px/1.1 var(--serif); color:#795c47}
 .summary-diet {width:6px; height:6px; border-radius:50%; background:#a28355}
 .guest-card.is-open .guest-toggle {grid-template-columns:minmax(0, 1fr) 28px}
 .guest-card.is-open .guest-summary {display:none}
-.guest-card.is-open .guest-name {font-weight:650; color:var(--ink-deep)}
+/* What is missing has a line of its own under the name, and may take two. The
+   open card says it at its fields, so there it is only read out. */
+.guest-toggle:has(.summary-missing:not([hidden])) {
+  grid-template-columns:minmax(0, 1fr) 28px;
+  > span:first-child {grid-area:1 / 1}
+  .guest-summary {grid-area:2 / 1; flex-wrap:wrap}
+  > .sprig {grid-area:1 / 2 / span 2}
+}
+.guest-card.is-open .guest-summary:has(.summary-missing:not([hidden])) {display:block; position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+.guest-card.is-open .guest-name {font-weight:650; color:var(--ink-heading)}
+/* Every heading starts at the same edge; what is typed keeps its inset. */
+.guest-content .key {margin-left:-10px}
 .guest-content {display:flex; flex-direction:column; padding:var(--gap-heading) 10px 18px}
 .guest-content > .field ~ .field,.guest-attending {margin-top:var(--gap-field)}
 .guest-attending > * + :not(.field-error) {margin-top:var(--gap-field)}
 
 
-/* Special food: words to choose, as many as one likes, painted like the
-   answer at the top. */
-.diet {margin-inline:-8px -10px; .optional-panel {padding-inline:8px 10px}}
+/* Special food: as many as one likes. Plain boxes here; the paintings and the
+   ring are the prototype's (rsvp-pen.css). */
+.diet {margin-inline:-10px; .optional-panel {padding-inline:10px}}
 .diet .field-note {margin:0 0 6px}
-.diet-options {display:grid; grid-template-columns:repeat(3, auto); justify-content:space-between; gap:6px 4px; padding-bottom:8px}
-.diet-options label {position:relative; display:grid; place-items:center; min-height:46px; padding:0 9px; font-size:18px; cursor:pointer; -webkit-tap-highlight-color:transparent}
-.diet-options input {position:absolute; inset:0; z-index:1; width:100%; height:100%; opacity:0; cursor:pointer}
-.diet-options span {position:relative; isolation:isolate; white-space:nowrap}
-.diet-options span::before,.bus-words::before {
-  content:"";
-  position:absolute;
-  inset:-11px -14px;
-  z-index:-1;
-  background:var(--dab, var(--slate)) center / 100% 100% no-repeat;
-  opacity:0;
-  transform:rotate(var(--tilt, -2deg)) scale(.94);
-  transition:opacity var(--dur-tick) ease, transform var(--dur-tick) ease;
-}
-html:not(.js) :is(.diet-options span,.bus-words)::before {mask:var(--blot) center / 100% 100% no-repeat}
-.diet-options :checked + span {color:#263f49}
-:checked ~ :is(span,.bus-words)::before {opacity:1; transform:rotate(var(--tilt, -2deg))}
+.diet-options {display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px 10px; padding-bottom:8px}
+.diet-options label {position:relative; display:flex; align-items:center; gap:10px; min-height:46px; padding-left:3px; font-size:19px; cursor:pointer; -webkit-tap-highlight-color:transparent}
+.diet-options input {flex:none; width:22px; height:22px; margin:0; accent-color:var(--quill)}
+.diet-options :checked + span {font-weight:700; color:var(--quill)}
 .diet-options label:has(:focus-visible) {outline:2px solid currentColor; outline-offset:1px}
 .diet-chosen {display:none}
 [aria-expanded="false"] > span {
   .diet-chosen:not(:empty) {display:block; margin-top:2px; overflow-wrap:anywhere}
-  .diet-optional:has(+ .diet-chosen:not(:empty)) {display:none}
 }
 
-.transport .category {margin-bottom:var(--gap-category)}
-/* The bus is pale until chosen, like the dishes. Then the night begins. */
-.bus {display:flex; align-items:center; gap:8px; font-size:18px}
-.bus label {position:relative; flex:1; display:flex; align-items:center; gap:24px; min-height:58px; cursor:pointer; -webkit-tap-highlight-color:transparent}
+.transport .category {margin:0}
+/* The bus stands large over its words, like the dishes. */
+.bus {display:flex; justify-content:center; font-size:18px}
+.bus label {position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; min-width:230px; padding:4px 0 8px; cursor:pointer; -webkit-tap-highlight-color:transparent}
 .bus input {position:absolute; inset:0; z-index:1; width:100%; height:100%; opacity:0; cursor:pointer}
 .bus label:has(:focus-visible) {outline:2px solid currentColor; outline-offset:1px}
-.bus .art {
-  flex:none;
-  width:58px;
-  height:58px;
-  opacity:.62;     /* no filter: the painting's paper must match the page */
-  transition:opacity var(--dur-ink) ease, transform var(--dur-tick) ease;
-}
+.bus .art {width:96px; height:96px; margin:-10px 0 -12px}
+/* Behind the words a night of sequins once the bus is chosen (sequins.js). */
 .bus-words {position:relative; isolation:isolate; --tilt:-1deg; transition:color var(--dur-tick) ease}
-.bus-words::before {inset:-14px -21px; background-color:transparent}
-html:not(.js) .bus-words::before {background:var(--party)}
-.bus :checked ~ .art {opacity:1; transform:scale(1.1)}
-.bus :checked ~ .bus-words {color:var(--party-ink); font-weight:600}
+.bus-words::before {
+  content:"";
+  position:absolute;
+  inset:-14px -21px;
+  z-index:-1;
+  background:var(--dab) center / 100% 100% no-repeat;
+  opacity:0;
+  transform:rotate(var(--tilt)) scale(.94);
+  transition:opacity var(--dur-tick) ease, transform var(--dur-tick) ease;
+}
+html:not(.js) .bus-words::before {background:var(--party); mask:var(--blot) center / 100% 100% no-repeat}
+:checked ~ .bus-words::before {opacity:1; transform:rotate(var(--tilt))}
+.bus :checked ~ .bus-words {color:var(--party-ink)}
 
 /* A saved guest who dropped out: one quiet line, and the way back. */
 .guest-away {display:none}
@@ -131,16 +135,20 @@ html:not(.js) .bus-words::before {background:var(--party)}
 .sent-message {font-style:italic}
 
 .guest-attending > .remove-guest {margin-top:calc(var(--gap-field) - 3px)}
-.remove-guest {display:block; width:fit-content; font:italic 500 17px var(--serif); color:var(--russet)}
-.add-guest {display:flex; align-items:center; justify-content:center; gap:9px; min-height:48px; margin:var(--gap-heading) auto 10px; font-size:20px; font-style:italic}
-.add-guest svg {width:24px; height:24px; color:#a2793d}
-.add-infant {display:block; margin:7px auto 10px; padding:4px 8px; font:italic 500 17px/1.25 var(--serif); text-decoration:underline; text-decoration-color:var(--gold); text-underline-offset:4px}
+.remove-guest {display:block; width:fit-content; margin-inline:auto; min-height:44px; padding-inline:8px; font:italic 500 17px var(--serif); color:var(--russet)}
+.add-guest,.add-infant {display:grid; grid-template-columns:minmax(0, 1fr) 28px; align-items:center; gap:8px; width:100%; min-height:59px; padding:7px 3px 8px 10px; border-bottom:1px solid var(--hairline); text-align:left; font:italic 500 20px/1.2 var(--serif)}
+:is(.add-guest,.add-infant)[hidden] {display:none}
+:is(.add-guest,.add-infant) svg {width:28px; height:28px; color:var(--ink-deep)}
+/* The last row's line is the divider before the message. */
+[data-answer="yes"] .party + .message-group {border-top:0}
+/* The one thing to press: the same wash, larger, with the guest's dark ink. */
+.send .action:not(.wide) {width:min(316px, 100%); min-height:84px; letter-spacing:.06em; color:var(--quill)}
 
 /* A no: only who is answering. The guests' fields keep what was filled in. */
 .js [data-answer="no"] {
   .party > .section-heading,.guest-card:not([data-kind="contact"]),.guest-attending,.guest-toggle,.add-guest,.add-infant {display:none}
   .guest-card {padding-bottom:0; border-bottom:0}
-  .guest-content {padding-block:0}
+  .guest-content {padding-block:var(--gap-section) 0}
 }
 
 .message-group {margin-top:var(--gap-section); padding-bottom:8px; border-top:1px solid var(--hairline)}
@@ -152,12 +160,15 @@ html:not(.js) .bus-words::before {background:var(--party)}
 
 @container (max-width:330px) {
   .guest-content {padding-inline:7px}
-  .guest-toggle {gap:4px; padding-inline:5px}
+  .guest-toggle {gap:4px; padding-inline:7px 5px}
+  .optional-toggle,.add-guest,.add-infant {padding-left:7px}
+  .diet {margin-inline:-7px; .optional-panel {padding-inline:7px}}
   .summary-meal,.summary-bus,.summary-bus .art {width:34px; height:34px}
-  .diet-options label {padding-inline:4px; font-size:17px}
-  .bus {gap:2px; font-size:16px}
-  .bus label {gap:15px}
-  .bus .art {width:40px; height:40px}
+  .diet-options label {gap:8px; font-size:17px}
   .bus-words {white-space:nowrap}
   .bus-words::before {inset-inline:-14px}
 }
+
+/* Text that is easy to read: heavier than the face's ordinary weight. */
+.rsvp :is(.answer, .meal-options [data-dish], .diet-options label, .field-note, .text-link, .bus-words, .add-guest, .add-infant, .action, input, textarea) {font-weight:600}
+.rsvp :is(.section-heading, .optional-toggle) {color:var(--ink-heading)}

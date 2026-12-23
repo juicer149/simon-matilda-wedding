@@ -3,6 +3,6 @@
   <div class="dialog-content">
     <h2 class="dialog-heading" id="{% block dialog_title_id %}{% endblock %}">{% block dialog_title %}{% endblock %}</h2>
     {% block dialog_body %}{% endblock %}
-    <button type="button" class="dialog-close">Stäng</button>
+    <button type="button" class="dialog-close">{% block dialog_close %}Stäng{% endblock %}</button>
   </div>
 </dialog>

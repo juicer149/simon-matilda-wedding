@@ -1,0 +1,44 @@
+/* Prototype: loaded by pen/answers.js when the form is opened with #prova. */
+.prova-ink {position:absolute; z-index:1; left:50%; translate:-50% -50%; pointer-events:none}
+.prova-ink.answer-ring {top:50%}
+.prova-ink.diet-ring {top:32px}
+.prova-ink.bus-ring {top:39px}
+/* The ring takes the place of the painted dabs. */
+html.prova .answer::before,
+html.prova .bus .bus-words::before,
+html.prova .guest-card .meal-options .dish-name::before {display:none}
+html.prova .answer:has(:checked),
+html.prova .bus :checked ~ .bus-words {color:var(--quill)}
+/* The paintings keep their colour and their size; the ring says what is chosen. */
+html.prova .guest-card .meal-options .meal-painting {opacity:1; filter:none; transform:none}
+
+/* The allergies as small paintings, in three columns, with room round each so
+   the rings stay off the names. */
+html.prova .diet-options {display:flex; flex-wrap:wrap; justify-content:center; gap:12px 2px}
+html.prova .diet-options label {width:32%; flex-direction:column; justify-content:flex-start; gap:12px; padding:6px 0; font-size:16px; text-align:center}
+html.prova .diet-options input {position:absolute; inset:0; z-index:1; width:100%; height:100%; opacity:0}
+.prova-allergy {order:-1; width:52px; height:52px; object-fit:contain}
+html.prova .diet .field-note {margin-bottom:14px}
+
+/* The guest's row keeps what is chosen, also while the card is open. */
+html.prova .guest-card.is-open .guest-toggle {grid-template-columns:minmax(0, 1fr) auto 28px}
+html.prova .guest-card .guest-summary {display:flex; justify-content:flex-end}
+html.prova .summary-diet {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+html.prova .guest-summary > :is(.summary-meal, .summary-bus, .prova-chosen) {flex:none; width:32px; height:32px}
+html.prova .guest-summary :is(.summary-bus .art, .prova-chosen img) {width:32px; height:32px}
+.prova-chosen {position:relative}
+.prova-chosen img {display:block; object-fit:contain}
+.prova-chosen canvas {position:absolute; left:-15%; top:-15%; width:130%; height:130%}
+/* With allergies, or something missing, the row's second part goes under the name. */
+html.prova .guest-card .guest-toggle:has(.prova-chosen, .summary-missing:not([hidden])) {
+  grid-template-columns:minmax(0, 1fr) 28px;
+  > span:first-child {grid-area:1 / 1}
+  > .guest-summary {grid-area:2 / 1; justify-content:flex-start; flex-wrap:wrap}
+  > .sprig {grid-area:1 / 2 / span 2}
+}
+/* Open, the pictures stay; only the words are for the ear alone. */
+html.prova .guest-card.is-open .guest-summary:has(.summary-missing:not([hidden])) {display:flex; position:static; width:auto; height:auto; overflow:visible; clip-path:none}
+html.prova .guest-card.is-open .summary-missing:not([hidden]) {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+
+/* The bus on trial, not yet chosen. */
+html.prova :is(.bus, .summary-bus) .art {background:url(../img/bus-trial.webp) center / contain no-repeat}

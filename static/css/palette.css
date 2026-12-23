@@ -2,9 +2,10 @@
    for is decided in tokens.css. */
 :root {
   --paper:#fff3e3;        /* the sheet itself (also read by dissolve.js) */
-  --ink:#40596c;          /* slate blue: text */
+  --ink:#263c4e;          /* slate blue: text */
   --ink-deep:#304f61;     /* chosen, open, pressed */
-  --ink-soft:#5d7384;     /* secondary text, focus rings */
+  --ink-heading:#1d3142;  /* headings and labels */
+  --ink-soft:#415a6b;     /* secondary text, focus rings */
   --slate:#6d8aa0;        /* blue wash: action */
   --slate-deep:#405f77;   /* the line under a field in focus */
   --gold:#bd9958;         /* hairlines and ornament */
@@ -16,6 +17,7 @@
   --sage-pale:#8e9469;
   --stalk-blue:#667e81;
   --party:#33345a;  --party-ink:#fff3dc;   /* the party bus: night and sequins */
+  --quill:#1c2b47;        /* what the guest writes: names and ticks */
   --night:#354251;        /* shadows and the dimmed page behind a dialog */
   --rose-wash:#c58b85;  --rose-ink:#402625;
   --blue-wash:#88a8bf;  --blue-ink:#203b50;
