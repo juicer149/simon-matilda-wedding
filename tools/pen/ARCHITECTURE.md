@@ -21,7 +21,7 @@ bitar           sju steg i taget, i en och samma nyans      pen.js: gather()
 {pieces, drops, ink, end, duration}
   │  draw(context, mark, ms)                                pen.js
   ▼
-canvas          allt som nått papperet vid den tiden, från vått till torrt
+canvas          allt som nått papperet vid den tiden, i sin färg
 ```
 
 `write()` räknar ut hela teckningen på en gång, också **när** varje del når
@@ -32,7 +32,7 @@ bara `draw()` en gång per bildruta.
   `{t, pieces, wet}` och stegets `pieces` är månghörningar.
 - **Droppe** (`drops`): `{t, points}`.
 - `t` och `end` är millisekunder, `wet` är 0–1 och styr nyansen.
-- Bläcket torkar på `DRYING` = 520 ms. Hur det ser ut vått och tunt räknas ut
+- Bläcket har sin färg så fort det når papperet. Hur det ser ut tunt räknas ut
   från `ink`.
 
 All slump kommer från `createRandom(seed)`, så samma frö och inställningar ger

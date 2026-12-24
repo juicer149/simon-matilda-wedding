@@ -2,7 +2,7 @@
 
 En penna i kod. Den tar linjerna som någon tänkt dra och räknar ut hur en
 gåspenna skulle ha skrivit dem: bredare och smalare drag, bläck som tar slut,
-en spets som hugger i och stänker, och färg som torkar. Allt ritas på canvas.
+en spets som hugger i och stänker, och bläck som ligger tunnare här och där. Allt ritas på canvas.
 
 Själva pennan ligger i `static/js/pen/` och används av OSA-formuläret. Här
 finns verktyget som den ställs in med. Hur det hänger ihop står i

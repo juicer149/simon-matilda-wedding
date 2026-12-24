@@ -2,7 +2,7 @@
 // settings are asked for each time, so a drawing can be written over again
 // with another nib or another pressure.
 import {addSample, createTracer, settings, writeDrawing} from './freehand.js'
-import {bounds, draw, DRYING} from '../../static/js/pen/pen.js'
+import {bounds, draw} from '../../static/js/pen/pen.js'
 import {hex, toSVG} from './svg.js'
 
 const SHARP = 2            // canvas pixels a px at most: a sheet is large
@@ -27,11 +27,11 @@ export function createBoard(place, {pen, changed = () => {}, reduced = matchMedi
   }
   const written = () => mark ??= writeDrawing(drawing, pen())
 
-  // Moves what has dried to the lower sheet and paints the rest anew.
+  // Moves what is finished to the lower sheet and paints the rest anew.
   function show(t, tail = []) {
     const colour = pen().ink, old = list => {
       let n = 0
-      while (list[n] && (list[n].end ?? list[n].t) <= t - DRYING) n++
+      while (list[n] && (list[n].end ?? list[n].t) <= t) n++
       return list.splice(0, n)
     }
     draw(dry, {ink: colour, pieces: old(ink.pieces), drops: old(ink.drops)})

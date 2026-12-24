@@ -12,7 +12,7 @@
 import {createNoise, createRandom, clamp, smooth} from '../../static/js/pen/random.js'
 import {aim, grip, hold, lift, STEP} from '../../static/js/pen/hand.js'
 import {bead, burst} from '../../static/js/pen/splatter.js'
-import {cut, DRYING, gather, PIECE} from '../../static/js/pen/pen.js'
+import {cut, gather, PIECE} from '../../static/js/pen/pen.js'
 
 const NEAR = 2.5              // px between two samples worth keeping
 const AHEAD = 4               // nibs
@@ -203,5 +203,5 @@ export function writeDrawing(drawing, options) {
   for (const drop of drops) drop.t = when(drop.t)
   drops.sort((a, b) => a.t - b.t)
   const end = pieces.at(-1)?.end ?? 0
-  return {pieces, drops, ink: pen.ink, end, duration: Math.max(end, drops.at(-1)?.t ?? 0) + DRYING}
+  return {pieces, drops, ink: pen.ink, end, duration: Math.max(end, drops.at(-1)?.t ?? 0)}
 }

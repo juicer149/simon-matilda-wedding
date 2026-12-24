@@ -1,27 +1,21 @@
 // Moving between the guide's pages without a reload: the header stays, the
-// marker glides, and the page is painted off and the next one on. Links are
+// marker is written anew, and the page is painted off and the next one on. Links are
 // ordinary links, so anything unexpected becomes an ordinary page load.
 // A visited page is kept, with open rows and unsent answers as they were.
 import {dialogOpen} from './dialog.js'
+import {menuInk} from './menu-ink.js'
 import {duration, pigment} from './motion.js'
 
 export function navigation(mount) {
   const content = document.querySelector('#content')
   const nav = document.querySelector('.site-nav')
-  const ink = nav.querySelector('.nav-ink')
+  const ink = menuInk()
   const kept = new Map()
   let shown = {path: location.pathname, title: document.title, view: nav.querySelector('[aria-current]')?.dataset.view}
   let turning = false, waiting = null
 
-  function placeInk() {
-    const link = nav.querySelector('[aria-current]')
-    if (!link) return void delete ink.dataset.visible
-    ink.style.setProperty('--nav-left', link.offsetLeft - 3 + 'px')
-    ink.style.setProperty('--nav-width', link.offsetWidth + 6 + 'px')
-    ink.dataset.visible = ''
-  }
+  const placeInk = () => ink(nav.querySelector('[aria-current]'))
   placeInk()
-  requestAnimationFrame(() => { ink.dataset.moving = '' })   // the first placing is not a move
   new ResizeObserver(placeInk).observe(nav)
   document.fonts.ready.then(placeInk)
 

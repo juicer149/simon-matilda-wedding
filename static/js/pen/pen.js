@@ -17,11 +17,8 @@ export const QUILL = {
   ink: [28, 43, 71],
 }
 export const PIECE = 7     // steps painted together, in one shade
-export const DRYING = 520  // ms from wet to dry
-// The usual ink when it is wet, and where it lies thin. Another ink darkens and
-// pales as much as that one.
-const WET = [15, 24, 46], THIN = [66, 82, 112], PAPER = 255
-const wetOf = ink => ink.map((value, i) => Math.round(value * WET[i] / QUILL.ink[i]))
+// The usual ink where it lies thin. Another ink pales as much as that one.
+const THIN = [66, 82, 112], PAPER = 255
 export const thinOf = ink => ink.map((value, i) => Math.round(value + (THIN[i] - QUILL.ink[i]) * (PAPER - value) / (PAPER - QUILL.ink[i])))
 
 const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
@@ -58,7 +55,7 @@ export function write(strokes, options = {}) {
   })
   // Drops land as a shower: kept together, a few to a path.
   drops.sort((a, b) => a.t - b.t)
-  return {pieces, drops, ink, end: hand.at(-1).end, duration: hand.at(-1).end + DRYING}
+  return {pieces, drops, ink, end: hand.at(-1).end, duration: hand.at(-1).end}
 }
 
 // The size of a sheet that holds all of the ink, with the origin in the
@@ -96,21 +93,19 @@ const mix = (a, b, t) => a.map((value, i) => Math.round(value + (b[i] - value) *
 // Everything that has reached the paper at time t, in ms. Without a time the
 // finished drawing.
 export function draw(context, mark, t = Infinity) {
-  const wet = wetOf(mark.ink), thin = thinOf(mark.ink)
-  const shade = (dry, laid) => {
-    const age = (t - laid) / DRYING
-    return `rgb(${age < 1 ? mix(wet, dry, Math.max(0, age) ** .7) : dry})`
-  }
+  // A stroke has its colour from the moment it is on the paper: nothing shifts
+  // while it is drawn. Where it lies thin it is paler.
+  const thin = thinOf(mark.ink)
   for (const piece of mark.pieces) {
     if (piece.t > t) break
     piece.dry ??= mix(thin, mark.ink, Math.min(1, .35 + .8 * piece.wet))
-    context.fillStyle = shade(piece.dry, piece.end)
+    context.fillStyle = `rgb(${piece.dry})`
     context.fill(piece.end <= t ? piece.path ??= pathOf(piece.steps) : pathOf(piece.steps.filter(step => step.t <= t)))
   }
   for (const drop of mark.drops) {
     if (drop.t > t) break
     drop.path ??= tracePath(drop.points)
-    context.fillStyle = shade(mark.ink, drop.t)
+    context.fillStyle = `rgb(${mark.ink})`
     context.fill(drop.path)
   }
 }

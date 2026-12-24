@@ -55,21 +55,16 @@
   text-decoration:none;
 }
 .site-nav a:hover,.site-nav a[aria-current] {color:var(--ink-deep)}
-/* Without a script the marker sits under the link itself. */
-.site-nav .nav-ink,html:not(.js) .site-nav a[aria-current]::after {
+/* The marker is written with the quill (menu-ink.js), over and round its word. */
+.site-nav .nav-ink {position:absolute; translate:-50% -50%; pointer-events:none}
+/* Without a script a drawn line sits under the link itself. */
+html:not(.js) .site-nav a[aria-current]::after {
+  content:"";
   position:absolute;
+  inset-inline:-3px;
   bottom:5px;
-  left:0;
   height:2px;
   border-radius:50%;
   background:linear-gradient(90deg, transparent, var(--gold) 18%, #cea968 63%, transparent);
   pointer-events:none;
 }
-html:not(.js) .site-nav a[aria-current]::after {content:""; inset-inline:-3px}
-.site-nav .nav-ink {
-  width:var(--nav-width, 0);
-  transform:translateX(var(--nav-left, 0));
-  opacity:0;
-}
-.site-nav .nav-ink[data-visible] {opacity:1}
-.site-nav .nav-ink[data-moving] {transition:width var(--dur-move) var(--ease-glide), transform var(--dur-move) var(--ease-glide), opacity .3s ease}
