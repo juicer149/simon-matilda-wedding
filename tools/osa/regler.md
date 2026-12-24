@@ -89,7 +89,7 @@ Behåll `static/js/pen/` som motor. Prototypens lager är `answers.js`, `rsvp-pe
 - Använd en färdig ring som CSS-mask med ringens färg, som `--blot` används i dag. `tools/pen/svg.js` kan göra sådana. Den visas vid `:checked` och döljs först när canvasen är ritad. Då syns valet även om modulen inte laddas.
 
 **Kan sedan tas bort**
-- Färgklickarna på svar, mat och buss, `sequins.js`, `--party-ink` och den bleka vilan i `meals.css`.
+- Färgklickarna på svar, mat och buss, den bleka vilan i `meals.css`.
 - `paint-dab.js` används också av menydialogen (även i Programmet). Bestäm först om den ska få full färg och ring.
 
 ## 6. Risker och skulder

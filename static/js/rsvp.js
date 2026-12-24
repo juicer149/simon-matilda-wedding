@@ -5,13 +5,8 @@ import {bloom} from './flower.js'
 import {menuDialog} from './menu.js'
 import {duration, paint, pigment, reduced} from './motion.js'
 import {createPaintDab} from './paint-dab.js'
-import {createSequinDab} from './sequins.js'
 
 const EASE = 'cubic-bezier(.45,0,.2,1)'
-
-// Painting takes a phone a moment, so the guests share these.
-let sequins
-const partyDab = () => sequins ??= createSequinDab()
 
 // Opens or closes a panel and paints its content the same way. A newer turn
 // starts from the height the older one had reached.
@@ -177,7 +172,7 @@ export function rsvp(page) {
     missing.textContent = tried ? inWords(lacks) : ''
     missing.hidden = !missing.textContent
     const bus = guest.querySelector('.summary-bus')
-    if (bus) bus.hidden = !guest.querySelector('.bus input').checked
+    if (bus) bus.hidden = !guest.querySelector('.party-bus').checked
     const diet = dietOf(guest), mark = guest.querySelector('.summary-diet')
     mark.hidden = !diet
     mark.firstElementChild.textContent = `Allergier: ${diet}`
@@ -220,6 +215,12 @@ export function rsvp(page) {
     if (leave) leave.hidden = !others.some(guest => guest.dataset.kind === 'guest')
   }
 
+  // The dab behind a choice in words, each a little askew.
+  function paintChoice(choice, first) {
+    choice.style.setProperty('--dab', createPaintDab(first))
+    choice.style.setProperty('--tilt', Math.random() * 14 - 7 + 'deg')
+  }
+
   // Paint and placeholders, for each guest as they arrive.
   function dress(guest) {
     for (const dish of guest.querySelectorAll('[data-dish]:not(img)')) dish.style.setProperty('--dab', createPaintDab(true))
@@ -234,7 +235,7 @@ export function rsvp(page) {
     nameOf(guest).enterKeyHint = kind === 'contact' ? 'next' : 'done'
     for (const field of guest.querySelectorAll('[name="email"], .diet-other input')) field.enterKeyHint = 'done'
     if (kind === 'infant') return
-    guest.querySelector('.bus-words').style.setProperty('--dab', partyDab())
+    guest.querySelectorAll('.bus .answer').forEach((choice, i) => paintChoice(choice, !i))
     if (kind === 'contact') guest.querySelector('[name="email"]').placeholder = 'namn@example.se'
   }
 
@@ -493,12 +494,14 @@ export function rsvp(page) {
   asking.querySelector('.dialog-confirm').addEventListener('click', () => { confirmed = true })
   asking.addEventListener('close', () => { if (confirmed) remove(asked.closest('.guest-card')) })
 
+  // A press on either way of getting there, also on the one already chosen.
+  form.addEventListener('click', event => {
+    if (event.target.matches('.bus input')) event.target.closest('.bus').dataset.chosen = ''
+  })
+
   // As the server drew it: the guest with something to correct open, else
   // the first.
-  ;[...form.querySelectorAll('.answer')].forEach((answer, i) => {
-    answer.style.setProperty('--dab', createPaintDab(!i))
-    answer.style.setProperty('--tilt', Math.random() * 14 - 7 + 'deg')
-  })
+  form.querySelectorAll('.answers .answer').forEach((answer, i) => paintChoice(answer, !i))
   guests().forEach(dress)
   // Prototype: the answers in quill ink, when asked for.
   if (location.hash === '#prova') import('./pen/answers.js').then(module => module.inkAnswers(form))

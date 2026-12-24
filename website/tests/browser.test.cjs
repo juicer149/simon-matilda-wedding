@@ -179,7 +179,7 @@ visit('a party of three replies, one drops out and comes back', still, async pag
   await guests.nth(1).getByText('Ange gästens namn.').waitFor()
   await guests.nth(1).getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
   await guests.nth(1).getByRole('radio', {name: 'Vegetariskt'}).check()
-  await guests.nth(1).getByRole('checkbox', {name: 'Åker med partybussen'}).check()
+  await guests.nth(1).getByRole('radio', {name: 'Jag vill åka med partybussen'}).check()
   await page.getByRole('button', {name: 'Skicka svar'}).click()
   await page.waitForURL('**/osa/tack/')
   await page.getByRole('main').getByRole('link', {name: 'Mitt OSA'}).click()
@@ -588,7 +588,7 @@ visit('the pen rings what a saved guest chose, also one who was folded', still, 
   const guest = cards.nth(1)
   await guest.getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
   await guest.getByRole('radio', {name: 'Fisk'}).check()
-  await guest.locator('.bus input').check()
+  await guest.locator('.party-bus').check()
   await guest.locator('.diet .optional-toggle').click()
   await guest.getByRole('checkbox', {name: 'Nötter'}).check()
   await page.getByRole('button', {name: 'Skicka svar'}).click()
@@ -598,7 +598,7 @@ visit('the pen rings what a saved guest chose, also one who was folded', still, 
   await guest.locator('.guest-toggle').click()
   await guest.locator('.diet .optional-toggle').click()
   // Where the ink lies on the page, against the middle of what it is round.
-  const rings = await guest.evaluate(card => [['.meal-ring', '.meal-painting'], ['.diet-ring', '.prova-allergy'], ['.bus-ring', '.art']].map(([ring, picture]) => {
+  const rings = await guest.evaluate(card => [['.meal-ring', '.meal-painting'], ['.diet-ring', '.prova-allergy'], ['.bus-ring', 'span']].map(([ring, picture]) => {
     const canvas = card.querySelector(ring), {width, height} = canvas
     const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data
     let [left, top, right, bottom] = [width, height, 0, 0]
@@ -693,24 +693,24 @@ visit('adding a guest shows the card without opening the keyboard', touchPhone, 
   assert(y >= 0 && y < 400, `the new card starts at ${y}`)
 })
 
-visit('the bus is a real checkbox, painted when chosen', still, async page => {
+visit('own transport is chosen until the party bus is', still, async page => {
   await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
-  const bus = page.getByRole('checkbox', {name: 'Åker med partybussen'}), words = page.locator('.bus-words').first()
-  const paint = () => words.evaluate(node => {
-    const {opacity, backgroundImage} = getComputedStyle(node, '::before')
-    return [opacity, backgroundImage.startsWith('url("data:image/png')]
-  })
-  const colour = () => words.evaluate(node => getComputedStyle(node).color)
-  const dark = await colour()
-  assert.deepEqual(await paint(), ['0', true])
-  await bus.focus()
-  await page.keyboard.press('Space')
-  assert.equal(await bus.isChecked(), true)
-  assert.deepEqual(await paint(), ['1', true])
-  assert.notEqual(await colour(), dark)     // light words on the night
-  await page.keyboard.press('Space')
-  assert.deepEqual([(await paint())[0], await colour()], ['0', dark])
+  const own = page.getByRole('radio', {name: 'Jag har egen transport'}), bus = page.getByRole('radio', {name: 'Jag vill åka med partybussen'})
+  const painted = radio => radio.evaluate(node => getComputedStyle(node.parentElement, '::before').opacity)
+  // Faint while it is only the default.
+  assert.deepEqual([await own.isChecked(), await painted(own), await painted(bus)], [true, '0.4', '0'])
+  await own.focus()
+  await page.keyboard.press('ArrowDown')
+  assert.deepEqual([await bus.isChecked(), await painted(own), await painted(bus)], [true, '0', '1'])
+  await page.keyboard.press('ArrowUp')
+  assert.deepEqual([await painted(own), await painted(bus)], ['1', '0'])
+  await page.keyboard.press('ArrowDown')
+  // An added guest has a choice of their own.
+  await page.getByRole('button', {name: 'Lägg till gäst'}).click()
+  const second = page.locator('.guest-card').nth(1)
+  assert.equal(await second.getByRole('radio', {name: 'Jag har egen transport'}).isChecked(), true)
+  assert.equal(await page.locator('.guest-card').first().locator('.party-bus').isChecked(), true)
 })
 
 for (const width of [320, 390, 1280]) visit(`with three links the middle one is centred at ${width}px`, {viewport: {width, height: 800}}, async page => {

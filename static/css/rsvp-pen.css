@@ -1,15 +1,12 @@
 /* Prototype: loaded by pen/answers.js when the form is opened with #prova. */
 .prova-ink {position:absolute; z-index:1; left:50%; translate:-50% -50%; pointer-events:none}
-.prova-ink.answer-ring {top:50%}
+.prova-ink:is(.answer-ring, .bus-ring) {top:50%}
 .prova-ink.meal-ring {top:calc(9px + var(--meal-size) / 2)}     /* the label's padding, then the painting */
 .prova-ink.diet-ring {top:32px}
-.prova-ink.bus-ring {top:39px}
 /* The ring takes the place of the painted dabs. */
 html.prova .answer::before,
-html.prova .bus .bus-words::before,
 html.prova .guest-card .meal-options .dish-name::before {display:none}
-html.prova .answer:has(:checked),
-html.prova .bus :checked ~ .bus-words {color:var(--quill)}
+html.prova .answer:has(:checked) {color:var(--quill)}
 /* The paintings keep their colour and their size; the ring says what is chosen. */
 html.prova .guest-card .meal-options .meal-painting {opacity:1; filter:none; transform:none}
 
@@ -42,4 +39,26 @@ html.prova .guest-card.is-open .guest-summary:has(.summary-missing:not([hidden])
 html.prova .guest-card.is-open .summary-missing:not([hidden]) {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
 
 /* The bus on trial, not yet chosen. */
-html.prova :is(.bus, .summary-bus) .art {background:url(../img/bus-trial.webp) center / contain no-repeat}
+html.prova .summary-bus .art {background:url(../img/bus-trial.webp) center / contain no-repeat}
+
+/* The rows for one more guest: a plus lifted out of a pool of watercolour, in
+   place of the drawn one. It is larger than its column and takes no more height. */
+html.prova :is(.add-guest,.add-infant) svg {width:34px; height:34px; margin:-3px; background:url(../images/plus-wash.webp) center/contain no-repeat}
+html.prova :is(.add-guest,.add-infant) path {display:none}
+html.prova .add-infant svg {background-image:url(../images/plus-wash-infant.webp)}     /* its sibling */
+
+/* The menu and the bus: the words and a small i lifted out of watercolour, each
+   painted for itself, in place of the line under the words. */
+html.prova :is([data-dialog="menu-dialog"],[data-dialog="bus-dialog"]).text-link {display:inline-flex; align-items:center; justify-content:flex-end; min-height:44px; text-decoration:none}
+html.prova :is([data-dialog="menu-dialog"],[data-dialog="bus-dialog"]).text-link::after {content:""; flex:none; width:32px; height:32px; margin-left:4px; margin-right:-4px; background:url(../images/info-meny.webp) center/contain no-repeat}
+html.prova [data-dialog="bus-dialog"].text-link::after {background-image:url(../images/info-buss.webp)}
+
+/* Skicka svar: its own pool of watercolour, with the words on it as text. */
+html.prova .send .action:not(.wide) {color:#13233a}
+html.prova .send .action::before {content:""; position:absolute; z-index:-1; inset:auto; left:50%; top:50%; width:min(256px, 100%); height:81px; translate:-50% -50%; transform:none; filter:none; opacity:1; mask:none; background:url(../images/send-wash.webp) center/contain no-repeat}
+
+/* The dividers, each drawn with a thin brush, in place of the ruled ones. */
+html.prova :is(.party, .rsvp [data-answer]:not([data-answer="yes"]) .message-group) {border-top-color:transparent; background:url(../images/line-wash-1.webp) center top -.8px / min(338px, 100%) 2.7px no-repeat border-box}
+html.prova :is(.guest-card, .add-guest, .add-infant) {border-bottom-color:transparent; background:url(../images/line-wash-2.webp) center bottom -.7px / min(336px, 100%) 2.3px no-repeat border-box}
+html.prova .add-guest {background-image:url(../images/line-wash-3.webp)}
+html.prova .add-infant {background-image:url(../images/line-wash-4.webp)}

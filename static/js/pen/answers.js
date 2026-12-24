@@ -16,7 +16,7 @@ const DISH = {meat: [156, 79, 74], fish: [63, 107, 140], veg: [85, 119, 79]}
 const ALLERGY = {gluten: [163, 128, 58], lactose: [79, 111, 150], nuts: [110, 122, 72], shellfish: [166, 90, 76], other: INK}
 // The room each ring has to be drawn in, in px. Never measured: a saved guest
 // is folded when the rings are drawn.
-const ROOM = {answer: [240, 140], meal: [200, 200], diet: [170, 160], bus: [260, 170]}
+const ROOM = {answer: [240, 140], meal: [200, 200], diet: [170, 160], bus: [360, 130]}
 
 const kindOf = label => label.querySelector('input').classList.contains('diet-more') ? 'other' : label.querySelector('input').value
 const painting = kind => new URL(`../../img/allergy/${kind}.png`, import.meta.url).href
@@ -49,7 +49,10 @@ export function inkAnswers(form) {
     // Round the painting: the name is left clear.
     meal: label => [random => loose(ring(84, 74, random), random), {...PEN, ink: DISH[label.dataset.dish], speed: 1.9}],
     diet: label => [random => loose(ring(64, 57, random), random), {...PEN, ink: ALLERGY[kindOf(label)], speed: 1.9}],
-    bus: () => [random => loose(ring(150, 92, random), random), {...PEN, pressure: .5, catches: 4, splatter: 3.2, ink: NIGHT, speed: 1.9}],
+    // Round the words, like an answer. Fixed widths: the row may be folded.
+    bus: label => label.querySelector('.party-bus')
+      ? [random => ring(280, 56, random), {...PEN, ink: NIGHT, speed: 1.6}]
+      : [random => ring(232, 56, random), {...PEN, speed: 1.6}],
   }
 
   // Ink on a chosen label: written once, gone when no longer chosen.
@@ -103,7 +106,7 @@ export function inkAnswers(form) {
     label.append(Object.assign(document.createElement('img'), {className: 'prova-allergy', alt: '', src: painting(kindOf(label))}))
   }
 
-  const PLACES = {answer: '.answer', meal: '.guest-card .meal-options label', diet: '.diet-options label', bus: '.guest-card .bus label'}
+  const PLACES = {answer: '.answers .answer', meal: '.guest-card .meal-options label', diet: '.diet-options label', bus: '.guest-card .bus label'}
   function all(instantly) {
     for (const label of form.querySelectorAll(PLACES.diet)) picture(label)
     for (const [kind, selector] of Object.entries(PLACES)) {

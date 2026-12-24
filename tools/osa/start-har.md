@@ -1,4 +1,4 @@
-# OSA-formuläret: börja här (2026-12-23)
+# OSA-formuläret: börja här (2026-12-24)
 
 Nästa steg är design och illustrationer, främst OSA-sidan.
 Svara på svenska. Visa skisser och låt ägaren välja innan du bygger.
@@ -9,13 +9,14 @@ Svara på svenska. Visa skisser och låt ägaren välja innan du bygger.
 - Designarbetet rör bara `static/css`, `static/js`, `templates/rsvp`, `templates/partials`, `tools/` och `website/tests/browser.test.cjs`. Python, värdarnas sidor och spec sköts i en annan chatt. Ändra inte modeller, regler eller fältnamn utan att fråga.
 - Fråga före commit, push och PR. Repot är publikt: inga hemligheter eller kontaktuppgifter.
 - Sidan: `/osa/` med gästkod. Prototypen med pennan: `/osa/#prova`.
+- Till den som gör Python och integrationen: [till-django.md](till-django.md).
 - Regler och plan för att bygga in prototypen: [regler.md](regler.md).
-- Pennverktyget: [tools/pen/](../pen/README.md).
+- Pennverktyget: [tools/pen/](../pen/README.md). Penselverktyget: [tools/brush/](../brush/README.md).
 
 ## Läge
 
 - Grundformuläret: alla fält direkt, målade uppifrån; alla fel samtidigt; Enter skickar aldrig; frågan "Är du säker?" för en ny gäst med namn; rader med plus för gäst och spädbarn.
-- Prototypen (`#prova`): bläckringar, allergimålningar (`static/img/allergy/`), överkryssade i gästraden och en provbuss.
+- Prototypen (`#prova`): bläckringar, allergimålningar (`static/img/allergy/`), överkryssade i gästraden och en provbuss i gästraden.
 
 ## Smak
 
@@ -25,13 +26,28 @@ Svara på svenska. Visa skisser och låt ägaren välja innan du bygger.
 - Ägaren granskar på telefonen.
 - Ägaren gillar att bilder görs lokalt på den egna datorn.
 
+## Valt och inbyggt 2026-12-24
+
+Akvarell målas med penselverktyget ([tools/brush/](../brush/README.md)). Sidan visar färdiga bilder; inställningarna finns i [tools/brush/families/](../brush/families/README.md). Allt nedan utom menyn syns bara med `#prova`.
+
+- **Menyn (alla sidor):** strecket under vald sida skrivs med gåspennan i guld, nytt för varje sida (`static/js/menu-ink.js`).
+- **Lägg till gäst och spädbarn:** två olika plus, lyfta ur en akvarellpöl.
+- **Visa meny och Om bussen:** text och ett litet i ur samma familj, utan understrykning.
+- **Skicka svar:** en blågrön pöl med mörk text.
+- **Avdelare:** tunna målade guldlinjer, ljusa.
+- **Gåspennan** skiftar inte längre färg medan den skriver.
+
+**Nästa:** enradiga och flerradiga skrivytor. Ägaren skriver om dem. Felmarkeringen måste få en egen lösning, dagens röda understrykning syns inte på en målad yta.
+
+**Senare, inte påbörjat:** fler blommor målade med penseln, med verktygets första blomma som förebild (dagens blomma ligger kvar), och punkt 3 och 4 i granskningen nedan.
+
 ## Beslut 2026-12-23
 
 - **Pennan (`#prova`) är den variant som gäller.** Utgå från den, inte från grundformuläret.
 - **Bara allergier.** Vegan, LCHF och andra kostmönster frågar vi inte om. Vegetariskt räcker.
 - **Bussen i OSA:** ägaren är inte nöjd med bilden. Pröva två val utan illustration, med egen transport förvalt. Skissa och låt ägaren välja. Bilden kan användas i Programmet.
 
-Bussvalet per gäst är i dag en ruta: ikryssad betyder bussen, annars inte. Två val kan betyda samma sak utan ny modell, men formuläret i `rsvp/forms.py` behöver då en liten ändring **[ANNAN CHATT]**.
+Byggt: två val i ord, ringade som Ja/Nej. Egen transport är dämpad tills gästen har tryckt på ett val. Det som krävs från Django står i [till-django.md](till-django.md).
 
 ## UX-granskning av `76444ec` (Sonnet 5.6), viktigast först
 

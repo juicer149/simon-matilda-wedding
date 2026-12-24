@@ -37,8 +37,10 @@
             <h3 class="category">Transport</h3>
             <button type="button" class="text-link needs-js" data-dialog="bus-dialog">Om bussen</button>
           </div>
-          <div class="bus">
-            <label>{{ form.bus }}{% painting "bus" %}<span class="bus-words">{{ form.bus.label }}</span></label>
+          {# Sent as form.bus: "on" for the party bus, empty for own transport. #}
+          <div class="bus" role="radiogroup" aria-label="Transport">
+            <label class="answer"><input type="radio" name="{{ form.bus.html_name }}" value=""{% if not form.bus.value %} checked{% endif %}><span>Jag har egen transport</span></label>
+            <label class="answer"><input class="party-bus" type="radio" name="{{ form.bus.html_name }}" value="on" id="{{ form.bus.id_for_label }}"{% if form.bus.value %} checked{% endif %}><span>Jag vill åka med partybussen</span></label>
           </div>
         </div>{% endif %}
         {% if kind != 'contact' %}
