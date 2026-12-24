@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penseln: prov</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face {font-family:Cormorant; font-weight:100 900; src:url(../../prototype/assets/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06GnM.ttf)}
+@font-face {font-family:Cormorant; font-weight:100 900; font-style:italic; src:url(../../prototype/assets/co3smX5slCNuHLi8bLeY9MK7whWMhyjYrGFEsdtdc62E6zd5wDDOjw.ttf)}
+@font-face {font-family:Cinzel; src:url(../../prototype/assets/8vIU7ww63mVu7gtR-kwKxNvkNOjw-tbnTYo.ttf)}
+* {box-sizing:border-box}
+body {margin:0; padding:20px; background:#fff3e3; color:#263c4e; font:500 18px/1.35 Cormorant, serif}
+h1,h2 {margin:0 0 10px; font:400 18px Cinzel, serif; color:#1d3142} h1 {font-size:20px}
+section {margin-bottom:34px} .vines {display:flex; flex-wrap:wrap; gap:14px} .vines div {position:relative; width:190px; height:340px}
+.vines canvas {position:absolute}
+/* The row as it is in the reply: templates/rsvp/form.html and static/css/rsvp.css. */
+.rows {width:327px} .rows p {margin:14px 0 0; font-size:16px; color:#415a6b}
+.row {display:grid; grid-template-columns:minmax(0, 1fr) 28px; align-items:center; gap:8px; min-height:59px; padding:7px 3px 8px 10px; border-bottom:1px solid #bd99588c; font:italic 600 20px/1.2 Cormorant, serif}
+.row svg {width:28px; height:28px; color:#304f61} .row div {position:relative; width:28px; height:28px} .row canvas {position:absolute}
+.kin {display:grid; grid-template-columns:repeat(8, 118px); gap:6px 0; max-width:100%; overflow-x:auto} .kin div {position:relative; height:112px} .kin canvas {position:absolute}
+.sets {display:flex; flex-wrap:wrap; gap:0 60px} .large {display:flex; flex-wrap:wrap; gap:26px; padding:26px 20px} .large div {position:relative; width:112px; height:112px} .large canvas {position:absolute}
+</style>
+<h1>Prov av penseln</h1>
+<section><h2>Ranka</h2><div class="vines"></div></section>
+<section><h2>Syskon: samma drag, åtta frön</h2><div class="kin"></div></section>
+<section class="sets">
+  <div><h2>Lägg till gäst, verklig storlek</h2><div class="rows">
+    <p>I dag</p>
+    <div class="row">Lägg till gäst<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 15Q12 13 25 14M14 3Q13 14 15 25"/></svg></div>
+  </div></div>
+  <div><h2>Fyra gånger så stort</h2><div class="large"></div></div>
+</section>
+<script type="module">
+import {paint, siblings, toCanvas} from '../../static/js/brush/brush.js'
+import {plus, pool} from '../../static/js/brush/shapes.js'
+import {createRandom} from '../../static/js/pen/random.js'
+import {curve} from '../../static/js/pen/shapes.js'
+import {vine} from './vine.js'
+const $ = selector => document.querySelector(selector), asked = new URLSearchParams(location.search)
+const sharp = Math.min(3, devicePixelRatio)
+
+// Puts a painting on a place, with its origin at x and y there.
+function hang(place, painting, x, y, zoom = 1) {
+  const painted = paint(painting, {scale: sharp * zoom}), canvas = toCanvas(painted)
+  canvas.style.cssText = `left:${x + painted.left * zoom}px; top:${y + painted.top * zoom}px; width:${painted.width * zoom}px; height:${painted.height * zoom}px`
+  place.append(canvas)
+}
+for (const seed of (asked.get('ranka') ?? '5,3,14').split(',')) {
+  const place = $('.vines').appendChild(document.createElement('div'))
+  hang(place, vine(+seed), 0, 0)
+}
+
+const BLUE = [62, 102, 130], PLUSES = {
+  'Målat, skifferblått': {seed: 4, colour: BLUE},
+  'Samma, med mer färg och vatten': {seed: 7, colour: BLUE, pigment: .8, load: 1.6, water: .95},
+  'Målat, salvia': {seed: 5, colour: [104, 124, 84]},
+  'Målat, ockra': {seed: 6, colour: [196, 138, 62]},
+}
+for (const [name, {seed, ...brush}] of Object.entries(PLUSES)) {
+  const strokes = plus(26, createRandom(seed), brush)
+  $('.rows').insertAdjacentHTML('beforeend', `<p>${name}</p><div class="row">Lägg till gäst<div></div></div>`)
+  hang($('.rows').lastElementChild.lastElementChild, {seed, strokes}, 14, 14)
+  hang($('.large').appendChild(document.createElement('div')), {seed, strokes}, 56, 56, 4)
+}
+
+// The same strokes made eight times by the same hand.
+const KIN = [
+  plus(92, createRandom(4), {colour: BLUE}),
+  [{brush: 'rigger', size: 1, pigment: 1, colour: BLUE, line: curve([-50, 10], [-20, -8], [20, 8], [50, -6], 20)}],
+  pool(84, createRandom(2), {colour: BLUE}),
+  [{size: 8, load: .5, water: .15, speed: .8, pigment: .8, colour: BLUE, line: curve([-48, 6], [-18, -6], [18, 4], [48, -4], 20)}],
+]
+for (const strokes of KIN) for (const painting of siblings({seed: 1, strokes}, 8)) hang($('.kin').appendChild(document.createElement('div')), painting, 59, 56)
+await document.fonts.ready
+window.ready = true
+</script>
+</html>
