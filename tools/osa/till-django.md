@@ -17,10 +17,12 @@ Utseendet från `#prova` (akvarellpapper på alla gästsidor, fjäderpennan i OS
   sparades. **Svar som redan sparats kan ha partybussen påslagen fel.** Ingen
   databas är kontrollerad.
 - **Testerna.** `conftest.py` sätter `SITE_URL` och sista svarsdag till sina
-  standardvärden, `hosts/tests/test_migrations.py` lämnar databasen helt
-  migrerad, och testerna väntar sig "Spara". Gränserna och `WEDDING_DATE` läses
+  standardvärden, och testerna väntar sig "Spara". Gränserna och `WEDDING_DATE` läses
   fortfarande ur `.env` när testerna startar: med
   `RSVP_MAX_EXTRA_GUESTS=4` faller några.
+- **Migreringarna** är ihopslagna till en första per app, eftersom inget är i
+  drift. En äldre lokal databas går inte att använda: ta bort eller döp om
+  `db.sqlite3`, och kör `make migrate` och `make seed`.
 
 ## 2. Vad skripten och stilmallarna räknar med i mallarna
 
