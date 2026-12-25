@@ -117,6 +117,7 @@
    40px in the room of 28, so it takes no more height. */
 :is(.add-guest,.add-infant) .plus {width:40px; height:40px; margin:-6px; background:url(../images/signs/plus.webp) center / contain no-repeat}
 .add-infant .plus {background-image:url(../images/signs/plus-infant.webp)}      /* its sibling */
+.help-sign img, .help-art img, :is(.add-guest,.add-infant) .plus, .rsvp :is([data-dialog="menu-dialog"],[data-dialog="bus-dialog"]).text-link::after {opacity:var(--sign-strength)}
 /* The last row's line is the divider before the message. */
 [data-answer="yes"] .party + .message-group {border-top:0}
 
