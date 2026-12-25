@@ -15,7 +15,8 @@ def migrate(targets):
 
 class InvitationMigrationTests(TransactionTestCase):
     def setUp(self):
-        self.addCleanup(migrate, NEWEST)
+        # Every app's last migration, not just NEWEST: the tests after this one need the whole schema.
+        self.addCleanup(migrate, MigrationExecutor(connection).loader.graph.leaf_nodes())
 
     def test_there_and_back(self):
         apps = migrate(BEFORE)

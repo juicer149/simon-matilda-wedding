@@ -65,8 +65,8 @@ def as_form(submission, **changes):
         data |= row(i, kind, guest_id=guest.pk, status='coming' if guest.is_contact else guest.status, name=guest.name, allergies=list(guest.allergies), diet=guest.diet)
         if guest.meal:
             data[f'guests-{i}-meal'] = guest.meal
-        if guest.bus:
-            data[f'guests-{i}-bus'] = 'on'
+        if kind != 'infant':    # two radios, own transport is the empty one
+            data[f'guests-{i}-bus'] = 'on' if guest.bus else ''
     return {**data, **changes}
 
 

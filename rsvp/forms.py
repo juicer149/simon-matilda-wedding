@@ -228,7 +228,8 @@ def _typed_rows(data):
     rows = []
     for i in range(min(total, MAX_ROWS)):
         row = {key: data.get(f'guests-{i}-{key}', '') for key in ('kind', 'guest_id', 'status', 'name', 'meal', 'diet')}
-        rows.append({**row, 'allergies': data.getlist(f'guests-{i}-allergies'), 'bus': f'guests-{i}-bus' in data})
+        # Transport is two radios: own transport posts the field too, empty.
+        rows.append({**row, 'allergies': data.getlist(f'guests-{i}-allergies'), 'bus': data.get(f'guests-{i}-bus') == 'on'})
     rows[0].update(kind='contact', status=COMING)
     return rows
 

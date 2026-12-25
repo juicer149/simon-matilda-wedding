@@ -192,11 +192,12 @@ class DeadlineTests(PageCase):
 
     def test_after_the_deadline_a_reply_can_be_read_but_not_changed(self):
         self.post(answer(guests_0__bus='on'))
+        self.assertContains(self.client.get(reverse('my_rsvp')), '>Spara</button>')
         with override_settings(RSVP_DEADLINE_DATE=date(2020, 1, 1)):
             page = self.post(as_form(Submission.objects.get(), name='Annan Person'), 'my_rsvp')
             for text in ('Astrid Exempel', 'Fisk', 'Partybuss'):
                 self.assertContains(page, text)
-            self.assertNotContains(page, 'Spara ändringar')
+            self.assertNotContains(page, '>Spara</button>')
         self.assertEqual(Submission.objects.get().contact.name, 'Astrid Exempel')
 
     def test_received_in_time_and_saved_after_midnight(self):
@@ -253,6 +254,14 @@ class MyRsvpTests(PageCase):
         self.post(data, 'my_rsvp')
         self.assertEqual((self.now().contact.name, self.now().email), ('Nils Provsson', 'astrid@example.se'))
         self.assertEqual(self.statuses(), {'Astrid': 'not_coming', 'Nils': 'coming', 'Maja': 'coming'})
+
+    def test_the_transport_stays_as_chosen_when_the_form_is_drawn_again(self):
+        # The radio for own transport posts guests-N-bus empty, it does not leave it out.
+        for changes in ({'remove': '0'}, {'add': 'guest'}, {'attending': 'no', 'email': 'halv'}):
+            with self.subTest(changes):
+                forms = self.save(**changes).context['party'].guests.forms
+                chosen = {int(form['guest_id'].value()): form['bus'].value() for form in forms if form['guest_id'].value()}
+                self.assertEqual(chosen, {self.astrid.pk: False, self.nils.pk: True, self.maja.pk: False})
 
     def test_the_contact_can_only_leave_when_somebody_takes_over(self):
         way_out = 'name="remove" value="0">Kan inte komma längre'
