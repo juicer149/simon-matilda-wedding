@@ -10,10 +10,13 @@ It is made for illustrations and small marks: flowers, leaves, vines, a plus. Th
 brush itself lives in `static/js/brush/`. The site does not use it yet. This
 folder is the tool.
 
+- A painting as steps, trying values, and making siblings: [Steps](#a-painting-is-steps).
 - Everything that can be set, with pictures: [Parameters](#parameters).
 - What the water and the leaning board do, and how to use it:
-  [The board and the shore](#the-board-and-the-shore), [Techniques](#techniques) and
+  [The board](#the-board), [Techniques](#techniques) and
   [What it cannot do](#what-it-cannot-do).
+- What real paper, water and paint do, with sources, and what is only set by eye:
+  [PAPER.md](PAPER.md).
 - How it is put together: [ARCHITECTURE.md](ARCHITECTURE.md).
 - What could be better: [NEXT.md](NEXT.md).
 
@@ -35,14 +38,54 @@ The tool's labels are in Swedish. They are given in brackets below.
 | Part of the page | What it is for |
 | --- | --- |
 | The strip at the top | Shows how the brush paints right now. |
-| The controls | Brush, size, what it holds, paper, colour and everything else about the next stroke. |
-| The canvas | Paint with mouse, finger or pen. The painting stays in the browser until you clear it. |
-| Add a sample (Lägg till ett prov) | Ready-made things to start from: leaf, vine, plus, glaze, night sky, pools, lifted paint and more. |
+| The controls, to the left | Brush, size, what it holds, how wet the paper is, colour and everything else about the next stroke, or about the step that is chosen. The surface of the paper (Papperets yta), the board (Målarbrädan), the seed and how much the hand varies are for the whole painting. |
+| Paint (Måla) | The canvas. Paint with mouse, finger or pen. The painting stays in the browser until you clear it. |
+| Try values (Prova värden) | One setting of one step, in five values side by side. |
+| Siblings (Syskon) | Numbered variants of the painting. Pick some and save them. |
+| The steps (Stegen), to the right | What the painting is made of, in order. |
+| Undo (Ångra) | Takes back whatever was done last, up to 80 times. |
+| Add a sample (Lägg till ett prov) | Ready-made things to start from: a drop in water, leaf, vine, plus, glaze, night sky, pools, lifted paint, spatter, a large pale field and more. |
 | Save PNG (Spara PNG) | The picture with a transparent background, three pixels per px. |
-| Save JSON (Spara JSON), Open JSON (Öppna JSON) | The strokes and settings. Open the file again and the painting looks the same and can be continued. The files in [img/](img/) can be opened too. |
+| Save JSON (Spara JSON), Open JSON (Öppna JSON) | The strokes and settings. Open the file again and the painting looks the same and can be continued. The files in [img/](img/) and [families/](families/README.md) can be opened too. |
 
 `proofs.html` shows a vine, eight siblings of four marks, and some plus signs at
 real size and enlarged. Add `?ranka=5,8,13` for other vines.
+
+## A painting is steps
+
+First water, or thin paint, over a place. Then a small dab of another colour into it,
+that spreads and mixes at its edge. Two samples show it: water first, then a drop of
+paint (Vatten först, sedan en dutt färg), and paint first, then a dab of another
+(Färg först, sedan en dutt av en annan). How far the dab goes depends on how long the
+wash has stood, which is `rests` of the step before it, here 0, 0.5 and 1:
+
+![A dab into water and into paint, at once and after some time](img/drop.webp)
+
+The first of them with a short rest: [water-and-a-drop.json](img/water-and-a-drop.json).
+
+**The list** says for each step what it does, with which brush, on what, and whether that
+is wet or dry: "Wet into wet: mixes with steps 1–3". Steps that are wet at the same time
+are one wash (Lavering). Choose a step, and
+
+- the canvas shows the painting as it was right after it, or all of it with "Show the
+  later steps too" (Visa även stegen som kommer efter);
+- the controls show its settings and change them, and all that comes after is worked out
+  again;
+- the ring on the canvas moves it;
+- what you paint becomes a new step right after it;
+- "Take the step out" (Ta bort steget) removes it. The others stay as they are.
+
+**Try values.** Choose a step and a setting. It is shown with five values, the
+one it has among them, in the middle if there is room on both sides. Click one to take it, and go on from there. Finer and
+rougher steps (Finare steg, Grövre steg) change how far apart they are, and a value that
+changes nothing says so. A step can also be moved a little this way, or its colour turned.
+
+**Siblings.** Numbered variants of the painting that is open. The number is the seed, so
+each has another shore and another play of the paint, and the same number is always the
+same picture. Beside that, chosen steps may be moved, made a little weaker or stronger, or
+turned a little in colour. The small dabs are chosen from the start. Tick the ones you
+like: each is saved as a file of its own (`name-5.json`), and the whole sheet can be
+saved as a picture to show somebody. That is how the buttons on the site were made.
 
 ## The brushes
 
@@ -81,12 +124,14 @@ set in code or in a JSON file.
 | Angle (Vinkel) | `angle` | 0–360° | 225 | Which way the tip points: 0 right, 90 down, 180 left, 270 up. For the flat brush: across its edge. |
 | | `angle` as a list | degrees | | The angle in even steps along the stroke. |
 | Twist (Vridning på 100 px) | `twist` | −180–180° | 0 | How far the brush is rolled between the fingers per 100 px, clockwise. It is added to the angle. |
-| Lean (Lutning) | `lean` | 0–1 | 0.3, quill 0.45, rigger 0.05 | How far the brush is tipped over. Upright, the tip trails the hand and the angle hardly shows. Leaning, the tip keeps its angle. The flat brush does not use it. |
+| Lean (Penselns lutning) | `lean` | 0–1 | 0.3, quill 0.45, rigger 0.05 | How far the brush is tipped over. Upright, the tip trails the hand and the angle hardly shows. Leaning, the tip keeps its angle. The flat brush does not use it. |
 | Speed (Fart) | `speed` | 0–1 | 0.5 | A quick hand gives drier strokes with gaps along the hair. |
 | | `flick` | true | false | The brush is lifted on the move and the stroke ends in a point. |
+| Uneven edge (Ojämn kant) | `ragged` | 0–1 | 0.5 | How uneven the edges and the ends get, and the shore of a pool. 0 is calm. |
+| Uneven ends (Ojämna ändar) | `ends` | 0–1, or `[first, last]` | as the sides | The same for the two ends of the stroke only. |
 
-These are the tilt and the angle of the **brush**. The board has a tilt of its own,
-see [below](#the-board-and-the-shore).
+These are the tilt and the angle of the **brush**. The board has
+[a lean of its own](#the-board), `board`, with its direction in the same degrees.
 
 `pressure`:
 
@@ -115,6 +160,14 @@ lean:
 
 ![Speed from 0 to 1](img/speed.webp)
 
+`ragged`:
+
+![Ragged from 0 to 1](img/ragged.webp)
+
+`ends`, for calm sides and torn ends, or the other way round:
+
+![Ends that differ from the sides](img/ends.webp)
+
 **The pen's tilt steers the brush** (Pennans lutning styr penseln) lets a pen that
 reports how it is held decide lean and angle, point by point. Its pressure is always
 used. A line drawn by hand is kept as `[x, y, ms, pressed, lean, held]`, the last
@@ -129,6 +182,9 @@ time counts too: a slow hand leaves more, and a rest leaves a drop.
 | How fast it runs out (Hur fort den tar slut) | `release` | 0–4 | 1, quill 0.7, rigger 0.6, flat 1.2 | How much it leaves per distance. At 0 it never runs out. When it lifts: how fast it gets full. |
 | Water (Vatten) | `water` | 0–1 | 0.5 | How wet it is: fewer holes, a smoother surface, a clearer rim, and the paint runs further. |
 | Pigment | `pigment` | 0–2, in the tool from 0.1 | 0.6 | From pale to saturated. 0 is plain water, in the tool Water (Vatten) under What the brush does. |
+| | `strength` | a list, 0–3 each | none | How strong the paint is in even steps along the stroke, times `pigment`. `[1, 0]` fades to nothing. |
+| Grain of the pigment (Pigmentets korn) | `grain` | 0–1 | 0.4 | How much it gathers in the hollows of the paper. A coarse one also gets less far on wet paper. |
+| Spatter, this far (Stänk, så långt) | `spatter` | 0–300 px | 0 | Drops are shaken off along the line instead of a stroke, at most this far from it. `load` is how many, `size` how large. With `flick` they get tails, and with `into` half of them the second colour. |
 | Colour (Färg) | `colour` | `[r, g, b]` | slate blue | |
 | Changes into a second colour (Går över i en andra färg) | `into` | `[r, g, b]` | none | The stroke goes from the first colour to this one along its way. |
 | Covering (Täckning) | `cover` | 0–1, in the tool from 0.1 | 0 | How much covering paint hides what is under it. 0 is ordinary watercolour. See [Light on dark](#light-on-dark). |
@@ -154,6 +210,18 @@ is a quarter less paint all along the stroke:
 
 ![Pigment from 0.1 to 2](img/pigment.webp)
 
+`strength`:
+
+![A stroke that fades](img/strength.webp)
+
+`grain`, on cold pressed paper with much water:
+
+![Grain from 0 to 1](img/grain.webp)
+
+`spatter`:
+
+![Spatter with small and large brushes](img/spatter.webp)
+
 `colour` and `into`:
 
 ![One colour, and one that turns into another](img/colour.webp)
@@ -162,24 +230,37 @@ is a quarter less paint all along the stroke:
 
 | Parameter | In code | Range | Usual | What it does |
 | --- | --- | --- | --- | --- |
-| Paper (Papperet) | `damp` | 0–1 | 0 | In the tool dry 0, damp 0.5 and wet 1. The first stroke of a wash decides for all of it, and also how much [the board leans](#the-board-and-the-shore). |
+| How wet the paper is (Hur blött papperet är) | `damp` | 0–1 | 0 | In the tool dry 0, damp 0.5 and wet 1, and any value under Try values. The first stroke of a wash decides for all of it. It is only how wet the paper is: which way the water runs is up to [the board](#the-board). |
 | Wet into wet (Vått i vått) | `wet` | true | false | Painted into the stroke before while it is wet. With `lift`: lifts only from that wash. |
+| Left wet afterwards (Får stå blött efteråt) | `rests` | 0–1 | 0 | How long the wash is left alone after the stroke. Meanwhile the water runs on and there gets less of it. At 1 it has nearly dried. |
 | | `gap` | 0–20 px | 0 | How much paper is left towards what is already wet. Needs `wet`. |
 | Always on in the tool | `dab` | true | false | A line that goes nowhere, `[[x, y]]`, is a press straight down, and a pool on wet paper. Without it the brush is laid on its side, as in older files. |
 
-`damp`:
+`damp`. The edge gets softer all along the stroke, and only on really wet paper does
+the paint go far:
 
 ![Damp from 0 to 1](img/damp.webp)
+
+`rests`, on a flat board and on one that leans. The paint evens out, the blooms go, more
+runs down the board, and since it dries fastest along the edge, water comes there and
+leaves its paint in a thin dark rim. See [Time](#time).
+
+![A wash left alone for longer and longer, on a flat board and on one that leans](img/rests.webp)
 
 ### The whole painting
 
 | Parameter | In code | Range | Usual | What it does |
 | --- | --- | --- | --- | --- |
+| Surface of the paper (Papperets yta) | `paper` | `'hot'`, `'cold'`, `'rough'` | `'cold'` | Hot pressed (Varmpressat), cold pressed (Kallpressat) or rough (Grovt). See [The surface](#the-surface). |
+| | `paperSize` | 0.25–8 | 1 | Only in the file. For a painting made larger than it is shown: how many times larger. The surface becomes as much larger, so that its hollows are the size of the page's. |
 | Seed (Frö) | `seed` | whole numbers, in the tool 1–999 | 1 | The same seed always gives the same picture. |
+| The board (Målarbrädan) | `board: {way, much}` | `way` 0–360°, `much` 0–90° | flat: `{way: 90, much: 0}` | Which way the board leans, and how much. See [The board](#the-board). |
 | How differently the hand does it (Hur olika handen gör för varje frö) | `varies` | 0–1 | 0 | At 0 a new seed changes the paint but not the strokes. See [Siblings](#siblings). |
 
 Any parameter written beside `seed`, and not in a stroke, counts for all strokes that
-do not say otherwise.
+do not say otherwise. So a stroke can have a `board` of its own as well: that is how the
+board leans from that stroke on, until one that says something else. The controls for the
+board in the tool do not reach such a stroke.
 
 Six seeds, with `varies` 0, 0.5 and 1:
 
@@ -188,14 +269,37 @@ Six seeds, with `varies` 0, 0.5 and 1:
 - **A touch** without dragging sets the brush straight down. On dry paper it leaves
   a print: round with no lean, like a small leaf with much. On wet paper it leaves a
   pool. In covering paint it leaves a glow there instead.
-- **The controls also change the last stroke** (Reglagen ändrar senaste draget också)
-  is there for trying things out.
+
+## The surface
+
+Paper has hills and hollows. Wet paint runs down into the hollows and leaves its pigment
+there. A dry brush only reaches the hills.
+
+- **Hot pressed** is smooth and drinks little. Even fields, whole strokes and a crisp edge.
+  Everything the water did shows.
+- **Cold pressed** is the usual one: a fine grain, and edges that are frayed, most on the side
+  of the belly. A thin line gets uneven.
+- **Rough** has deep hollows farther apart. Spots of pigment in a wash, white specks in a
+  dry stroke, and thin lines that break up.
+
+A low `ragged` calms the edge on all of them, but only hot pressed gives a clean one. On damp
+paper no edge is frayed.
+
+![The same strokes and washes on the three papers](img/paper.webp)
+
+It is one word for the whole painting: `{"seed": 5, "paper": "hot", "strokes": [...]}`. How
+much of the grain is seen also goes with `water` and `grain`. For a quiet grain in a pale
+wash: cold pressed and `grain` 0.2 to 0.4. For text to be read on, hot pressed.
+
+The hollows have their real size, also when a mark is painted large to be shown small. Then
+the grain gets smaller as well.
 
 ## Paper and water
 
-- **Dry paper** (torrt) gives sharp edges with a thin darker rim.
-- **Damp paper** (fuktigt) gives strokes that are soft on one side and sharp on
-  the other. The seed decides which side.
+- **Dry paper** (torrt) gives sharp edges with a thin darker rim. Inside them the
+  paint runs, if there is water in the brush.
+- **Damp paper** (fuktigt) gives a soft edge all around, and the paint creeps a short
+  way out. From 0.1, where the edge is hardly softened, to 0.7.
 - **Wet paper** (vått) lets the paint run far outside the stroke.
 - **Water** (Vatten) in the brush wets the paper without colouring it. Draw the
   area first and then switch to paint: it runs out into the water and stops at its
@@ -257,43 +361,103 @@ with `cover` 0.2 to 1, and a glow:
   an edge. Start large with little pigment and lay a smaller, lighter one in the
   middle. Outside the dark it shows as a faint tint on the paper.
 
-## The board and the shore
+## The board
 
 Water that is wet enough runs, takes the paint along, and stops at dry paper. That is
-worked out and not drawn. Two things about it are good to know.
+worked out and not drawn. The board says which way is down:
 
-**The board leans towards you.** Water and paint always run downwards in the picture.
-How much follows from `damp` in the **first** stroke of the wash: at 1 the board leans
-some nine times more than on dry paper. So `damp` is the setting for it, and the
-direction cannot be set. A stroke by itself on dry paper has no running water, but for
-the drop it may leave at its end. The board shows where something wet is painted into
-something wet.
+```js
+{seed: 5, board: {way: 135, much: 20}, strokes: [...]}
+```
 
-**Clean water gives it time.** Every stroke in a wash lets the water run a little more
-before the next. Clean water after the paint loosens what has sunk in, and lets it run
-on. It works from beside the picture as well, where it is not seen.
-
-![More clean water afterwards, and a more damp first stroke, gather more paint along the lower edge](img/board.webp)
-
-How much of the paint lies in the lowest fifth of these fields. An even one has 20:
-
-| `damp` of the first stroke | Strokes of clean water after | Paint in the lowest fifth |
+| | Unit | Means |
 | --- | --- | --- |
-| 1 | 0 | 20 % |
-| 1 | 1 | 30 % |
-| 1 | 3 | 38 % |
-| 1 | 8 | 44 % |
-| 0.5 | 8 | 28 % |
-| 0.1 | 8 | 22 % |
+| `way` | degrees, 0 to 360 | The way the water runs, which is where the low side of the board is, seen from above: 0 right, 90 down, 180 left, 270 up. The same as `angle`. Any direction will do, not only those four. |
+| `much` | degrees, 0 to 90 | How much the board leans: 0 is flat on the table and 90 is upright. |
 
-It is at its best in fields up to 40 or 50 px high: with paint all over it, a field of
-40 px had 37 % in its lowest fifth, and one of 90 px 28 %. The longer it runs, the more
-mottled the rest becomes.
+In the tool, push the ball in the ring the way the water is to run, or use the two
+sliders. In the middle the board is flat. The ring is finer near the middle. All of the
+painting follows, also what is already painted.
 
-**The shore of a pool** is where a dab on wet paper stopped running out. More paint
-lies along its lower part, since it ran there. The thin dark line is added to that:
-it follows how much paint lies there, but how paint is drawn out to a drying edge is
-not worked out. Its strength comes from `water` in the first dab, and it is stronger
+Eight ways, with `much` 20:
+
+![The same wet strokes with the board leaning in eight directions](img/way.webp)
+
+`much` from 0 to 90:
+
+![The same wet strokes on a flat board and on one that leans more and more](img/much.webp)
+
+- **10 to 20 is a good start** for a wash: one side gets a little darker and the other
+  paler. From 40 the paint gathers in a dark band along the low side and leaves the rest
+  pale.
+- **The board and the paper are two different things.** A flat board can have soaked
+  paper: the paint spreads as far on all sides. A steep one can have dry paper: the
+  paint runs, but stays inside what the brush has wetted.
+- **What runs is water**, so it takes water in the brush, or on the paper. Half as much
+  leaves most of the paint where it was.
+
+![Dry, damp and wet paper on a board that is flat, leans 20 and leans 60 degrees](img/board-damp.webp)
+
+`water` 0.25 to 1 in the brush, on dry paper and with `much` 40:
+
+![More water in the brush, and more of the paint runs](img/board-water.webp)
+
+**When the bead breaks.** From some 40 degrees, with `water` near 1 and on dry paper, what
+gathers along the low side gets too heavy. It breaks there and runs down in streaks. At 30
+it holds. Use less water, or lean the board less, for a calm edge:
+
+![A wet wash on a board at 30, 45, 60 and 90 degrees](img/bead.webp)
+
+How much of the paint lies in the lowest fifth of a wash of three strokes on dry, cold
+pressed paper, 62 px high, on the whole of six seeds. An even one has 20. After the plus is
+what has run out below it:
+
+| `much` | `water` 0.5 | `water` 0.85 | `water` 1 |
+| --- | --- | --- | --- |
+| 0 | 19 % | 21 % | 21 % |
+| 5 | 20 % | 24 % | 25 % |
+| 10 | 21 % | 28 % | 29 % |
+| 20 | 22 % | 36 % | 39 % |
+| 40 | 27 % | 51 + 2 % | 55 + 4 % |
+| 60 | 31 + 1 % | 56 + 9 % | 58 + 11 % |
+| 90 | 33 + 3 % | 57 + 12 % | 58 + 14 % |
+
+**What the degrees are.** The push goes with the sine of `much`, as the weight of the
+water does. How strong it is at a given angle was chosen by eye and not measured on real
+paper, so 20 is what looks like a board that leans 20 degrees.
+
+**How exact the direction is.** The water goes from cell to cell, across and down, but
+that does not show: with the board at sixteen directions the paint went as far along
+the diagonals as along the sides. On wet paper it went within 4° of what was asked. In
+a wash or a pool the uneven shore turns it a little: some 3° as a rule and 8° at most.
+
+## Time
+
+A wash is wet from its first stroke to its last, and the water runs a little after each.
+`rests` leaves it alone for longer after a stroke: 0.3 is a moment, and at 1 it has nearly
+dried. After the last stroke it is how long it takes to dry. It is not minutes, but a part
+of the way to dry.
+
+- **After the last stroke** it gives an edge: the paint that is still loose goes there
+  with the water. With `water` 0.85 the lowest fifth of the wash above had, for `rests`
+  0, 0.25, 0.5, 0.75 and 1, 36, 38, 40, 40 and 41 % at 20 degrees and 51, 53, 55, 55 and
+  56 % at 40. On a flat board it stayed at 20.
+- **Between two strokes** it decides how far the next one goes: at once it spreads and
+  mixes, later it stays where it was put.
+- **Before clean water**, or paint that is wetter than what lies there, it gives a bloom:
+  the new water pushes the paint before it and leaves it in a jagged line. On a wash that is
+  still flooded there is none. Without `rests` clean water waits a moment by itself.
+
+![A drop of water after a short rest and after long ones, and on the three papers](img/bloom.webp)
+
+The higher a field is, the less of it reaches the edge: at 20 degrees and `rests` 1, 42 %
+was in the lowest fifth when it was 36 px high, 41 % at 100 px and 39 % at 160.
+
+## The shore of a pool
+
+A dab on wet paper runs out to a shore. On a board that leans, the pool is a little
+longer that way, and the paint gathers along its low side. The thin dark line of a
+pool is laid on top: it follows how much paint lies there. Its strength comes from `water` in the first dab, and it is stronger
 in some places than others:
 
 ![The shore with water 0.2, 0.6 and 1 in the first dab](img/shore.webp)
@@ -305,64 +469,82 @@ can be opened in the tool.
 
 ### Paint that gathers along an edge
 
-1. A dab of nothing beside the picture: wet paper, no water and no pigment. It is not
-   seen, but it comes first and so makes the board lean.
-2. Clean water over the field, wet into wet, twice for a smoother one.
-3. Paint, a little below the middle.
-4. Clean water beside the picture, one to eight strokes.
+1. Lean the board towards that edge, some 20 degrees.
+2. Clean water over the field, twice for a smoother one.
+3. Paint into it, wet into wet, and leave it to dry: `rests` 0.5 to 1.
 
-By hand in the tool: choose Wet (Vått) and Water (Vatten), set the Water slider to 0 and
-press once beside the place. The tool ticks wet into wet by itself. Then turn the slider
-up and go on with 2 to 4.
+By hand in the tool: lean the board, choose Water (Vatten) and paint the field. The tool
+ticks wet into wet by itself. Then choose paint, and set Left wet afterwards.
 
 ```json
-{"seed": 5, "strokes": [
-  {"brush": "quill", "size": -1.7, "dab": true, "damp": 1, "water": 0, "pigment": 0, "line": [[-180, 0]]},
+{"seed": 5, "board": {"way": 90, "much": 20}, "strokes": [
   {"brush": "flat", "size": 10.57, "angle": 0, "water": 1, "pigment": 0, "load": 2, "release": 0.05, "speed": 0.2, "wet": true, "line": [[-146, 0], [0, 1], [146, 0]]},
   {"brush": "flat", "size": 10.57, "angle": 0, "water": 1, "pigment": 0, "load": 2, "release": 0.05, "speed": 0.2, "wet": true, "line": [[-146, 0], [0, 1], [146, 0]]},
-  {"size": 3.08, "lean": 0, "water": 0.9, "pigment": 0.45, "load": 1.4, "release": 0.15, "colour": [62, 102, 130], "wet": true, "line": [[-124, 4], [0, 5], [124, 4]]},
-  {"size": -0.75, "lean": 0, "water": 0.9, "pigment": 0, "wet": true, "line": [[-184, 0], [-182, 0]]},
-  {"size": -0.75, "lean": 0, "water": 0.9, "pigment": 0, "wet": true, "line": [[-183, 0], [-181, 0]]},
-  {"size": -0.75, "lean": 0, "water": 0.9, "pigment": 0, "wet": true, "line": [[-182, 0], [-180, 0]]}
+  {"size": 3.08, "lean": 0, "water": 0.9, "pigment": 0.45, "load": 1.4, "release": 0.15, "colour": [62, 102, 130], "wet": true, "line": [[-124, 0], [0, 1], [124, 0]], "rests": 1}
 ]}
 ```
 
-[pooled-edge.json](img/pooled-edge.json). For **another edge**, paint it as if that one
-were the lower and turn the finished picture, for example with `rotate: 180deg` on the
-canvas. `place(…, {turn})` does not do it: that turns the strokes, and the paint still
-runs down.
+[pooled-edge.json](img/pooled-edge.json). For another edge change `way`, and nothing else.
+Along two edges at once: a corner, for example 45.
 
-![The same field, and turned half round](img/edge.webp)
+![The same field with the paint along its lower edge and along its upper one](img/edge.webp)
+
+Where the paint begins matters as well: laid near the edge, more of it gets there.
+
+### A dark rim and a light middle
+
+1. A shape of clean water, and let it sink in a moment: `rests` 0.35.
+2. Paint along the inside of its edge, uneven pressure, `water` 0.5.
+3. Clean water in the middle, in two drops beside each other. It pushes the paint out.
+4. Leave it to dry: `rests` 0.8.
+
+![A shape with a dark rim and a light middle on the three papers](img/rimmed.webp)
+
+[dark-rim.json](img/dark-rim.json). More paint than `pigment` 0.7 fills the middle as well.
+
+### A field with a line below, and nothing else
+
+For something to write on. Two strokes: clean water with a calm edge, and a thin line of
+paint low in it. The board leans 35 degrees, and it is left until it has nearly dried, so
+the paint gathers in an even line along the lower edge. What makes the rest quiet:
+
+- `ragged` 0.15 on the water, or the lower edge gets teeth.
+- The paint begins and ends some 28 px inside the water, and is pressed lightly there. So
+  the ends fade away, and one does not see that the flat brush cut the water straight.
+- No paint reaches the top, so there is no edge to see there.
+- A clear yellow such as `[222, 178, 104]`. A brown one gets muddy where it gathers.
+
+[field-with-a-line.json](img/field-with-a-line.json). For ends that are soft in
+themselves, take the round brush for the water and `damp` 0.1.
 
 ### Graded, and one colour into another
 
-One stroke back and forth over the area, with a brush that runs out (`release`), or
-that turns into a second colour (`into`). By itself on dry paper such a stroke shows
-its rows. With the dab of nothing first it runs, and the rows go together. Keep the
-`damp` of that dab low, or the colour gathers at the bottom.
+One stroke back and forth over the area, wet, with a brush that runs out (`release`),
+or that turns into a second colour (`into`). The rows run together. On a board that leans
+some of the paint gathers along the low side.
 
 ```json
 {"seed": 5, "strokes": [
-  {"brush": "quill", "size": -1.7, "dab": true, "damp": 0.3, "water": 0, "pigment": 0, "line": [[-190, 0]]},
-  {"size": 9.25, "lean": 0, "water": 1, "load": 1.6, "press": [1, 1], "speed": 0.3, "wet": true, "colour": [62, 102, 130], "pigment": 0.7, "release": 0.9,
+  {"size": 9.25, "lean": 0, "water": 1, "load": 1.6, "press": [1, 1], "speed": 0.3, "colour": [62, 102, 130], "pigment": 0.7, "release": 0.9,
    "line": [[-111.6, -33.6], [111.6, -33.6], [111.6, -16.8], [-111.6, -16.8], [-111.6, 0], [111.6, 0], [111.6, 16.8], [-111.6, 16.8], [-111.6, 33.6], [111.6, 33.6]]}
 ]}
 ```
 
 [graded.json](img/graded.json). For the second colour, `"into": [104, 124, 84]`,
-`"load": 2`, `"release": 0.05` and `"pigment": 0.5` in the last stroke:
+`"load": 2`, `"release": 0.05` and `"pigment": 0.5`:
 [one-colour-into-another.json](img/one-colour-into-another.json). For a surface that is
 even, `release` 0.05 and no `into`. Turn the line round to begin at the bottom.
 
 A stroke for each row, each with less `pigment` and all of them wet, gives a grade
 that goes further, down to nothing.
 
-![One stroke on dry paper and into water, a stroke for each row, into, several colours and a dry brush](img/washes.webp)
+![One stroke on a flat board and on one that leans, a stroke for each row, into, several colours and a dry brush](img/washes.webp)
 
 ### Several colours
 
 Water over the area first, then a very pale coat, then broad short strokes of the
-colours beside each other, everything wet: [variegated.json](img/variegated.json).
+colours beside each other, everything wet, and a moment to run together:
+[variegated.json](img/variegated.json).
 Colours that overlap run together. Those with space between them stay patches.
 
 ### A light, dry scrub
@@ -370,6 +552,29 @@ Colours that overlap run together. Those with space between them stay patches.
 The flat brush with little on it, quick and not wet into wet: `load` 0.5, `water` 0.25,
 `speed` 0.85, and `press` `[0.6, 1, 0.8, 0.5]`. A few strokes that overlap a little:
 [dry-brush.json](img/dry-brush.json).
+
+### A large, pale field
+
+For a background: `veil()` in `shapes.js`, or the sample Ett stort ljust fält, med blommor.
+It wets the paper with large dabs, lays thin paint towards one side, leaves it to dry, and
+drops water in it if `blooms` is more than 0. One side gets a hard edge and the other is
+lost in the white.
+
+```js
+veil(300, 260, random, {colour: [238, 208, 200], pigment: .2, blooms: 1})
+```
+
+Three washes of a whole phone page, 390 by 844 px, made of such fields, a few strokes and
+spatter: [rose.json](pages/rose.json), [sky.json](pages/sky.json) and
+[cream.json](pages/cream.json). Here on white, `paper: [255, 255, 255]` to `paint()`:
+
+![A page in cream, one in rose and one in sky and sage](img/pages.webp)
+
+- `pigment` 0.1 to 0.3. Text on it needs its contrast checked against the darkest place,
+  which is a rim and not the field.
+- The origin is in the middle of the page. Fields may go outside it, and are cut there.
+- At two pixels to a px they took 5 to 8 seconds in Chrome and at three 7 to 14. So paint
+  once and save the image.
 
 ### A pool of a given size
 
@@ -398,15 +603,16 @@ The shore goes beyond `w` by `h`: with a brush of 6 to 12 px, fields of 36 to 48
 out some 10 px wider and 13 to 22 px higher, and with a larger one more. So ask for
 less, or paint it and look.
 
-Four uses. In the first three the paint is laid low, and clean water comes after it:
+Four uses. In the first three the board leans, the paint is laid low, and it is left to
+dry:
 
-![A pool for a word, a pool whose shore is a line, a field with a straight edge, and two lines](img/uses.webp)
+![A pool for a word, a pool whose shore is a line, a field with a line below, and two lines](img/uses.webp)
 
 | Picture | How | File |
 | --- | --- | --- |
 | A pool to put a word on | Dabs with a brush of 12 px and `water` 0.7, a pale broad stroke, a narrow one low | [pool-for-a-word.json](img/pool-for-a-word.json) |
 | A pool whose shore is a line | Dabs with a brush of 7 px, one narrow stroke low. The top fades away | [field-with-a-shore.json](img/field-with-a-shore.json) |
-| The same with a straight edge | Two strokes of water with the flat brush instead of dabs, and more time | [field-with-a-straight-edge.json](img/field-with-a-straight-edge.json) |
+| [A field with a line below](#a-field-with-a-line-below-and-nothing-else) | Water with the flat brush, one narrow stroke low | [field-with-a-line.json](img/field-with-a-line.json) |
 | Lines, one with a third less paint | The rigger, the same stroke and seed, `pigment` 0.42 and 0.27 | |
 
 ### Alike, but not the same
@@ -416,18 +622,30 @@ For several of a kind, give each a seed of its own and a `varies` of 0.3 to 0.5,
 
 ## What it cannot do
 
-- **The board** leans downwards only, and how much cannot be set apart from `damp`.
-- **Water, pigment, damp and cover** have one value for a whole stroke. Along a stroke
-  only the pressure, the angle and the colour change, and the paint runs out. For
+- **Water stays where it is wet**, but for a bead that breaks on a steep board. On a flat
+  one, a puddle never gets so full that it goes out over dry paper.
+- **The paper is flat.** It has hills and hollows for the paint but no light falls on them,
+  and it does not buckle when it gets wet.
+- **How far it runs** goes with the size of the brush, `rests` and the number of strokes,
+  and not with real minutes or millimetres. In a large field the paint gets a smaller part
+  of the way across.
+- **A bloom looks much the same** whether the wash has stood for a short or a long time,
+  most of all in a small one. Its jagged line is partly drawn.
+- **Rows show at the sides.** Where strokes end beside each other the side of the wash
+  bulges. With `water` 0.8 or more and little `ragged` the water closes most of the
+  notches, but not all, and least with broad brushes. One broad stroke, or one that goes back and forth, is calmer.
+- **Water, grain, damp, ragged and cover** have one value for a whole stroke. Along a stroke
+  only the pressure, the angle, the strength and the colour change, and the paint runs out. For
   anything else, several strokes wet into wet.
 - **The shore** of a pool is uneven and up to chance. It cannot be drawn exactly, only
   built closer with smaller dabs.
 - **Wet into wet** reaches the wash painted just before, and no older one.
-- **All pigments are alike.** None is heavier, stains more or lifts more easily than
+- **Pigments differ in one thing**, `grain`. None stains more or lifts more easily than
   another.
-- **A stroke by itself on dry paper** does not run. Put the dab of nothing before it.
-- **In the tool** there is no `press`, `flick`, `gap` or list of angles, only three
-  kinds of paper, and only whole sizes. A JSON file that has them keeps them.
+- **The shore of a pool** is decided when the dab is set down, and so is how much longer it
+  is down the board. The water that comes later does not move it.
+- **In the tool** there is no `press`, `strength`, `flick`, `gap` or list of angles, `ends` is
+  one number, and the controls have only dry, damp and wet, and whole sizes. A JSON file that has them keeps them.
 
 What could be done about some of it is in [NEXT.md](NEXT.md).
 
@@ -435,13 +653,19 @@ What could be done about some of it is in [NEXT.md](NEXT.md).
 
 | You want | Try |
 | --- | --- |
+| A background | [A large, pale field](#a-large-pale-field) |
 | Mist, sky | Wet paper, or an area of water with paint in it |
 | An even surface | Water 0.75 or more, several strokes into each other, wet into wet. Or [one stroke](#graded-and-one-colour-into-another) |
-| A darker lower edge | [Paint that gathers](#paint-that-gathers-along-an-edge) |
-| Dry brush | Paint on the brush 0.3–0.6, water 0.1, speed 0.8 or more |
+| Colours that bloom into each other | [Water or thin paint, and then a dab](#a-painting-is-steps) |
+| A calm edge | `ragged` 0 to 0.2 and `water` 0.9 or more |
+| A darker edge or corner | [Paint that gathers](#paint-that-gathers-along-an-edge), with the board leaning that way |
+| Dry brush | Paint on the brush 0.3–0.6, water 0.1, speed 0.8 or more. Rough paper for more holes |
+| A stroke that fades away | `strength` `[1, 0]` |
+| Fine spatter | `spatter` 60 to 150 with a small brush, `load` 0.3 to 1 |
+| Pigment that shows its grain | Rough paper, `grain` 0.8, `water` 0.9 |
 | A glaze | Pigment 0.3, and wet into wet unticked between layers |
 | A broad stroke with the side | Lean 0.9 and an angle across the stroke |
-| A ragged edge on an area | Small short touches along the edge, wet into wet |
+| A ragged edge on an area | `ragged` 1 and `water` under 0.6, or small short touches along the edge, wet into wet |
 | A lantern at night | The sky first, then the lantern, last glow and stars with covering paint |
 | A light sign on colour | A pool, and then the plus with a soft brush that lifts, 1 for a white one |
 | A small mark | Paint it four times as large and show it scaled down, so the brush shows |
@@ -493,6 +717,7 @@ middle at the origin:
 | `star(size, random, {rays, ...})` | A dot, or a cross with `rays: 4`. |
 | `glow(size, random, {colour, core, pigment})` | A glow, `size` px across. `core` is the colour in the middle. |
 | `pool(size, random, {colour, ...})` | A pool, about `size` px across. |
+| `veil(w, h, random, {colour, blooms, way, ...})` | A large pale field with one hard side, about `w` by `h` px. `way` is where that side is, in radians. |
 | `cloud(size, random, {takes, ...})` | A cloud lifted out of what lies there. With `wet: true` only out of the last wash. |
 | `plus(size, random, {...})` | A plus sign. With `lift: 'damp'` it is lifted instead of painted. |
 | `leaf(size, random, {lobes, pale, dark, ...})` | A lobed leaf, like ivy. |
@@ -501,7 +726,7 @@ middle at the origin:
 | `place(strokes, x, y, {turn, size})` | Moves, turns and scales strokes. `turn` is in degrees, clockwise. |
 
 `turn` 0, 45, 90, 180 and 270. The brush is turned with the strokes, but the board is
-not: wet paint still runs downwards.
+not: add as much to its `way` if it is to follow.
 
 ![A small leaf turned five ways](img/turn.webp)
 
@@ -533,8 +758,10 @@ Good to know:
 - The order is the order of painting. Light on dark goes last, without `wet`.
 - `random` chooses the shape and `seed` how the paint behaves. The same values
   always give the same picture.
-- Add new strokes last. Chance follows a stroke's place in the list, so a new
-  stroke in the middle changes all those after it.
+- Chance follows a stroke's place in the list, so a new stroke in the middle changes all
+  those after it. To prevent that, give those after it their old place as `nth`, counted
+  from 0, and the new one a number nobody has. The tool does so by itself, and
+  `insert()` and `remove()` in `steps.js` do it for a list of strokes.
 - Do not pass settings that are `undefined`. They replace the usual values, and
   things break.
 - `paint()` needs no browser. In Node it gives the pixels in `data`, with `w` and
@@ -558,11 +785,31 @@ pen. Paint once and keep the canvas.
 JSON files. It needs Python with Pillow, for the labels and to write webp.
 
 ```bash
-node tools/brush/strips.mjs                 # all of them, some 20 seconds
+node tools/brush/strips.mjs                 # all of them, half a minute or more
 node tools/brush/strips.mjs water damp      # only these
 ```
 
 After a change to the engine, run it and look through them.
+
+## Tests
+
+```bash
+node --test tools/brush/brush.test.mjs
+```
+
+They paint every example and every file in `families/` and `pages/` and compare them with
+`hashes.json`, so that no painting changes by accident. They also check what the water
+does: that the paint goes the way the board leans, diagonals too, that none is lost, that
+the dark band is even, that it creeps out evenly on damp paper, and what time does. The paper: that grain and holes
+go from hot pressed to rough, that wet paint lies in the hollows and dry paint on the hills,
+that a rim takes its paint from the wash, and when blooms and streaks come. And
+the tool: that taking out a step leaves the others as they were, that only the step one
+tries values on is changed, and that a sibling's number always gives the same picture. When a change is meant to be seen, look
+at the paintings first, and then write the hashes again:
+
+```bash
+WRITE=1 node --test tools/brush/brush.test.mjs
+```
 
 ## Font licences
 

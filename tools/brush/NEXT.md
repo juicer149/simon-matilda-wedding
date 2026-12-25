@@ -8,16 +8,12 @@ It is at its best with small things of few strokes: a vine, a leaf, a sign. A la
 picture with many parts takes far more work, and still looks more drawn than
 painted.
 
-## 1. Tests
+## 1. More tests
 
-There are none. A change to a constant or to the order of the random calls gives
-every saved painting a new look, and nobody is told.
-
-- `paint()` runs in Node, and the same painting gives the same pixels. A test can
-  paint each of `EXAMPLES` with a fixed seed and compare a hash of `data` with a
-  saved one. That was done by hand while the brush was built, and worked well.
-- Worth a test each: `fromText(toText(painting))` paints the same, undo gives back
-  the same sheet, also with paint that covers, and no halo is cut off at its box.
+`brush.test.mjs` pins what every example and saved painting looks like, and tests the
+water, the paper, the board, the steps, the siblings and the files. Not tested: the page itself and
+its workers, that undo gives back the same sheet, also with paint that
+covers (`board.js` needs a browser), and the shapes in `shapes.js` one by one.
 
 ## 2. A real tablet
 
@@ -30,45 +26,58 @@ in Safari, not on an iPad and not with an Apple Pencil.
 - `board.js`: `KEPT` and `UNDER` set how much memory the sheet may use. They were
   chosen without a tablet to try them on.
 
-## 3. Chance that belongs to the stroke
+## 3. Longer steps
 
-`washes()` in `brush.js` makes the seed of a stroke from its place in the list. A
-stroke put in the middle therefore changes all after it, and a `seed` on the stroke
-itself is written over. Let a stroke that has a `seed` keep it, and let `fromText()`
-in `settings.js` read it. Files without one stay as they are. A small change that
-makes it much easier to work on a picture.
+A step is a stroke, and a leaf or an area is many. The list in the tool would be easier to
+read if they were one step that can be opened: a name on the strokes, `part: 'leaf'`, that
+`describe()` in `steps.js` gathers by, and moving or removing all of them together.
 
-## 4. Torn and dry edges
+## 4. The sides of an area
 
-The edge of a wash is even. `rough` in `lay()` (`wash.js`) moves it by a px or two,
-and `area()` (`shapes.js`) is so wet that it never breaks up. With little water and a
-quick brush the whole area turns to streaks, not only its edge.
+`ragged` sets how uneven an edge is, `ends` the two ends of a stroke, and the water closes
+notches of up to 24 px. But rows that end beside each other, with a brush of 30 px or more,
+still give a side that bulges. On real paper the painter goes round the outline first, and
+`area()` (`shapes.js`) does. The zigzag and rows by hand do not.
 
-- For now: many small dabs along the edge, `wet: true`, of different sizes. It
-  works, but takes a hundred strokes, and they can look like petals.
-- Better: let `area()` take a raggedness, and make the stroke along its outline with
-  uneven pressure, a drier brush here and there, and gaps.
+- With little water and a quick brush the whole area turns to streaks, not only its edge.
+  `area()` could make the stroke along its outline with uneven pressure and a drier brush
+  here and there.
+- `ends` in the tool is one number for both, and in a file `[first, last]`.
 
-## 5. Highlights that fade away
+## 5. Light on dark
 
-A stroke can be thin at its end but not fade to nothing.
-
-- `p.much` in `travel()` (`hand.js`) never goes below 13 percent of the pigment. A
-  covering stroke that runs out went from about half to a sixth of full cover, and
-  could not begin at full. Something like `press`, but for the pigment, would do it.
-- One soft and one hard side takes damp paper, and which side is soft is up to the
-  seed (`turn` in `moist()`, `wash.js`). It should be possible to say.
 - A pale colour that covers a dark one turns greyish where it is thin, which shows at
   the rim of a `glow()`. A `glow()` that first lifts a little of the dark would have a
   cleaner light.
+- One soft and one hard side of a single stroke: paint along the edge of clean water, `gap`,
+  or `veil()` for a field. There is no setting for it.
+- `strength` has no control in the tool.
 
-## 6. Even areas
+## 6. Real paper beside it
 
-`area()` leaves bands along its rows. On an area of 300 px the tone varied twice as
-much across the rows as along them. The rows overlap by two fifths, and `had` in
-`lay()` evens out most of that but not all: it works on the coarse grid, and always
-lets 15 percent through. More water hardly helps, soaked paper a little. Try to vary
-the direction and length of the rows, or to even out the whole wash once at the end.
+All amounts were set by eye ([PAPER.md](PAPER.md)). An afternoon with one pigment on a sheet of
+each paper would say more than anything here: a scanned stroke, wet and dry, a wash left flat
+and one at 20 and 45 degrees, and a drop into it after one, three and six minutes. Measure the
+distance between hollows in the scan (`surface` in `paper.js`), how dark the rim is (`RIM`,
+`RINGS`), and when a bead breaks (`HOLDS`).
+
+### What the films showed that is not here
+
+See [PAPER.md](PAPER.md#against-four-films). In the order they would show most:
+
+- **Dabs that stay where they are put.** Several dabs into damp paper become one field here,
+  since the water runs on for a while after every stroke, and a dab counts as late water that
+  pushes a front before it. How far it runs should come from how wet the paper is at that place
+  and not from how many strokes there are.
+- **Paints that separate.** A mixed colour is one paint here. Two pigments in one brush, that sink
+  and travel differently, would give a brown rim round a green leaf. `into` already lays two
+  paints; it would take a `with: [r, g, b]` that lays both at once, each with a `grain` of its own.
+- **A finer and more uneven rim**, a hair in some places and a fringe in others. The grid gives
+  most of the rim after a long `rests`, and a cell is 1 to 3.5 px. The rim would have to be drawn
+  from what the grid carried there instead of being laid out as cells.
+- **Feathers with a direction.** Water on its way takes a fine line along to one side. The flow is
+  there in `flow()` but is not kept, so `drawn()` only knows where the paint thins out.
+- **Paint that pushes other paint away**, as a strong drop does to a pale tone around it.
 
 ## 7. Going back to a wash
 
@@ -80,12 +89,13 @@ paper is for all of it (`dry()`), so that has to be thought through too.
 
 ## 8. Speed
 
-- A picture of 730 strokes in 320 washes took 8 to 11 seconds in Node, an area of
-  1200 px with two pixels to a px about four. A PNG is painted from the beginning
+- A picture of 730 strokes in 320 washes took 8 to 11 seconds in Node before the paper came
+  in, an area of 1200 px with two pixels to a px about four. Since then small wet washes are
+  faster by up to four tenths, and some large ones up to a fifth slower. A page in `pages/` takes 5 to 8 seconds in Chrome
+  at two pixels to a px and 7 to 14 at three. A PNG is painted from the beginning
   each time (`picture()` in `brush.html`).
-- All of it runs on the page's own thread, so the page stands still meanwhile.
-  `settle()` in `brush.js` takes plain values and gives arrays, and would fit in a
-  worker.
+- The sheet and the PNG are worked out on the page's own thread, so the page stands still
+  meanwhile. The small pictures are not (`painter.js`), and the sheet could go the same way.
 - Every stroke that is painted into a wash makes all of that wash be worked out
   again, for each frame (`paintLive()` in `board.js`). Keeping the wash as it was
   before the stroke would help the most.
@@ -99,23 +109,33 @@ paper is for all of it (`dry()`), so that has to be thought through too.
 
 - No zoom and no pan. The sheet is as large as the window, and small things are hard
   to paint. `sample()` and `lie()` in `board.js` are where a view would go in.
-- Undo but no redo, and opening a file replaces the painting for good.
-- Examples land in the middle and cannot be moved, turned or taken apart.
+- Undo but no redo.
+- Examples land in the middle. Their steps can be moved one by one, but not together, and
+  not turned.
+- A step can be moved and changed but not put in another place in the order.
+- `press`, `flick` and `gap` of a step have no controls.
 - Three pixels to a px is the only size of a PNG.
 
 ## 10. What does not look real yet
 
-- The jagged front where water came late is a little drawn, and much alike from one
-  to the next: the end of `settle()` in `wash.js`.
+- The jagged front of a bloom is partly drawn (the end of `settle()` in `wash.js`), and in a
+  small wash it looks much the same after a short rest and a long one. Real ones are feathery
+  early and tight late. The grid is too coarse to grow the branches by itself.
 - On soaked paper the dark middle has an even, furry rim: how fast paint sinks at
   first (`run()` in `water.js`) and `PULL` in `wash.js`.
-- On damp paper the step from wet to dry can be abrupt: `moist()` in `wash.js`.
 - Paint that gathers at the end of a stroke is paler and milder than on real paper:
   `drops` in `hand.js`, `leave()` in `wash.js`.
 - Pools differ a lot in shape, and now and then one gets a hole or an islet of its
   own: `shore()` in `wash.js`. Real ones also have fainter shores inside the last.
 - Some strokes end blunt where a brush would leave a thin flick.
-- The paper has a grain but no relief, and no light falls on it.
+- A stroke with ordinary water no longer shows the fine streaks that the hair leaves in
+  the paint: the water runs on a grid that is coarser than they are. Only the part of the
+  paint that does not run keeps them (`runs` in `lay()`, `wash.js`). Letting more stay
+  there brings them back, but then the joins between strokes show.
+- The paper has hills and hollows but no light falls on them, so where there is no paint it
+  is as flat as the page. It does not buckle either, so no puddles form in dips.
+- On rough paper the spots of pigment are a little too much of one size.
+- `veil()` with several `blooms` may lay two on top of each other.
 
 ## 11. Odd input
 
@@ -128,7 +148,7 @@ paper is for all of it (`dry()`), so that has to be thought through too.
 ## 12. Lifting and siblings
 
 - The sheet only knows how much light is taken, not by which paint or in which layer
-  (`thin()` in `brush.js`). So all pigments lift equally well, and paint that covers
+  (`thin()` in `brush.js`). Acrylic would need the same, see [PAPER.md](PAPER.md). So all pigments lift equally well, and paint that covers
   thins out together with what is under it instead of showing it. A `stains` on the
   paint, kept as one more field on the sheet, would solve the first.
 - Lifting from dry paint is worked out as if any paint could be loosened. Real paper
@@ -137,13 +157,19 @@ paper is for all of it (`dry()`), so that has to be thought through too.
   rather than follow each other, so high values pull a shape to pieces. Moving a whole
   shape first and then its strokes a little would allow more.
 
-## 13. The board as a setting
+## 13. More about the board and the water
 
-The board leans downwards only, and how much follows from `damp` (`leans` in `dry()`,
-`wash.js`). To gather paint along another edge the finished picture has to be turned, and
-to lean the board without wet paper an unseen dab has to be painted first, see the
-techniques in [README.md](README.md#techniques). A `board: {way, much}` for the whole
-painting would replace both. `flow()` in `water.js` already takes a slope for each
-direction it goes in, but `shore()`, `room()` and the rim in `lay()` in `wash.js` also
-count on down. Without the setting everything must stay as it is, or every saved
-painting changes.
+- **Water breaks out only as a bead** on a steep board (`breaks()` in `wash.js`), along a way
+  that is laid out beforehand. A puddle on a flat board that gets too full does not spread
+  over dry paper, and streaks do not join. It has no setting of its own: less water or a
+  flatter board stops it.
+- The shore of a pool is a shape (`shore()` in `wash.js`), longer down the board by a
+  formula, and is not moved by the water that comes later. Its dark line is drawn
+  (`dried()`), though water that rests now carries paint there by itself.
+- The wet paper dries evenly. On a real board the high side dries first, and a thin film
+  before a deep one. That was tried, with as much water leaving every cell: rows that were
+  painted after each other then showed as bands (`dry()` in `water.js`).
+- How strong the slope is (`UPRIGHT`), how high a bead stands (`BEAD`), how fast an edge
+  dries (`RINGS`) and how long a rest is (`RESTS`) were chosen by eye.
+- In the tool the board is the same for all of the painting. A stroke in a file can have
+  its own, but there is no way to say so by hand.

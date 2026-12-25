@@ -1,0 +1,4 @@
+{"seed": 5, "board": {"way":90,"much":35}, "strokes": [
+{"brush":"flat","size":10.05,"angle":6,"water":1,"pigment":0,"load":2,"release":0.05,"speed":0.2,"ragged":0.15,"press":[0.6,1,0.97,1,0.6],"line":[[-160,0],[0,1],[160,0]]},
+{"size":1.37,"lean":0,"water":0.9,"pigment":0.55,"load":1.6,"release":0.12,"colour":[222,178,104],"wet":true,"press":[0.1,0.7,1,0.95,1,0.8,0.1],"line":[[-132,6.84],[-53.33,7.84],[53.33,5.84],[132,6.84]],"rests":1}
+]}

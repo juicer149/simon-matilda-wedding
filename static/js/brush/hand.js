@@ -12,6 +12,7 @@ import {move, STEP} from './../pen/hand.js'
 import {again} from './again.js'
 import {noise as table} from './chance.js'
 import {KINDS} from './kinds.js'
+import {drops as spatters} from './spatter.js'
 
 // What the pen's hand asks of a tip. Hair never catches.
 const HAIR = {often: 0, taper: 1, risk: () => 0, hold(p) { p.off = [0, 0] }, caught() {}}
@@ -69,6 +70,10 @@ export function travel(stroke) {
   let {line} = stroke
   const recorded = line[0].length > 2
   if (recorded) line = curve(line)
+  if (stroke.spatter && !lift) {
+    const points = spatters(stroke, line, wide, random)
+    return {points, place, drops: [], fork: false, wide: Math.min(wide, 2 * Math.max(...points.map(p => p.half))), kind: KINDS.round, dab: true}
+  }
   const [x0, y0] = line[0], reaches = Math.max(...line.map(([x, y]) => Math.hypot(x - x0, y - y0)))
   // A touch: the tip is set down and the belly laid after it, away from it.
   const touch = reaches < Math.max(.25 * wide, STEP), pad = lift === 'blot', dab = touch && !!(stroke.dab || pad)
@@ -148,8 +153,13 @@ export function travel(stroke) {
     const rest = 1 - used / holds / Math.max(.05, load)
     // Hair that has parted does not close at once when the hand slows down.
     rush = rush === null ? haste : Math.max(haste, rush + (haste - rush) * Math.min(1, STEP / wide / 1.5))
-    p.dry = clamp(.75 - 1.5 * load) + clamp(.7 - 2.4 * rest) + .9 * clamp(rush - .75) + .55 * clamp(.4 - water) * (.5 + rush)
+    p.dry = clamp(.75 - 1.5 * load) + clamp(.7 - 2.4 * rest) + .9 * clamp(rush - .75) * clamp(1.5 - water) + .55 * clamp(.4 - water) * (.5 + rush)
+    // On its side, and lightly, it only touches the hills of the paper.
+    p.dry += .6 * much * clamp(.7 - weight) * clamp(1.1 - water)
     p.much = pigment * (.13 + 1.05 * Math.exp(-1.9 * (1 - rest))) * (.45 + .55 * Math.min(1.3, load)) * (1 + .2 * noise(s / slow / 3, 21.5) + .05 * noise(s / slow / .7, 25.5)) * (1.1 - .2 * clamp(rush))
+    // It runs down to the point of the hair, so the thinnest lines get the most.
+    p.much *= 1 + .75 * Math.exp(-p.half / 2.5)
+    if (stroke.strength) p.much *= along(stroke.strength, s / length)
     p.turn = clamp(smooth(s / length) + .4 * noise(s / wide / 2.5, 33.5) * smooth(4 * s / length))
     // Which side is the tip's own. That one is sharp; the other is drawn by
     // the heel, and rough.

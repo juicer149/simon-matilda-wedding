@@ -13,11 +13,14 @@ const UNDER = 1.5e6           // and of what lay under those that cover, 24 byte
 const NEAR = 2.5              // px between two samples worth keeping
 const WHITE = [255, 255, 255]
 
-// brush() gives the settings of the brush, tilts() whether a stylus says how it
-// is held, and gleams() whether it should show where the last wash is wet.
-// painted() gets each finished stroke, changed() is told when there is something
-// else on the sheet, and bare() when there is no paint to lift.
-export function createBoard(place, {painting, brush, tilts, gleams, painted, changed, bare}) {
+// under() gives the strokes that are shown, which a new one lies on: all of them,
+// or the first few. brush() gives the settings of the brush, tilts() whether a
+// stylus says how it is held, and gleams() whether it should show where the last
+// wash is wet. painted() gets each finished stroke and puts it in its place,
+// changed() is told when there is something else on the sheet, and bare() when
+// there is no paint to lift.
+export function createBoard(place, {painting, under, brush, tilts, gleams, painted, changed, bare}) {
+  const seen = () => washes({...painting, strokes: under()})
   // What has dried, and on it the wet stroke: what that takes from the light,
   // and what it gives back if its paint covers.
   const [below, above, light] = ['', 'multiply', 'plus-lighter'].map(way => {
@@ -83,7 +86,7 @@ export function createBoard(place, {painting, brush, tilts, gleams, painted, cha
     })
   }
   // Only what has changed since last time is worked out: that is at the end.
-  function show(list = washes(painting)) {
+  function show(list = seen()) {
     if (!sheet) return
     const wanted = list.map(wash => JSON.stringify(wash))
     let same = 0
@@ -104,7 +107,7 @@ export function createBoard(place, {painting, brush, tilts, gleams, painted, cha
     frame = null
     if (!live) return
     // The last wash, for what is painted into it, and the stroke as it is now.
-    const wash = washes({...painting, strokes: [...painting.strokes, live.stroke]}).at(-1)
+    const wash = washes({...painting, strokes: [...under(), live.stroke]}).at(-1)
     const all = wash.flatMap(stroke => stroke.line), reach = (1.8 + 4 * wash[0].damp) * Math.max(...wash.map(stroke => KINDS[stroke.brush].wide(stroke.size))) + 12
     const size = [0, 1].reduce((area, k) => area * (Math.max(...all.map(p => p[k])) - Math.min(...all.map(p => p[k])) + reach), 1)
     const scale = Math.min(ratio, Math.sqrt((wash[0].lift ? LIFTED : AT_ONCE) / size)), dried = settle(wash, scale, true), {w, h, taken, given} = dried
@@ -190,14 +193,14 @@ export function createBoard(place, {painting, brush, tilts, gleams, painted, cha
     if (live || event.button || !event.isPrimary || pencil && event.pointerType === 'touch') return
     event.preventDefault()
     place.setPointerCapture(event.pointerId)
-    if (brush().lift && !painting.strokes.length) return bare()
-    const before = painting.strokes.at(-1)?.line.at(-1)[2] ?? 0
+    if (brush().lift && !under().length) return bare()
+    const before = under().at(-1)?.line.at(-1)[2] ?? 0
     const stylus = event.pointerType === 'pen'
     live = {id: event.pointerId, stylus, tilts: stylus && tilts() && !!tilt(event), origin: event.timeStamp - before - 400, stroke: {...brush(), line: []}}
-    if (!painting.strokes.length) { live.origin = event.timeStamp; delete live.stroke.wet }
+    if (!under().length) { live.origin = event.timeStamp; delete live.stroke.wet }
     sample(event, 0)
     place.toggleAttribute('data-painted', true)
-    if (live.stroke.wet) show(washes(painting).slice(0, -1))
+    if (live.stroke.wet) show(seen().slice(0, -1))
     frame ??= requestAnimationFrame(paintLive)
   })
   place.addEventListener('pointermove', event => {
@@ -210,7 +213,6 @@ export function createBoard(place, {painting, brush, tilts, gleams, painted, cha
     if (event.pointerId !== live?.id) return
     if (event.type === 'pointerup') sample(event, .5)
     const {stroke} = live
-    painting.strokes.push(stroke)
     live = null
     painted(stroke)
     refresh()
@@ -222,8 +224,9 @@ export function createBoard(place, {painting, brush, tilts, gleams, painted, cha
     wipe()
     place.toggleAttribute('data-painted', painting.strokes.length > 0)
     show()
-    const last = sheet && gleams() && washes(painting).at(-1)
-    if (last && !last[0].lift) gleam(dried(JSON.stringify(last)), ratio)
+    const last = sheet && under().length ? seen().at(-1) : null
+    // Water alone would not be seen otherwise.
+    if (last && !last[0].lift && (gleams() || last.every(({pigment, lift}) => !pigment && !lift))) gleam(dried(JSON.stringify(last)), ratio)
     changed()
   }
   new ResizeObserver(() => {

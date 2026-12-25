@@ -6,6 +6,7 @@
 //
 // A stroke has any of the settings in BRUSH, and
 //   press   [.2, 1, .4]: how hard it is pressed, at even steps along the line
+//   strength [1, .5, 0]: how strong the paint is, in the same way. So it can fade to nothing
 //   flick   leaves the paper at speed
 //   wet     painted into the stroke before while that is wet: they run together.
 //           So water first (pigment: 0) and then paint, or paint and then water
@@ -15,6 +16,8 @@
 //   lift    takes paint off instead, see lift.js: 'damp', 'blot' or 'stiff'.
 //           From all that has dried, or with wet only from the wash before
 //   takes   how much of it, from 0 to 1, where nothing is left
+//   nth     the place in the list whose chance it has, when that is not its own: so
+//           a stroke put in or taken out in the middle changes nothing after it
 // A recorded line says what the hand did: [x, y, ms, pressed, lean, held], the
 // last three only from a stylus, as pressure, lean and angle (in radians).
 import {travel} from './hand.js'
@@ -35,8 +38,19 @@ export const BRUSH = {
   release: 1,       // how fast that leaves it, from 0 to 4
   water: .5,        // from 0 to 1: how much there is with the paint: rims, drops, how far it runs
   pigment: .6,      // from 0 to 2: how strong the colour is; 0 is nothing but water
+  grain: .4,        // from 0, fine and even, to 1, heavy: how much it settles in the hollows of the paper
   speed: .5,        // from 0 to 1: a quick hand leaves less, and holes
+  rests: 0,         // from 0 to 1: how long the wash is left alone after it, still wet: the water
+                    // runs on and gets less. At 1 it has nearly dried
+  paper: 'cold',    // hot, smooth, cold, with a tooth, or rough: see paper.js
+  paperSize: 1,     // for a painting made larger than it is shown: how many times larger
   damp: 0,          // the paper under the wash, from 0, dry, to 1, soaked: how far it runs
+  board: {way: 90, much: 0}, // how the board leans: the way its low side is, in degrees as angle, and
+                    // how much, from 0, flat, to 90, upright
+  ragged: .5,       // from 0, a calm edge, to 1: how uneven it gets, and the shore of a pool
+  ends: null,       // the same for its two ends, one number or [first, last]; null is as the sides
+  spatter: 0,       // shaken over the paper instead: how far from the line its drops get, in px.
+                    // load is how many they are and size how large, see spatter.js
   cover: 0,         // from 0, clear as watercolour, to 1, thick as gouache: light on dark
   colour: [72, 98, 116],
   into: null,       // a second colour that the stroke turns into
@@ -49,7 +63,7 @@ export const PAPER = [255, 243, 227]
 export function washes({seed = 1, strokes, ...settings}) {
   const out = []
   strokes.forEach((own, n) => {
-    const given = {...settings, ...own}, stroke = {...BRUSH, ...KINDS[given.brush ?? BRUSH.brush].usual, ...LIFTS[given.lift]?.usual, ...given, seed: seed + 1013 * (n + 1)}
+    const given = {...settings, ...own}, stroke = {...BRUSH, ...KINDS[given.brush ?? BRUSH.brush].usual, ...LIFTS[given.lift]?.usual, ...given, seed: seed + 1013 * ((own.nth ?? n) + 1)}
     // What has been lifted out of dry paint is no wash to paint into.
     if (stroke.wet && out.length && (stroke.lift || !out.at(-1)[0].lift)) out.at(-1).push(stroke)
     else out.push([stroke])

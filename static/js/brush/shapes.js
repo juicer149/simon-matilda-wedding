@@ -138,6 +138,21 @@ export function pool(size, random, {pigment = .55, water = .9, twice = random.ch
   return twice ? [drop(.25, way, .07), {...drop(random.between(.12, .18), way + Math.PI + random.between(-.7, .7), .25), wet: true}] : [drop(.31, 0, 0)]
 }
 
+// A large and very pale field, w by h px, for a ground to put other things on: clear water
+// in broad dabs that run together, and then weak paint let in from the side that is up.
+// It dries with a hard edge where the paint got to the shore, and has none where only
+// water did. blooms is how many drops of water fall into it when it has nearly dried.
+export function veil(w, h, random, {colour, pigment = .22, rests = .85, blooms = 0, way = random.between(0, 2 * Math.PI), ...brush} = {}) {
+  const broad = Math.min(200, .3 * Math.min(w, h)), quill = sizeFor('quill', broad), reach = 1.4 * broad, columns = Math.max(1, Math.round(w / reach)), rows = Math.max(1, Math.round(h / reach)), off = much => random.between(-much, much)
+  const at = (n, many, far) => many > 1 ? (2 * n / (many - 1) - 1) * Math.max(0, far / 2 - reach) : 0, one = {brush: 'quill', water: 1, damp: 1, colour, ragged: .75, ...brush}
+  const water = Array.from({length: columns * rows}, (_, i) => ({...one, size: quill, dab: true, pigment: 0, lean: .1, line: [[at(i % columns, columns, w) + off(.12 * broad), at(Math.floor(i / columns), rows, h) + off(.12 * broad)]], ...i && {wet: true}}))
+  const side = [Math.cos(way), Math.sin(way)], from = far => [side[0] * w * far, side[1] * h * far], along = [-side[1] * w, side[0] * h]
+  const paint = [.42, .12].map((far, i) => ({...one, size: sizeFor('quill', broad * .8), wet: true, pigment: pigment * (i ? .6 : 1) * random.between(.85, 1.15), lean: 0, load: 2, release: .1, press: [1, 1], line: [-.32, 0, .32].map(t => from(far + off(.05)).map((v, k) => v + t * along[k] + off(.1 * broad)))}))
+  // One drop is round. A few, and they run together, are not.
+  const drops = Array.from({length: blooms}, () => { const [x, y] = [off(.3 * w), off(.3 * h)], far = .28 * broad; return [far, .7 * far, .5 * far].map((size, i) => ({...one, size: sizeFor('quill', size), dab: true, wet: true, pigment: 0, lean: .1, line: [[x + (i && off(.8 * far)), y + (i && off(.8 * far))]]})) }).flat()
+  return [...water, paint[0], {...paint[1], rests}, ...drops.map((drop, i) => i < drops.length - 1 ? drop : {...drop, rests: .4})]
+}
+
 // Something pale lifted out of what lies there, some size px across: paper that
 // is dabbed a few times side by side. Clouds, mist, or light on water. With wet
 // it is only taken from the wash before.

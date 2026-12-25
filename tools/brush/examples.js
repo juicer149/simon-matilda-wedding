@@ -3,9 +3,14 @@
 import {createRandom} from '../../static/js/pen/random.js'
 import {curve} from '../../static/js/pen/shapes.js'
 import {KINDS} from '../../static/js/brush/kinds.js'
-import {area, cloud, glow, leaf, place, plus, pool, stalk, star, touch} from '../../static/js/brush/shapes.js'
+import {area, cloud, glow, leaf, place, plus, pool, stalk, star, touch, veil} from '../../static/js/brush/shapes.js'
 import {rgb} from './settings.js'
 import {VINE, vine} from './vine.js'
+
+// A small sheet laid in three rows, with water or with much watered paint, and what is
+// dropped into it.
+const rows = pigment => [-22, 0, 22].map((y, i) => ({brush: 'quill', size: 5, lean: 0, water: 1, pigment, load: 2, release: .1, press: [.8, 1, 1, .8], colour: rgb('#3e6682'), ...i && {wet: true}, line: curve([-84, y], [-28, y - 3], [28, y + 2], [84, y])}))
+const DAB = {brush: 'round', size: 8, dab: true, water: .8, pigment: 1.6, load: 1.5, wet: true}
 
 export const EXAMPLES = {
   sizes: ['Alla storlekar', (seed, brush) => {
@@ -21,6 +26,8 @@ export const EXAMPLES = {
   }],
   fade: ['Från mörkt till torrt', (seed, brush) => [1.4, .9, .6, .38, .2].map((load, i) => ({...brush, load, line: curve([60 * i - 120, -50], [60 * i - 122, -15], [60 * i - 118, 20], [60 * i - 120, 50])}))],
   papers: ['Torrt, fuktigt och vått papper', (seed, brush) => [0, .5, 1].map((damp, i) => ({...brush, damp, pigment: brush.pigment || .6, line: curve([130 * i - 130, -90], [130 * i - 120, -30], [130 * i - 140, 30], [130 * i - 130, 90])}))],
+  drop: ['Vatten först, sedan en dutt färg', () => [...rows(0), {...DAB, colour: rgb('#b4625a'), line: [[-38, -4]]}, {...DAB, size: 6, pigment: 1.3, colour: rgb('#3e6682'), line: [[44, 6]]}]],
+  blend: ['Färg först, sedan en dutt av en annan', () => [...rows(.45), {...DAB, colour: rgb('#b4625a'), line: [[-38, -4]]}, {...DAB, size: 6, colour: rgb('#d79c46'), line: [[44, 6]]}]],
   water: ['Vatten först, sedan färg, sedan vatten', (seed, brush) => {
     const water = {brush: 'quill', size: 8, lean: 0, water: 1, pigment: 0}, paint = {...brush, brush: 'round', size: 12, water: .9, pigment: 1.4, load: 1.6, damp: 0, wet: true}
     return [
@@ -41,6 +48,11 @@ export const EXAMPLES = {
     const random = createRandom(seed)
     return [['#3e6682', -115], ['#b4625a', 115]].flatMap(([colour, x]) => place(pool(190, random, {colour: rgb(colour)}), x, 0))
   }],
+  veil: ['Ett stort ljust fält, med blommor', seed => veil(340, 260, createRandom(seed), {colour: rgb('#b4625a'), blooms: 1})],
+  spatter: ['Stänk', (seed, brush) => [['#3e6682', 4, 30], ['#d79c46', 8, 60]].map(([colour, size, spatter]) => ({...brush, brush: 'round', size, spatter, water: .8, pigment: .9, colour: rgb(colour), line: curve([-90, 30], [-30, 0], [30, -10], [100, -40])}))],
+  board: ['Brädan plan, och lutad åt åtta håll', () => [225, 270, 315, 180, null, 0, 135, 90, 45].flatMap((way, i) => place([-1, 0, 1].map((n, j) => ({
+    brush: 'quill', size: 3.4, lean: 0, water: .85, load: 1.8, release: .05, press: [1, 1], colour: rgb('#3e6682'), board: {way: way ?? 90, much: way === null ? 0 : 25}, ...j && {wet: true}, line: [[-30, 15 * n], [30, 15 * n]],
+  })), 120 * (i % 3) - 120, 82 * Math.floor(i / 3) - 82))],
   lift: ['Färg lyft på tre sätt', seed => {
     const random = createRandom(seed), wash = (x, more) => place(area([[-75, -90], [0, -94], [75, -90], [79, 0], [75, 90], [0, 94], [-75, 90], [-79, 0]], random, {broad: 46, water: .9, pigment: .6, ...more}), x, 0)
     return [
