@@ -1,14 +1,14 @@
-{% extends "base.html" %}
+{% extends "partials/note.html" %}
 {% block title %}Din nya mejladress{% endblock %}
-{% block content %}
-<section class="note" data-page="new-address">
-  <h1 class="heading">Ny mejladress</h1>
+{% block page %}new-address{% endblock %}
+{% block heading %}Ny mejladress{% endblock %}
+{% block note %}
   {% if taken %}
   <p role="alert">{{ email }} används redan för ett annat svar. Ditt svar har kvar sin tidigare adress.</p>
-  <a class="action" href="{% url 'my_rsvp' %}">Mitt OSA</a>
+  {% url 'my_rsvp' as mine %}
+  {% include "partials/action.html" with brush="mine" label="Mitt OSA" href=mine only %}
   {% else %}
   <p>Vill du använda {{ email }} för ditt svar i fortsättningen?</p>
-  <form method="post">{% csrf_token %}<button class="action">Ja</button></form>
+  <form method="post">{% csrf_token %}{% include "partials/action.html" with brush="yes" label="Ja" only %}</form>
   {% endif %}
-</section>
 {% endblock %}

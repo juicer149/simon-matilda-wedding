@@ -1,13 +1,12 @@
-{% extends "base.html" %}
+{% extends "partials/note.html" %}
 {% block title %}{% if saved %}Mitt OSA{% else %}OSA är stängd{% endif %}{% endblock %}
-{% block content %}
-<section class="note" data-page="closed">
-  <h1 class="heading">{% if saved %}Mitt OSA{% else %}OSA är stängd{% endif %}</h1>
+{% block page %}closed{% endblock %}
+{% block heading %}{% if saved %}Mitt OSA{% else %}OSA är stängd{% endif %}{% endblock %}
+{% block note %}
   {% if saved.is_coming %}
   {% include "rsvp/people.html" with people=people only %}
   {% elif saved %}
   <p>{{ saved.contact.name }} har svarat: Tyvärr inte.</p>
   {% endif %}
   <p>Sista dagen att svara har passerat. Hör av dig till oss om något behöver ändras.</p>
-</section>
 {% endblock %}

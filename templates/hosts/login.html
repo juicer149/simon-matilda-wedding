@@ -1,12 +1,13 @@
-{% extends "base.html" %}
+{% extends "partials/note.html" %}
 {# For Simon and Matilda. locked_minutes: too many tries, no form for a while. #}
 {% block title %}Logga in{% endblock %}
-{% block content %}
-<section class="note" data-page="login">
-  <h1 class="heading">{% if locked_minutes %}En liten paus{% else %}Logga in{% endif %}</h1>
+{% block page %}login{% endblock %}
+{% block heading %}{% if locked_minutes %}En liten paus{% else %}Logga in{% endif %}{% endblock %}
+{% block note %}
   {% if locked_minutes %}
   <p role="status">Det blev för många försök. Vänta {{ locked_minutes }} minuter och försök sedan igen.</p>
-  <a class="action" href="{% url 'hosts:login' %}">Tillbaka</a>
+  {% url 'hosts:login' as back %}
+  {% include "partials/action.html" with brush="login" label="Tillbaka" href=back only %}
   {% else %}
   <p>För brudparet.</p>
   <form method="post" action="{% url 'hosts:login' %}" novalidate>
@@ -16,8 +17,7 @@
     {% include "partials/field.html" with field=form.password wash=2 missing="" %}
     {% for error in form.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
     {% if form.check %}{% include "protection/turnstile.html" %}{% endif %}
-    <button class="action">Logga in</button>
+    {% include "partials/action.html" with brush="login" label="Logga in" only %}
   </form>
   {% endif %}
-</section>
 {% endblock %}
