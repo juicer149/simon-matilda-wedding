@@ -6,7 +6,7 @@
   overflow:hidden;
   container-type:inline-size;
   max-width:414px;
-  min-height:max(666px, 100svh);
+  min-height:100svh;      /* a short page does not scroll */
   margin:auto;
   padding:0 16px 34px;
   background:var(--paper) url(../images/paper.webp);
