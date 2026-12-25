@@ -46,6 +46,12 @@
     <div class="optional-panel message-panel" id="message-panel"><div class="field" data-wash="3"><label class="visually-hidden" for="{{ party.answer.message.id_for_label }}">{{ party.answer.message.label }}</label>{{ party.answer.message }}</div>{% for error in party.answer.message.errors %}<p class="field-error" id="{{ party.answer.message.auto_id }}_error" role="alert">{{ error }}</p>{% endfor %}</div>
   </div>
   <div class="send">
+    {# A send that did not get through (rsvp.js). Without JavaScript the browser shows its own page. #}
+    <p class="sending" role="status"></p>
+    <div class="send-failed" role="alert" hidden>
+      <h2 class="section-heading">Svaret skickades inte</h2>
+      <p>Det du har fyllt i finns kvar. Kontrollera uppkopplingen och försök igen.</p>
+    </div>
     {% if ask_check %}<p class="field-error" role="alert">Vi behöver se att du inte är en robot. Vänta tills rutan här under är klar och tryck sedan på Skicka svar.</p>{% endif %}
     {% if check %}{% include "protection/turnstile.html" %}{% endif %}
     <button class="action{% block rsvp_submit_size %}{% endblock %}">{% block rsvp_submit %}Skicka svar{% endblock %}</button>
