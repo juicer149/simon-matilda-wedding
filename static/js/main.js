@@ -7,6 +7,7 @@ import {pigment} from './motion.js'
 import {navigation} from './navigation.js'
 import {program} from './program.js'
 import {rsvp} from './rsvp.js'
+import {trial} from './trial.js'
 
 const pages = {home, info, program, rsvp}
 function mount(content) {
@@ -17,6 +18,7 @@ function mount(content) {
 
 const content = document.querySelector('#content')
 try {
+  trial()
   mount(content)
   navigation(mount)
   fieldView()
