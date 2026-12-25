@@ -146,7 +146,7 @@ class PreviewTests(PageCase):
 
     @override_settings(DESIGN_PREVIEW=True)
     def test_each_kind_of_visit(self):
-        for visit, page, text in (('answered', 'my_rsvp', 'Spara ändringar'), ('answered-closed', 'my_rsvp', 'Nils Provsson'), ('closed', 'rsvp', 'OSA är stängd')):
+        for visit, page, text in (('answered', 'my_rsvp', '>Spara</button>'), ('answered-closed', 'my_rsvp', 'Nils Provsson'), ('closed', 'rsvp', 'OSA är stängd')):
             with self.subTest(visit):
                 request = self.client.get('/').wsgi_request
                 request.GET = {'visit': visit}

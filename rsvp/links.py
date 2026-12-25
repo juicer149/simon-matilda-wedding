@@ -1,15 +1,17 @@
 """The personal link to Mitt OSA, and the reply this browser has opened.
 
 A link holds the reply's id and link_key, signed, so asking for it again gives
-the same link. Only a host replaces the key (services.replace_link). The old
-link then stops working, and so does every browser that opened it. That is how
-a lost phone is shut out, without a list of browsers. The session holds the same
-two values and nothing of the reply.
+the same link. The key is replaced when the address changes and when a host
+asks for it (services.replace_link). The old link then stops working, and so
+does every browser that opened it. That is how a lost phone is shut out, without
+a list of browsers. The session holds the same two values and nothing of the
+reply.
 
 A mail to a changed address has a link that also carries a hash of that
 address: confirming it there shows that the address works
 (services.use_pending_email). It opens nothing once the guest has asked for yet
-another address, so a mistyped one does not leave the reply open to a stranger.
+another address or another reply has this one, so a mistyped address does not
+leave the reply open to a stranger.
 Addresses never stand in a link, since links end up in server logs.
 """
 from datetime import timedelta
@@ -23,8 +25,8 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from protection import attempts
 from protection.models import Attempt
 
-from . import services
 from .models import Submission
+from .rules import address
 
 SESSION_KEY = 'rsvp_reply'
 _signer = signing.Signer(salt='rsvp.link')
@@ -60,6 +62,15 @@ def open_token(token):
     return (submission if email == [_hash(submission.email)] else None), ''
 
 
+def opened_here(request, token):
+    """An old link to the reply this browser already has open."""
+    submission = reply(request)
+    try:
+        return submission is not None and _signer.unsign_object(token)[0] == submission.pk
+    except signing.BadSignature:
+        return False
+
+
 def attach(request, submission):
     """This browser may now see and change the reply."""
     request.session.cycle_key()
@@ -82,7 +93,7 @@ def may_mail(email):
     Counted alike whether or not the address has a reply. The reply's row is
     locked, so that many requests at once can not slip past the limit.
     """
-    email = services.address(email)
+    email = address(email)
     Submission.objects.select_for_update().filter(email=email).first()
     if attempts.count(Attempt.Kind.LINK, email, timedelta(hours=1)) >= settings.LINK_MAILS_PER_HOUR:
         return False

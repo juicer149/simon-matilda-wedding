@@ -77,7 +77,8 @@ a.button {display:inline-flex; align-items:center; min-height:44px; text-decorat
 .new-link summary {display:flex; align-items:center; text-decoration:underline; text-decoration-color:var(--gold); text-underline-offset:4px}
 .link-form {display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px}
 .hosts select {width:100%; min-width:0; min-height:44px; padding:6px 8px; font:inherit; color:inherit; border:0; border-bottom:2px solid var(--gold-deep); background:color-mix(in srgb, var(--slate) 10%, transparent)}
-.link-form select,.card-edit select {flex:1 1 220px; width:auto}
+.link-form select,.invitation-edit select {flex:1 1 220px; width:auto}
+.hosts .link-form input[type="number"] {width:80px}
 .edit {max-width:640px; margin:auto; display:grid; gap:14px}
 .edit fieldset {display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:10px 16px; margin:0; padding:10px 12px 14px; border:1px solid var(--hairline); border-radius:8px 11px 9px 10px; min-width:0}
 .edit legend {padding:0 4px; font:var(--font-category)}
@@ -87,15 +88,15 @@ a.button {display:inline-flex; align-items:center; min-height:44px; text-decorat
 .field-problem {color:var(--error); font-style:italic}
 .stale-box {max-width:640px; margin:0 auto 18px; padding:8px 14px; border:1px solid var(--error); overflow-wrap:anywhere}
 
-/* Cards. */
+/* Invitations. */
 .paste {display:grid; gap:6px; max-width:620px}
 .paste .button {justify-self:start}
-.card-list > li {padding:8px 0; border-bottom:1px solid var(--hairline); overflow-wrap:anywhere}
-.card-edit summary {display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; cursor:pointer; list-style:none}
-.card-names {font-weight:650}
+.invitation-list > li {padding:8px 0; border-bottom:1px solid var(--hairline); overflow-wrap:anywhere}
+.invitation-edit summary {display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; cursor:pointer; list-style:none}
+.invitation-names {font-weight:650}
 .edit-word {flex:none; font-size:16px; font-style:italic; text-decoration:underline; text-decoration-color:var(--gold)}
-.card-edit form {display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 8px}
-.card-edit input:not([type="hidden"]) {flex:1 1 220px; width:auto}
+.invitation-edit form {display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 8px}
+.invitation-edit input:not([type="hidden"]) {flex:1 1 220px; width:auto}
 .suggestion {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; padding:4px 0}
 .yes-no {display:flex; gap:8px}
 

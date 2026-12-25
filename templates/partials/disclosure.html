@@ -3,7 +3,7 @@
   {% block before %}{% endblock %}
   <button type="button" class="disclosure-toggle" aria-expanded="true" aria-controls="{% block id %}{% endblock %}">
     {% block label %}{% endblock %}
-    {% include "partials/bloom.html" with open=False only %}
+    {% include "partials/bloom.html" with open=False view=flower only %}
   </button>
   <div class="disclosure-panel" id="{% block panel_id %}{% endblock %}">{% block panel %}{% endblock %}</div>
   {% block after %}{% endblock %}

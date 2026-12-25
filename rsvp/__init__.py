@@ -2,7 +2,10 @@
 
 Modules
     models.py    Submission (a household's reply) and Guest (one person in it)
-    services.py  the only code that writes them, each change with its log event
+    datatypes.py Party and Person, and what a person can choose
+    rules.py     limits, the deadline and how a household adds up
+    errors.py    why a reply was not saved
+    services.py  the only code that writes replies, each change with its log event
     selectors.py who is coming, the bus and diet lists, and the totals
     links.py     the personal link to Mitt OSA, and this browser's reply
     mails.py     confirmation, "you have already replied", the link, a new address
@@ -25,6 +28,7 @@ Decided by the couple and the owner
       looks the same as always, and the address gets a mail with its link.
     - An address the guest changes is used once confirmed from the mail sent to it.
       If another reply has it, that mail says so and the page does not.
-    - Asking for the link sends the same one again. Only a host replaces it.
+    - Asking for the link sends the same one again. Only a host replaces it,
+      and a host who corrects the address does so too.
     - Every save compares the version the form was drawn from (context/osa.md).
 """

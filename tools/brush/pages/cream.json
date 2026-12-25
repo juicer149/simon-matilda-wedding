@@ -1,0 +1,16 @@
+{"seed": 8, "board": {"way":60,"much":8}, "strokes": [
+{"line":[[-60,-230]],"brush":"quill","size":39.85,"lean":0.1,"water":1,"pigment":0,"ragged":0.75,"damp":1,"dab":true},
+{"line":[[130,40]],"brush":"quill","size":39.85,"lean":0.1,"water":1,"pigment":0,"ragged":0.75,"damp":1,"wet":true,"dab":true},
+{"line":[[-80,300]],"brush":"quill","size":39.85,"lean":0.1,"water":1,"pigment":0,"ragged":0.75,"damp":1,"wet":true,"dab":true},
+{"line":[[-150,-330],[60,-190],[-60,-20]],"brush":"quill","size":26.73,"press":[1,1],"lean":0,"load":2,"release":0.1,"water":1,"pigment":0.2,"colour":[232,190,130],"wet":true},
+{"line":[[120,20],[-40,220],[120,380]],"brush":"quill","size":26.73,"press":[1,1],"lean":0,"load":2,"release":0.1,"water":1,"pigment":0.18,"rests":0.9,"colour":[232,190,130],"wet":true},
+{"line":[[30,-40]],"brush":"quill","size":5.95,"lean":0.1,"water":1,"pigment":0,"ragged":0.75,"damp":1,"wet":true,"dab":true},
+{"line":[[74,-66]],"brush":"quill","size":3.2,"lean":0.1,"water":1,"pigment":0,"ragged":0.75,"damp":1,"wet":true,"dab":true},
+{"line":[[4,2]],"brush":"quill","size":2.03,"lean":0.1,"water":1,"pigment":0,"ragged":0.75,"rests":0.4,"damp":1,"wet":true,"dab":true},
+{"line":[[120,-260]],"brush":"quill","size":18.89,"lean":0.1,"water":1,"pigment":0,"ragged":0.75,"damp":1,"dab":true},
+{"line":[[80,-300],[170,-230],[120,-180]],"brush":"quill","size":16.93,"press":[1,1],"lean":0,"load":2,"release":0.1,"water":1,"pigment":0.17,"rests":0.7,"colour":[189,153,88],"wet":true},
+{"line":[[-140,360]],"brush":"quill","size":18.89,"lean":0.1,"water":1,"pigment":0,"ragged":0.75,"damp":1,"dab":true},
+{"line":[[-180,300],[-90,360],[-150,410]],"brush":"quill","size":16.93,"press":[1,1],"lean":0,"load":2,"release":0.1,"water":1,"pigment":0.15,"rests":0.7,"colour":[226,160,130],"wet":true},
+{"line":[[40,-330],[170,-140]],"brush":"round","size":1,"load":2,"water":0.7,"pigment":0.6,"spatter":80,"colour":[189,153,88]},
+{"line":[[-170,280],[-60,400]],"brush":"round","size":1,"load":1.5,"water":0.7,"pigment":0.5,"spatter":70,"colour":[226,160,130]}
+]}

@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gåspennan</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face {font-family:Cormorant; font-weight:100 900; src:url(../../prototype/assets/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06GnM.ttf)}
+@font-face {font-family:Cinzel; src:url(../../prototype/assets/8vIU7ww63mVu7gtR-kwKxNvkNOjw-tbnTYo.ttf)}
+@font-face {font-family:"Great Vibes Names"; src:url(fonts/great-vibes-names.woff2)}
+:root {--paper:#fff3e3; --ink:#40596c; --quill:#1c2b47; --gold:#bd9958; --sheet:290px}
+* {box-sizing:border-box}
+html {scroll-padding:24px 0}
+body {margin:0; background:#e9dcc8; color:var(--ink); font:18px/1.35 Cormorant, serif}
+main {display:grid; grid-template-columns:375px minmax(0, 1fr); gap:20px 24px; max-width:1240px; margin:0 auto; padding:20px; align-items:start}
+h1,h2,h3 {font-family:Cinzel, serif; font-weight:400; color:var(--ink)} h1,h2 {font-size:18px; margin:0 0 10px} h1 {font-size:20px} h3 {font-size:16px; margin:20px 0 4px}
+p {margin:4px 0 10px} small {font-size:16px}
+button,select {font:18px Cormorant; min-height:44px; padding:6px 14px; touch-action:manipulation; border:1px solid var(--gold); border-radius:0; background:none; color:var(--quill); cursor:pointer; -webkit-tap-highlight-color:transparent}
+button:disabled {opacity:.4; cursor:default} [aria-pressed=true]:not(.ink) {background:var(--quill); border-color:var(--quill); color:var(--paper)}
+:focus-visible {outline:2px dashed #5d7384; outline-offset:2px}
+.panel {padding:18px 20px; overflow:hidden; background:var(--paper)} .buttons {display:flex; flex-wrap:wrap; gap:8px}
+
+/* The card: everything there is to write, each a button. */
+.card {position:sticky; top:20px; grid-row:1 / 9; padding:24px 24px 12px; overflow:hidden; background:var(--paper); box-shadow:0 2px 18px #0002}
+.spot {position:relative; display:grid; place-items:center; min-height:62px; padding:0; border:0; font-size:19px; color:var(--quill)}
+.two {display:grid; grid-template-columns:1fr 1fr} .boxes {gap:4px 10px} .boxes .spot {display:flex; justify-content:flex-start; gap:11px; min-height:46px}
+.box {position:relative; flex:none; width:32px; height:32px} .box i {position:absolute; inset:0; background:var(--box) center / 100% 100%; opacity:.81; filter:saturate(.56) brightness(1.04); transition:.42s}
+.on .box i {opacity:1; filter:saturate(1.25); transform:scale(1.1)}
+canvas.mark {position:absolute; left:50%; top:50%; z-index:1; translate:-50% -50%; pointer-events:none; max-width:none}
+.card .bus {width:100%}
+.card .name {width:100%; height:60px} .name canvas {position:absolute; left:-22px; top:0}
+.card .line {display:block; width:max-content; min-height:44px; padding-bottom:12px; font-size:22px} .line canvas.mark {top:calc(100% - 10px); left:58%}
+.last {grid-template-columns:110px 1fr} .last .spot {min-height:92px}
+input[type=text] {width:100%; border:0; border-bottom:1px solid var(--gold); border-radius:0; padding:6px 2px; background:none; font:20px Cormorant; color:var(--quill)}
+
+/* The tools: beside the card, or at the bottom of a phone. */
+.tools {position:sticky; top:0; z-index:5; padding:8px 20px 10px; background:var(--paper); box-shadow:0 2px 12px #0002}
+.kinds {display:flex; gap:8px} .chips {display:flex; flex:1; gap:6px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding:2px 0} .chips::-webkit-scrollbar {display:none}
+.chips button {flex:none; padding:6px 13px; border-radius:22px} #fold {flex:none; min-width:64px; padding:6px 8px; margin:2px 0; border-color:transparent; text-decoration:underline; text-underline-offset:4px}
+.set {display:grid; grid-template-columns:repeat(3, 1fr); gap:4px 20px; margin-top:6px} .folded .set {display:none}
+.set label {display:grid; grid-template-columns:1fr auto; align-content:end; font-size:17px; line-height:1.15; white-space:nowrap} .set output {color:var(--quill)}
+input[type=range] {grid-column:1 / -1; width:100%; height:26px; margin:0; accent-color:#5d7384} .mixed input {opacity:.55} label:has(:disabled) {opacity:.4}
+.tips {display:grid; grid-template-columns:1fr 1fr; align-self:end} .tips button {padding:4px} .tips button + button {border-left:0}
+.inks {grid-column:1 / -1; display:grid; grid-template-columns:repeat(9, minmax(0, 1fr)); font-size:17px; line-height:1.2} .inks p {grid-column:1 / -1; margin:2px 0 0} .inks b {font-weight:600; color:#87452d}
+.set .ink {position:relative; display:grid; grid-template-columns:none; place-content:center; place-items:center; min-height:44px; padding:0; border:0; cursor:pointer} .ink i {width:28px; height:28px; border-radius:50%; background:var(--colour, conic-gradient(#8c4a5c, #6b5a92, #40699b, #4d8a80, #8c4a5c)); box-shadow:0 0 0 2px var(--paper)}
+.ink[aria-pressed=true] i,.free.chosen i {box-shadow:0 0 0 2px var(--paper), 0 0 0 4px var(--quill)} .free input {position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer}
+.free:not(.chosen) i {--colour:initial} #back {border:0; padding:0} #back svg {display:block; margin:auto}
+
+.board {position:relative; display:grid; place-items:center; height:380px; margin:0 0 12px; overflow:hidden; border:1px solid #bd99588c; cursor:crosshair; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent}
+.board canvas {position:absolute; inset:0; width:100%; height:100%; pointer-events:none} .board span {opacity:.75; pointer-events:none} .board[data-drawn] span {display:none}
+textarea {display:block; width:100%; height:15em; margin:0 0 10px; padding:8px; border:1px solid #bd99588c; border-radius:0; background:#fffaf2; color:var(--quill); font:16px/1.3 ui-monospace, monospace; resize:vertical} .speed {display:grid; grid-template-columns:1fr auto; max-width:340px; margin-top:12px}
+.large {position:relative; display:grid; place-items:center; height:330px; margin-top:12px; color:var(--quill)} .large span {position:absolute}
+.seeds {display:flex; flex-wrap:wrap} .seeds div {position:relative; width:206px; height:92px; display:grid; place-items:center; color:var(--quill)} .seeds .small {width:62px; height:62px} .seeds .heart {width:96px} .seeds .flourish {width:216px}
+@media (prefers-reduced-motion:reduce) {.box i {transition:none}}
+@media (pointer:coarse) {input[type=range] {position:relative; height:44px; margin:-8px 0 -4px; touch-action:pan-y} label,.spot,.chips {-webkit-user-select:none; user-select:none}}
+@media (max-width:820px) {
+  html {scroll-padding:20px 0 calc(var(--sheet) + 16px)}
+  body {padding-bottom:var(--sheet)}
+  main {display:flex; flex-direction:column; gap:0; padding:0; align-items:stretch}
+  .card {position:static; width:100%; max-width:375px; margin:0 auto; padding-bottom:0; box-shadow:none; background:none} body {background:var(--paper)}
+  .panel {width:100%; padding:16px 20px} .panel + .panel {border-top:1px solid #bd995855}
+  .tools {position:fixed; inset:auto 0 0; padding:6px max(10px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); border-top:1px solid #bd99588c; box-shadow:0 -3px 14px #0000001f}
+  .set {grid-template-columns:repeat(auto-fit, minmax(136px, 1fr)); gap:2px 16px; margin-top:2px}
+  .board {height:clamp(200px, 42svh, 320px)}
+  .large {height:230px; margin-top:4px}
+  .seeds {justify-content:center} .seeds div:not([class]) {width:165px}
+}
+@media (max-width:350px) {.card,.panel {padding-inline:12px}}
+</style>
+<main>
+  <section class="card" aria-label="Kortet, som i telefonen">
+    <h1>Kan du komma på festen?</h1>
+    <div class="two"><button class="spot" data-shape="ring">Ja, gärna</button><button class="spot" data-shape="ring">Tyvärr inte</button></div>
+    <h3>Allergier</h3>
+    <div class="two boxes"></div>
+    <h3>Transport</h3>
+    <button class="spot bus" data-shape="long">Åker med partybussen</button>
+    <h3>Namn</h3>
+    <input type="text" id="name" value="Örjan Åkerström" aria-label="Namn" maxlength="40">
+    <button class="spot name" aria-label="Namnet"></button>
+    <button class="spot line" data-shape="underline">Vi ses där</button>
+    <div class="two last"><button class="spot" data-shape="heart" aria-label="Hjärtat"></button><button class="spot" data-shape="flourish" aria-label="Snirkeln"></button></div>
+  </section>
+  <section class="tools" aria-label="Pennan">
+    <div class="kinds"><div class="chips" role="group" aria-label="Vad du ställer in"></div><button id="fold" aria-expanded="true">Göm</button></div>
+    <div class="set">
+      <div class="tips" role="group" aria-label="Spets"><button value="flat">Platt</button><button value="pointed">Spetsig</button></div>
+      <label>Tryck <output></output><input type="range" id="pressure"></label>
+      <label>Bredd <output></output><input type="range" id="nib"></label>
+      <label>Vinkel <output></output><input type="range" id="angle"></label>
+      <label>Hugg <output></output><input type="range" id="catches"></label>
+      <label>Stänk <output></output><input type="range" id="splatter"></label>
+      <div class="inks" role="group" aria-label="Bläck"><p id="ink"></p></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Rita själv</h2>
+    <div class="board" role="img" aria-label="Rityta"><span>Rita här med mus eller finger</span></div>
+    <div class="buttons"><button id="undo" disabled>Ångra</button><button id="clear" disabled>Rensa</button><button id="again" disabled>Skriv igen</button><button id="save" disabled>Spara SVG</button></div><small id="drawn"></small>
+  </section>
+  <section class="panel">
+    <h2>Dina värden</h2>
+    <p>Sparas i den här webbläsaren. Kopiera texten för att spara värdena någon annanstans.</p>
+    <textarea id="values" readonly spellcheck="false" aria-label="Alla värden"></textarea>
+    <div class="buttons"><button id="copy">Kopiera värden</button><button id="resetone"></button><button id="reset">Återställ allt</button></div><small id="copied" role="status"></small>
+  </section>
+  <section class="panel">
+    <h2>Förstorat</h2>
+    <select id="shape" aria-label="Form"></select>
+    <div class="large"></div>
+    <input type="range" id="time" min="0" max="1" step=".002" value="1" aria-label="Var i rörelsen">
+    <div class="buttons" style="margin-top:8px"><button id="replay">Skriv igen</button><button id="svg">Spara SVG</button></div><small id="info"></small>
+    <label class="speed">Skrivfart, för allt <output></output><input type="range" id="speed" min=".15" max="2.5" step=".05"></label>
+  </section>
+  <section class="panel"><h2>Flera i rad, verklig storlek</h2><div class="buttons" style="margin-bottom:8px"><button id="fresh">Slumpa nya</button></div><div class="seeds"></div></section>
+</main>
+<script type="module">
+import {createBoard} from './board.js'
+import {playName, writeName} from './name.js'
+import {createPaintBox} from './paint-box.js'
+import {MARKS} from './marks.js'
+import {draw, extent, play, write} from '../../static/js/pen/pen.js'
+import {BOX, brief, contrast, has, idle, INKS, keep, kept, KINDS, PAPER, penOf, RANGES, starts} from './settings.js'
+import * as shapes from './shapes.js'
+import {hex, toSVG} from './svg.js'
+
+const $ = selector => document.querySelector(selector), $$ = selector => [...document.querySelectorAll(selector)]
+const say = n => String(Math.round(n * 100) / 100).replace('.', ','), kindOf = shape => shape === 'long' ? 'ring' : shape
+let all = kept(), kind = 'ring', seed = 21
+const chosen = () => kind === 'all' ? Object.keys(KINDS) : [kind]
+
+const make = (shape, seed) => write(MARKS[shape].lines, {seed, clear: MARKS[shape].clear, ...penOf(all, kindOf(shape))})
+function sheet(mark, zoom = 1) {
+  const canvas = document.createElement('canvas'), [w, h] = extent(mark), ratio = Math.min(3, devicePixelRatio)
+  canvas.className = 'mark'
+  canvas.width = w * zoom * ratio
+  canvas.height = h * zoom * ratio
+  canvas.style.cssText = `width:${w * zoom}px; height:${h * zoom}px`
+  return canvas
+}
+
+// Everything on the page that is written: where, which kind of mark, and
+// whether it can wait until the finger lets go. What is out of sight is not
+// written before it is looked at, and the rest of what waits one at a time,
+// not to hold up the hand.
+const spots = [], near = new Set(), late = new Set()
+const add = spot => { spots.push(spot); eye.observe(spot.place) }
+const eye = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) near[isIntersecting ? 'add' : 'delete'](target)
+  if (!dragging) catchUp()
+}, {rootMargin: '120px'})
+let catching = false
+function catchUp() {
+  if (catching) return
+  catching = true
+  requestAnimationFrame(function next() {
+    const spot = [...late].find(({place}) => near.has(place))
+    if (!spot) return catching = false
+    late.delete(spot)
+    spot.write(true)
+    requestAnimationFrame(next)
+  })
+}
+const frame = () => new Promise(requestAnimationFrame)
+async function show(kinds, {instantly = true, later = true} = {}) {
+  let start = performance.now()
+  for (const spot of spots.filter(({kind}) => kinds.includes(kind))) {
+    if (spot.later || !near.has(spot.place)) { late.add(spot); continue }
+    if (performance.now() - start > 8) { await frame(); start = performance.now() }
+    await spot.write(instantly)
+  }
+  if (later) catchUp()
+}
+
+// A mark on the page. Seeds are counted from the page's own.
+function put(place, shape, own, later = false) {
+  const spot = {place, kind: kindOf(shape), later, write(instantly) {
+    const mark = make(shape, seed + own), canvas = sheet(mark)
+    spot.stop()
+    place.querySelector('canvas.mark')?.remove()
+    place.append(canvas)
+    playing = play(canvas, mark, instantly ? {instantly} : {})
+  }, stop: () => playing?.cancel()}
+  let playing
+  add(spot)
+  return spot
+}
+const box = () => `url("${createPaintBox().split('"')[1]}")`
+for (const [shape, word] of [['cross', 'Gluten'], ['tick', 'Laktos'], ['cross', 'Nötter'], ['tick', 'Skaldjur']]) {
+  $('.boxes').insertAdjacentHTML('beforeend', `<button class="spot on" data-shape="${shape}"><span class="box"><i></i></span>${word}</button>`)
+  $('.boxes').lastElementChild.style.setProperty('--box', box())
+}
+for (const [i, place] of $$('.card [data-shape]').entries()) {
+  const {shape} = place.dataset, spot = put(place.querySelector('.box') ?? place, shape, [0, 7, 14, 0, 28, 34][i] ?? 7 * i)   // one of the ticks catches
+  place.dataset.kind = kindOf(shape)
+  // Chosen, and written once more. A box is seen empty before that.
+  place.onclick = () => {
+    pick(kindOf(shape))
+    if (!place.classList.contains('on')) return spot.write()
+    place.classList.remove('on')
+    spot.stop()
+    place.querySelector('canvas.mark')?.animate({opacity: 0}, {duration: 260, fill: 'forwards'})
+    setTimeout(() => { place.classList.add('on'); spot.write() }, 520)
+  }
+}
+
+let writing, asked = 0
+async function name(instantly) {
+  const {tip, ...pen} = penOf(all, 'name'), number = ++asked
+  const made = await writeName($('#name').value.trim() || 'Gäst 2', {seed, tip, ...pen})
+  if (number !== asked) return
+  writing?.cancel()
+  const canvas = document.createElement('canvas')
+  canvas.style.cssText = `width:${made.width}px; height:${made.height}px`
+  $('.name').replaceChildren(canvas)
+  writing = playName(canvas, made, instantly ? {instantly} : {})
+}
+$('.name').dataset.kind = 'name'
+$('.name').onclick = () => { pick('name'); name() }
+$('#name').onchange = () => name()
+add({place: $('.name'), kind: 'name', write: name})
+
+// Enlarged, with a handle on the time.
+let large, mark
+function enlarge(instantly) {
+  const shape = $('#shape').value, m = MARKS[shape], place = $('.large')
+  large?.cancel()
+  const fit = Math.min(m.zoom, place.clientWidth / m.room[0])
+  place.innerHTML = m.box ? `<div style='width:${32 * fit}px; height:${32 * fit}px; background:${box()} center / 100% 100%'></div>` : m.text ? `<span style="font-size:${m.size * fit}px">${m.text}</span>` : ''
+  mark = make(shape, seed)
+  $('#info').textContent = `Skrivs på ${say(mark.end / 1000)} s.`
+  const canvas = sheet(mark, fit)
+  place.append(canvas)
+  large = play(canvas, mark, {scale: fit, ...instantly && {instantly}})
+}
+$('#time').oninput = event => { large.cancel(); large.seek(event.target.value * mark.duration) }
+for (const [shape, {label}] of Object.entries(MARKS)) $('#shape').add(new Option(label, shape))
+const enlarged = {place: $('.large'), get kind() { return kindOf($('#shape').value) }, write: enlarge}
+add(enlarged)
+$('#shape').onchange = event => { const {value} = event.target; pick(kindOf(value)); event.target.value = value; enlarge() }
+
+// Somebody's own drawing.
+const drawn = strokes => { $('#drawn').textContent = strokes.length ? 'Välj Fritt för att ändra det du ritat.' : '' }
+const board = createBoard($('.board'), {
+  pen: () => penOf(all, 'freehand'),
+  changed({strokes}) {
+    for (const id of ['undo', 'clear', 'again', 'save']) $('#' + id).disabled = !strokes.length
+    drawn(strokes)
+  },
+})
+board.drawing.seed = seed
+add({place: $('.board'), kind: 'freehand', write: board.rewrite})
+$('.board').addEventListener('pointerdown', () => pick('freehand', false))
+$('#undo').onclick = board.undo
+$('#clear').onclick = board.clear
+$('#again').onclick = board.replay
+$('#save').onclick = () => save(board.svg(), `ritat-${seed}.svg`)
+function save(text, download) {
+  const link = Object.assign(document.createElement('a'), {download, href: URL.createObjectURL(new Blob([text], {type: 'image/svg+xml'}))})
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+}
+
+for (let i = 0; i < 32; i++) {
+  const shape = i < 12 ? 'ring' : i < 24 ? i % 3 === 2 ? 'tick' : 'cross' : i % 4 === 3 ? 'flourish' : 'heart', place = document.createElement('div')
+  place.className = i < 12 ? '' : i < 24 ? 'small' : shape
+  place.innerHTML = i < 12 ? `<span>${i % 2 ? 'Tyvärr inte' : 'Ja, gärna'}</span>` : i < 24 ? `<div class="box" style='width:32px; height:32px; background:${box()} center / 100% 100%'></div>` : ''
+  if (!place.className) place.removeAttribute('class')
+  $('.seeds').append(place)
+  put(place, shape, i, true)
+}
+
+// While a finger drags, as often as the phone manages.
+let wanted = null
+async function soon() {
+  const idle = !wanted
+  wanted = chosen()
+  if (!idle) return
+  while (wanted.length) {
+    await frame()
+    const kinds = wanted
+    wanted = []
+    await show(kinds, {later: false})
+  }
+  wanted = null
+}
+
+// The settings. Every change can be taken back, a whole drag at a time.
+const past = []
+let dragging = false
+function change(what, {drag = false, write = false} = {}) {
+  if (!dragging) { past.push(JSON.stringify(all)); if (past.length > 60) past.shift() }
+  dragging = drag
+  what()
+  tell()
+  if (drag) return soon()
+  keep(all)
+  show(chosen(), {instantly: !write})
+}
+function let_go() {
+  if (!dragging) return
+  dragging = false
+  keep(all)
+  show(chosen())
+}
+const values = value => chosen().filter(kind => has(kind, value) && !idle(all, kind, value)).map(kind => all[kind][all[kind].tip][value])
+const same = list => new Set(list).size < 2
+function tell() {
+  for (const [value, unit] of [['nib', ' px'], ['angle', '°'], ['pressure', ''], ['catches', ''], ['splatter', '']]) {
+    const slider = $('#' + value), list = values(value), label = slider.parentElement
+    slider.disabled = !list.length
+    label.classList.toggle('mixed', !same(list))
+    label.querySelector('output').textContent = !list.length ? value === 'angle' ? 'ur typsnittet' : 'hugger inte' : same(list) ? say(value === 'nib' ? Math.round(list[0] * 10) / 10 : list[0]) + unit : 'olika'
+    if (list.length && document.activeElement !== slider || !dragging) slider.value = list.length ? list.reduce((sum, n) => sum + n, 0) / list.length : 0
+  }
+  $('#speed').value = all.speed
+  $('.speed output').textContent = say(all.speed)
+  const tips = chosen().map(kind => all[kind].tip), inks = chosen().map(kind => all[kind].ink), ink = same(inks) ? inks[0] : null
+  for (const button of $$('.tips button')) button.setAttribute('aria-pressed', same(tips) && button.value === tips[0])
+  for (const button of $$('button.ink')) button.setAttribute('aria-pressed', button.value === ink)
+  const own = ink && !INKS[ink]
+  $('.free').classList.toggle('chosen', !!own)
+  if (own) $('.free').style.setProperty('--colour', ink)
+  if (ink) $('.free input').value = ink
+  // Crosses and ticks are seen against the paint, which is darker than paper.
+  const boxed = chosen().some(kind => MARKS[kind]?.box), seen = ink && Math.floor(contrast(ink, boxed ? BOX : PAPER) * 10) / 10
+  $('#ink').innerHTML = !ink ? 'Bläck: olika' : `${INKS[ink] ?? 'Egen ' + ink}, kontrast ${say(seen)}:1${boxed ? ' i rutan' : ''}${seen < 3 ? ', <b>svag</b>' : ''}`
+  $('#back').disabled = !past.length
+  $('#resetone').hidden = kind === 'all'
+  $('#resetone').textContent = `Återställ ${KINDS[kind]?.toLowerCase()}`
+  $('#values').value = brief(all)
+}
+for (const [value, [min, max, step]] of Object.entries(RANGES)) {
+  const slider = $('#' + value)
+  Object.assign(slider, {min, max, step})
+  slider.oninput = () => change(() => { for (const kind of chosen()) if (has(kind, value)) all[kind][all[kind].tip][value] = +slider.value }, {drag: true})
+  slider.onchange = let_go
+}
+$('#speed').oninput = event => { all.speed = +event.target.value; tell() }
+$('#speed').onchange = () => { keep(all); enlarge() }
+for (const button of $$('.tips button')) button.onclick = () => change(() => { for (const kind of chosen()) all[kind].tip = button.value }, {write: true})
+const ink = (colour, drag) => change(() => { for (const kind of chosen()) all[kind].ink = colour }, {drag})
+for (const [colour, label] of Object.entries(INKS)) {
+  const button = Object.assign(document.createElement('button'), {className: 'ink', value: colour, title: label, innerHTML: '<i></i>'})
+  button.setAttribute('aria-label', label)
+  button.style.setProperty('--colour', colour)
+  button.onclick = () => ink(colour)
+  $('.inks').append(button)
+}
+$('.inks').insertAdjacentHTML('beforeend', '<label class="ink free" title="Egen färg"><i></i><input type="color" aria-label="Egen färg"></label><button id="back" aria-label="Ångra senaste ändringen" title="Ångra"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>')
+$('.free input').oninput = event => ink(event.target.value, true)
+$('.free input').onchange = let_go
+$('#back').onclick = () => { all = JSON.parse(past.pop()); dragging = false; keep(all); tell(); show(Object.keys(KINDS)) }
+$('#reset').onclick = () => { const before = kind; kind = 'all'; change(() => { all = starts() }); kind = before; tell() }
+$('#resetone').onclick = () => change(() => { all[kind] = starts()[kind] })
+
+// What is being set, and there it is on the page.
+function pick(name, go = true) {
+  kind = name
+  for (const chip of $$('.chips button')) {
+    const own = chip.value === kind, {parentElement: row} = chip
+    chip.setAttribute('aria-pressed', own)
+    if (own) row.scrollTo({left: chip.offsetLeft - row.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: go === 'still' ? 'instant' : 'smooth'})
+  }
+  if (MARKS[kind] && kindOf($('#shape').value) !== kind) { $('#shape').value = kind; late.add(enlarged); catchUp() }
+  if (go === true) (kind === 'all' ? $('.card') : kind === 'freehand' ? $('.board') : $(`.card [data-kind=${kind}]`)).scrollIntoView({block: kind === 'all' ? 'start' : 'nearest', behavior: 'smooth'})
+  tell()
+}
+for (const [value, textContent] of [['all', 'Alla'], ...Object.entries(KINDS)]) {
+  const chip = Object.assign(document.createElement('button'), {value, textContent})
+  chip.onclick = () => pick(value)
+  $('.chips').append(chip)
+}
+function fold(away) {
+  $('.tools').classList.toggle('folded', away)
+  $('#fold').textContent = away ? 'Visa' : 'Göm'
+  $('#fold').setAttribute('aria-expanded', !away)
+}
+$('#fold').onclick = () => fold(!$('.tools').classList.contains('folded'))
+new ResizeObserver(() => document.documentElement.style.setProperty('--sheet', $('.tools').offsetHeight + 'px')).observe($('.tools'))
+
+// Plain http has no clipboard, so the text is marked and copied the old way.
+$('#copy').onclick = async () => {
+  const text = $('#values')
+  text.focus({preventScroll: true})
+  text.setSelectionRange(0, text.value.length)
+  let done = false
+  try { done = navigator.clipboard ? (await navigator.clipboard.writeText(text.value), true) : document.execCommand('copy') } catch { done = document.execCommand('copy') }
+  $('#copied').textContent = done ? 'Kopierat.' : 'Texten är markerad: håll fingret på den och välj Kopiera.'
+}
+$('#replay').onclick = () => enlarge()
+$('#fresh').onclick = () => { seed = board.drawing.seed = Math.floor(Math.random() * 1e6); show(Object.keys(KINDS)) }
+$('#svg').onclick = () => {
+  if (late.delete(enlarged)) enlarge(true)
+  const [width, height] = extent(mark)
+  save(toSVG(context => draw(context, mark), {width, height, colour: hex(mark.ink)}), `${$('#shape').value}-${seed}.svg`)
+}
+await document.fonts.ready
+pick('ring', 'still')
+await new Promise(done => requestAnimationFrame(() => setTimeout(done)))   // it is known what is in sight
+await show(Object.keys(KINDS), {instantly: false})
+window.demo = {board, make, pick, change, settings: () => all, MARKS, draw, toSVG, write, shapes}
+window.ready = true
+</script>
+</html>

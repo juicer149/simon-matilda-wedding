@@ -39,7 +39,7 @@ markers = ["postgresql: needs PostgreSQL (PGHOST set); skipped on SQLite"]
 [tool.ruff]
 line-length = 140
 target-version = "py312"
-extend-exclude = ["migrations", "prototype"]
+extend-exclude = ["migrations", "prototype", "tools"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

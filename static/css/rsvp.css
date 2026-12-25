@@ -8,7 +8,7 @@
   margin:0 0 var(--gap-heading);
   font:var(--font-section);
 }
-.section-heading::before,.section-heading::after {flex:1}
+.section-heading::before,.section-heading::after {content:none}
 .attendance {transition:padding-top var(--dur-move) var(--ease-glide)}
 .attendance .section-heading {letter-spacing:.035em}
 .js [data-answer="waiting"] .attendance {padding-top:clamp(115px, 43cqw, 176px)}
@@ -22,70 +22,78 @@
   position:absolute;
   inset:0 12% 0 1%;
   z-index:-1;
-  background:var(--dab, var(--slate)) center / 100% 100% no-repeat;
-  transform:rotate(var(--tilt, 0deg));
+  background:var(--slate);
+  mask:var(--blot) center / 100% 100% no-repeat;
   opacity:0;
 }
-html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
 .answer:has(:checked) {color:#263f49}
 .answer:has(:checked)::before {opacity:1}
 .answer:has(:focus-visible) {outline:2px solid currentColor; outline-offset:1px}
 .attendance .field-error {margin:3px 10px}
 
 /* Guests. */
-.party {margin-top:var(--gap-section)}
+/* The same gold hairline as under each guest, between the question and them. */
+.party {margin-top:var(--gap-section); border-top:1px solid var(--hairline)}
+/* The heading is read out but not shown; its room stays. */
+.party > .section-heading {min-height:1.35em}
 .guest-card {position:relative; padding-bottom:7px; border-bottom:1px solid var(--hairline)}
 .guest-card + .guest-card {margin-top:8px}
-.guest-toggle,.message-toggle {
+.guest-toggle,.optional-toggle {
   display:grid;
   grid-template-columns:minmax(0, 1fr) auto 28px;
   align-items:center;
   gap:8px;
   width:100%;
   min-height:59px;
-  padding:7px 3px 8px 8px;
+  padding:7px 3px 8px 10px;
   text-align:left;
 }
-:is(.guest-toggle,.message-toggle) .sprig {justify-self:center; width:25px; height:35px}
+:is(.guest-toggle,.optional-toggle) .sprig {justify-self:center; width:28px; height:35px}
+/* A guest's flower: champagne as a bud, green as soon as all is filled in,
+   open or folded. The bud turns rust where something was missing when they
+   tried to send. Never colour alone:
+   the row says it in words too. */
+.guest-toggle .sprig canvas {filter:hue-rotate(0deg) saturate(1.09) brightness(1); transition:filter var(--dur-bloom) ease}
+.guest-toggle[data-state="done"] .sprig canvas {filter:hue-rotate(46deg) saturate(.58) brightness(.84)}
+/* The open flower starts from rose, so it takes a longer turn to reach green. */
+.guest-toggle[aria-expanded="true"][data-state="done"] .sprig canvas {filter:hue-rotate(68deg) saturate(.62) brightness(.86)}
+.guest-toggle[aria-expanded="false"][data-state="missing"] .sprig canvas {filter:hue-rotate(-30deg) saturate(1.35) brightness(.8)}
+.guest-toggle[data-state="missing"] .summary-missing {color:var(--error)}
 .guest-name {display:block; font-size:22px; line-height:1.2; overflow-wrap:anywhere}
-.guest-role {display:block; margin-top:3px; font:italic 500 15px/1.15 var(--serif); color:#687b84}
+.guest-role {display:block; margin-top:3px; font:italic 600 17px/1.15 var(--serif); color:var(--ink-soft)}
 .guest-role:empty {display:none}
 .guest-summary {display:flex; align-items:center; gap:3px; min-width:0}
 .summary-meal,.summary-bus,.summary-bus .art {display:block; width:40px; height:40px; object-fit:contain}
-.summary-missing {font:italic 500 15px/1.1 var(--serif); white-space:nowrap; color:#795c47}
+.summary-missing {font:italic 600 17px/1.1 var(--serif); color:#795c47}
 .summary-diet {width:6px; height:6px; border-radius:50%; background:#a28355}
-.guest-card.is-open .guest-toggle {grid-template-columns:minmax(0, 1fr) 28px}
-.guest-card.is-open .guest-summary {display:none}
-.guest-card.is-open .guest-name {font-weight:650; color:var(--ink-deep)}
+.guest-card.is-open .guest-name {font-weight:650; color:var(--ink-heading)}
+/* Every heading starts at the same edge; what is typed keeps its inset. */
+.guest-content .key {margin-left:-10px}
 .guest-content {display:flex; flex-direction:column; padding:var(--gap-heading) 10px 18px}
 .guest-content > .field ~ .field,.guest-attending {margin-top:var(--gap-field)}
 .guest-attending > * + :not(.field-error) {margin-top:var(--gap-field)}
 
-.transport .category {margin-bottom:var(--gap-category)}
-.bus {display:flex; align-items:center; gap:3px; font-size:clamp(17px, 5.25cqw, 18px)}
-.bus label {position:relative; flex:1; display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer}
-.bus input {appearance:none; flex:none; width:34px; height:34px; border:1px solid #99947b99; border-radius:49% 53% 46% 52%; cursor:pointer}
-.bus input:checked {border-color:transparent; background:#acb99163}
-.bus input:focus-visible {outline:2px solid currentColor; outline-offset:3px}
-.bus .sprig {
-  position:absolute;
-  top:50%;
-  left:0;
-  width:34px;
-  height:34px;
-  translate:0 -50%;
-  scale:1.28;
-  b {background:radial-gradient(ellipse at 38% 30%, #e0d9bb, #a6a18b 68%, #928c78); opacity:.83}
-  em {background:radial-gradient(ellipse at 50% 80%, #405833 4%, #809860 44%, #9faf7b 65%, #49694c)}
-  > * {transition:transform .55s ease, opacity .42s ease}
-}
-/* Follows the box itself, so it also works before or without a script. */
-.bus input:checked + .sprig {
-  b {background:radial-gradient(#556437 10%, #a7ac5d 44%, #e4c978 80%); opacity:1; transform:scale(.83)}
-  em {opacity:.94; transform:rotate(var(--turn)) translateY(-9px) scale(1.09)}
-  em:nth-of-type(even) {background:radial-gradient(ellipse at 45% 80%, #546b40, #8ca882 55%, #5f805a); opacity:.84; transform:rotate(var(--turn)) translateY(-8px) scale(.99)}
-  em:nth-of-type(3n) {transform:rotate(var(--turn)) translateY(-8.5px) scale(1.18)}
-}
+
+/* Special food: as many as one likes. Plain boxes here; the paintings and the
+   ring come with the quill (rsvp-ink.css). */
+.diet {margin-inline:-10px; .optional-panel {padding-inline:10px}}
+.diet .field-note {margin:0 0 6px}
+.diet-options {display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px 10px; padding-bottom:8px}
+.diet-options label {position:relative; display:flex; align-items:center; gap:10px; min-height:46px; padding-left:3px; font-size:19px; cursor:pointer; -webkit-tap-highlight-color:transparent}
+.diet-options input {flex:none; width:22px; height:22px; margin:0; accent-color:var(--quill)}
+.diet-options :checked + span {font-weight:700; color:var(--quill)}
+.diet-options label:has(:focus-visible) {outline:2px solid currentColor; outline-offset:1px}
+
+.transport .category {margin:0}
+/* How they get there: two choices in words, painted like the answers above. */
+.bus {display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:8px}
+.bus .answer {flex:none; min-width:min(264px, 100%); min-height:56px; padding-inline:12px; font-size:20px; text-align:center}
+.bus .answer::before {inset:5px 0}
+/* Own transport is only the default until the guest has pressed a choice
+   (rsvp.js): its paint is faint until then. */
+.bus .answer::before,.bus .quill-ink {transition:opacity var(--dur-tick) ease}
+.js .bus:not([data-chosen]) .answer:has(input[value=""]:checked)::before,
+.js .bus:not([data-chosen]) input[value=""]:checked ~ .quill-ink {opacity:.4}
 
 /* A saved guest who dropped out: one quiet line, and the way back. */
 .guest-away {display:none}
@@ -102,27 +110,38 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
 .sent-message {font-style:italic}
 
 .guest-attending > .remove-guest {margin-top:calc(var(--gap-field) - 3px)}
-.remove-guest {display:block; width:fit-content; font:italic 500 17px var(--serif); color:var(--russet)}
-.add-guest {display:flex; align-items:center; justify-content:center; gap:9px; min-height:48px; margin:var(--gap-heading) auto 10px; font-size:20px; font-style:italic}
-.add-guest svg {width:24px; height:24px; color:#a2793d}
-.add-infant {display:block; margin:7px auto 10px; padding:4px 8px; font:italic 500 17px/1.25 var(--serif); text-decoration:underline; text-decoration-color:var(--gold); text-underline-offset:4px}
+.remove-guest {display:block; width:fit-content; margin-inline:auto; min-height:44px; padding-inline:8px; font:italic 500 17px var(--serif); color:var(--russet)}
+.add-guest,.add-infant {display:grid; grid-template-columns:minmax(0, 1fr) 28px; align-items:center; gap:8px; width:100%; min-height:59px; padding:7px 3px 8px 10px; border-bottom:1px solid var(--hairline); text-align:left; font:italic 500 20px/1.2 var(--serif)}
+:is(.add-guest,.add-infant)[hidden] {display:none}
+/* The plus: two drops over each other, the sign lifted out where they meet.
+   40px in the room of 28, so it takes no more height. */
+:is(.add-guest,.add-infant) .plus {width:40px; height:40px; margin:-6px; background:url(../images/signs/plus.webp) center / contain no-repeat}
+.add-infant .plus {background-image:url(../images/signs/plus-infant.webp)}      /* its sibling */
+/* The last row's line is the divider before the message. */
+[data-answer="yes"] .party + .message-group {border-top:0}
 
 /* A no: only who is answering. The guests' fields keep what was filled in. */
 .js [data-answer="no"] {
   .party > .section-heading,.guest-card:not([data-kind="contact"]),.guest-attending,.guest-toggle,.add-guest,.add-infant {display:none}
   .guest-card {padding-bottom:0; border-bottom:0}
-  .guest-content {padding-block:0}
+  .guest-content {padding-block:var(--gap-section) 0}
 }
 
 .message-group {margin-top:var(--gap-section); padding-bottom:8px; border-top:1px solid var(--hairline)}
-.message-toggle {grid-template-columns:1fr 28px; gap:12px; min-height:52px; padding-block:12px; font:var(--font-category)}
-.message-panel .field {margin:8px 0 6px}
-.message-panel .field::before {inset:0 -3px -4px}
+/* A row that opens what most guests leave empty: special food, a message. */
+.optional-toggle {grid-template-columns:1fr 28px; gap:12px; min-height:52px; padding-block:12px; font:var(--font-category)}
+.optional-panel .field {margin:8px 0 6px}
 .not-you {margin-top:18px; text-align:center}
 
 @container (max-width:330px) {
   .guest-content {padding-inline:7px}
-  .guest-toggle {gap:4px; padding-inline:5px}
+  .guest-toggle {gap:4px; padding-inline:7px 5px}
+  .optional-toggle,.add-guest,.add-infant {padding-left:7px}
+  .diet {margin-inline:-7px; .optional-panel {padding-inline:7px}}
   .summary-meal,.summary-bus,.summary-bus .art {width:34px; height:34px}
+  .diet-options label {gap:8px; font-size:17px}
 }
-@media (prefers-reduced-motion:reduce) {.bus .sprig > * {transition:none}}
+
+/* Text that is easy to read: heavier than the face's ordinary weight. */
+.rsvp :is(.answer, .meal-options [data-dish], .diet-options label, .field-note, .text-link, .add-guest, .add-infant, input, textarea) {font-weight:600}
+.rsvp :is(.section-heading, .optional-toggle) {color:var(--ink-heading)}

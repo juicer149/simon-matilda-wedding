@@ -11,7 +11,8 @@ from zoneinfo import ZoneInfo
 from django.conf import settings
 
 from protection.code import has_code
-from rsvp import links, services
+from rsvp import links
+from rsvp.rules import before_deadline
 
 PREVIEW_CLOSED = 'preview_closed'
 
@@ -23,7 +24,7 @@ def venue_now():
 def is_open(request):
     if settings.DESIGN_PREVIEW and request.session.get(PREVIEW_CLOSED):
         return False
-    return services.before_deadline(venue_now())
+    return before_deadline(venue_now())
 
 
 def answer(request):

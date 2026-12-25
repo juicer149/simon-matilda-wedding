@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}OSA{% endblock %}
 {% block content %}
 <section class="rsvp" data-page="rsvp">
@@ -29,17 +30,20 @@
     <p class="field-error" id="attending_error" role="alert"{% if not party.answer.attending.errors %} hidden{% endif %}>Välj om du kan komma på festen.</p>
   </div>
   <div class="party">
-    <h2 class="section-heading">Gäster</h2>
+    {# At the threshold to the guests, once one is coming. Shown by pen/answers.js. #}
+    <button type="button" class="help-sign" data-dialog="help-dialog" aria-label="Så svarar du" hidden><img src="{% static 'images/signs/help.webp' %}" width="40" height="40" alt=""></button>
+    <h2 class="section-heading"><span class="visually-hidden">Gäster</span></h2>
     {% for error in party.answer.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
     <div class="people">
       {% for form in party.guests %}{% include "partials/guest_panel.html" with order=forloop.counter %}{% endfor %}
     </div>
-    <button class="add-guest" name="add" value="guest"><svg aria-hidden="true" viewBox="0 0 28 28" stroke="currentColor" stroke-linecap="round" fill="none"><path d="M14 2C-2 1 -2 26 14 26S30 1 13 2" stroke-width="1.1"/><path d="M8 14Q13 13 20 14M14 8Q13 14 14 20" stroke-width="1.6"/></svg>Lägg till gäst</button>
-    <button class="add-infant" name="add" value="infant">Har du ett spädbarn? Lägg till här</button>
+    {# The next empty rows of the list: a plus where the others have their bud. #}
+    <button class="add-guest" name="add" value="guest">Lägg till gäst<span class="plus" aria-hidden="true"></span></button>
+    <button class="add-infant" name="add" value="infant">Lägg till spädbarn<span class="plus" aria-hidden="true"></span></button>
   </div>
   <div class="message-group">
-    <button class="message-toggle" type="button" aria-expanded="true" aria-controls="message-panel"><span>Meddelande <small>(valfritt)</small></span>{% include "partials/bloom.html" with open=False only %}</button>
-    <div class="message-panel" id="message-panel"><div class="field" data-wash="3"><label class="visually-hidden" for="{{ party.answer.message.id_for_label }}">{{ party.answer.message.label }}</label>{{ party.answer.message }}</div>{% for error in party.answer.message.errors %}<p class="field-error" id="{{ party.answer.message.auto_id }}_error" role="alert">{{ error }}</p>{% endfor %}</div>
+    <button class="optional-toggle message-toggle" type="button" aria-expanded="true" aria-controls="message-panel"><span>Meddelande <small>(valfritt)</small></span>{% include "partials/bloom.html" with open=False only %}</button>
+    <div class="optional-panel message-panel" id="message-panel"><div class="field" data-wash="3"><label class="visually-hidden" for="{{ party.answer.message.id_for_label }}">{{ party.answer.message.label }}</label>{{ party.answer.message }}</div>{% for error in party.answer.message.errors %}<p class="field-error" id="{{ party.answer.message.auto_id }}_error" role="alert">{{ error }}</p>{% endfor %}</div>
   </div>
   <div class="send">
     {% if ask_check %}<p class="field-error" role="alert">Vi behöver se att du inte är en robot. Vänta tills rutan här under är klar och tryck sedan på Skicka svar.</p>{% endif %}
@@ -50,8 +54,10 @@
 {% block rsvp_after %}{% endblock %}
 <template data-guest-kind="guest">{% include "partials/guest_panel.html" with form=party.guests.empty_companion order=2 %}</template>
 <template data-guest-kind="infant">{% include "partials/guest_panel.html" with form=party.guests.empty_infant order=2 %}</template>
-{{ examples|json_script:"example-names" }}
 {% include "rsvp/dialogs/bus.html" %}
-{% include "rsvp/dialogs/menu.html" %}
+{% include "rsvp/dialogs/remove.html" %}
+{% include "rsvp/dialogs/help.html" %}
+{% include "rsvp/dialogs/check_email.html" %}
+{% include "partials/menu_dialog.html" %}
 </section>
 {% endblock %}

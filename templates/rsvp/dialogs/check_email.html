@@ -1,0 +1,11 @@
+{% extends "partials/question_dialog.html" %}
+{# The address looked at once more before it is sent (rsvp.js). #}
+{% block dialog_id %}check-email-dialog{% endblock %}
+{% block dialog_label %}check-email-title{% endblock %}
+{% block dialog_title_id %}check-email-title{% endblock %}
+{% block dialog_title %}Stämmer mejlen?{% endblock %}
+{% block dialog_body %}<p class="dialog-copy">Hit skickar vi länken till ditt svar.</p>
+<p class="check-address"></p>
+<p class="check-suggest" hidden>Menade du <button type="button" class="text-link check-fix"></button>?</p>{% endblock %}
+{% block dialog_answers %}<button type="button" class="dialog-close">Ändra</button>
+<button type="button" class="dialog-close check-send">Skicka</button>{% endblock %}

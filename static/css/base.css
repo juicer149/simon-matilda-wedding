@@ -1,5 +1,7 @@
 *,::before,::after {box-sizing:border-box}
-html {scrollbar-gutter:stable; background:var(--paper)}
+/* No blue box on a touch: a tap on the page's own listeners would light up all of
+   it. What is pressed or chosen shows in the design itself. */
+html {scrollbar-gutter:stable; background:var(--paper); -webkit-tap-highlight-color:transparent}
 body {
   margin:0;
   color:var(--ink);

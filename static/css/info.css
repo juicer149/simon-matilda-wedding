@@ -1,14 +1,15 @@
 /* Questions and answers under centred topics. */
-.faq {max-width:332px; margin:0 auto 50px; padding:22px 0 30px}
+.faq {max-width:332px; margin:0 auto 50px; padding:64px 0 30px; overflow-anchor:none}
 .faq .heading {margin:46px auto 15px; font-size:clamp(17px, 5.5cqw, 20px); letter-spacing:.07em}
 .faq h1 + .heading {margin-top:0}
-.faq .heading::before,.faq .heading::after {flex:1 1 0; max-width:58px}
+.faq .heading::before,.faq .heading::after {content:none}
 .question {border-bottom:1px solid var(--hairline)}
 .question:last-child,.question:has(+ .heading) {border-bottom:0}
-.question .disclosure-toggle {display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:64px; padding:12px 2px; font-size:20px; transition:color .22s ease}
+.question .disclosure-toggle {display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:64px; padding:12px 2px; font-size:20px; transition:color .22s ease}
+@media (prefers-reduced-motion:reduce) {.question .disclosure-toggle {transition:none}}
 /* Heavier without taking more room, so the line never breaks differently. */
 .question.open .disclosure-toggle {color:#25465c; -webkit-text-stroke:.28px currentColor}
-.question .sprig {width:36px; height:40px}
+.question .sprig {width:42px; height:40px}
 .question-body {font-size:18px; line-height:1.42}
 .question-body > .painted {padding:9px 16px 27px 12px}
 .question-body > .question-extra {margin-top:-12px; padding:0 16px 24px 12px}
@@ -21,4 +22,9 @@
 }
 /* The "i" sits in the line: its touch area must not push the lines apart. */
 .question .help {display:inline-grid; vertical-align:middle; margin:-13px -6px}
-.question .painted::before {inset:1px -2% 17px}
+.question .painted {--wash-room:0 0 5px}
+@container (min-width:480px) {
+  .faq {max-width:472px; padding-top:70px}
+  .question .disclosure-toggle {min-height:68px; font-size:21px}
+  .question .disclosure-panel p {font-size:19px; padding-right:37px}
+}

@@ -7,10 +7,12 @@
   --rule:linear-gradient(90deg, transparent, var(--gold));   /* beside headings */
   --error:var(--brick);
 
-  /* Wash shapes, used as masks over a colour. */
-  --stroke:url(../assets/wash/stroke.svg);
+  /* A page's own colour (paper.css): what rests on it, and its lines. */
+  --tint:rgb(207, 158, 110);
+  --tint-line:rgb(188, 132, 78);
+
+  /* Wash shape, used as a mask over a colour. */
   --blot:url(../assets/wash/blot.svg);
-  --petal-shape:url(../images/petal.svg);
 
   /* Type. */
   --serif:'Cormorant Garamond', Georgia, serif;
@@ -26,6 +28,15 @@
   --gap-category:12px;
   --gap-control:10px;
 
+  /* One measure for a title, a text and something to do: the boxes, the
+     thank-you page and the other pages with one question. */
+  --above-title:40px;        /* from the top of a box */
+  --below-title:26px;
+  --between-text:14px;
+  --above-action:34px;
+  --below-action:36px;       /* to the foot of a box */
+  --box-foot:48px;       /* under the last line of a box */
+
   --meal-size:68px;
   --meal-idle-opacity:.81;
   --meal-idle-saturation:.56;
@@ -35,6 +46,7 @@
   --ease-settle:cubic-bezier(.22, .61, .36, 1);
   --ease-fade:cubic-bezier(.4, 0, .6, 1);
   --dur-tick:350ms;
+  --dur-bloom:960ms;         /* a bud into a flower, and the row it opens */
   --dur-ink:420ms;
   --dur-move:460ms;
   --dur-page:540ms;          /* a page painted in; it leaves in two thirds of that */
@@ -48,5 +60,5 @@
   --check-patience:6s;       /* before a word about a check that does not show */
 }
 @media (prefers-reduced-motion:reduce) {
-  :root {--dur-tick:0ms; --dur-ink:0ms; --dur-move:0ms; --dur-page:0ms; --dur-dialog-paper:0ms; --dur-dialog-in:0ms; --dur-dialog-out:0ms; --dur-appear:0ms; --dur-reveal:0ms}
+  :root {--dur-tick:0ms; --dur-bloom:0ms; --dur-ink:0ms; --dur-move:0ms; --dur-page:0ms; --dur-dialog-paper:0ms; --dur-dialog-in:0ms; --dur-dialog-out:0ms; --dur-appear:0ms; --dur-reveal:0ms}
 }

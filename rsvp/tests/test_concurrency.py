@@ -11,7 +11,7 @@ from audit.models import Event
 from rsvp import links, services
 from rsvp.models import Guest, Submission
 
-from .helpers import adult, contact, create, party
+from .helpers import adult, as_saved, contact, create, party
 
 pytestmark = [
     pytest.mark.postgresql,
@@ -51,17 +51,27 @@ class ConcurrencyTests(TransactionTestCase):
         guest = reply.guests.get()
 
         def change(diet):
-            person = services._as_saved(guest, diet=diet)
+            person = as_saved(guest, diet=diet, allergies=frozenset({'nuts'}))
             return services.change(reply.pk, party(person), reply.version, received_at=timezone.now())
         results = at_once(lambda: change('Ägg'), lambda: change('Nötter'), lambda: change('Fisk'))
         self.assertEqual(sorted(type(result).__name__ for result in results), ['StaleVersion', 'StaleVersion', 'Submission'])
         self.assertEqual(Event.objects.filter(kind='rsvp.changed').count(), 1)
 
+    def test_two_who_ask_for_the_same_address_do_not_both_wait(self):
+        replies = [create(email=f'par{n}@example.se') for n in range(3)]
+
+        def ask(reply, email):
+            return services.change(reply.pk, party(as_saved(reply.contact), email=email), Submission.objects.get(pk=reply.pk).version, received_at=timezone.now())
+        for number in range(10):
+            results = at_once(*[lambda reply=reply, n=number: ask(reply, f'ny{n}@example.se') for reply in replies])
+            self.assertLessEqual({type(result).__name__ for result in results}, {'Submission', 'StaleVersion'})
+            self.assertEqual(Submission.objects.filter(pending_email=f'ny{number}@example.se').count(), 1)
+
     def test_a_change_in_time_may_wait_for_the_lock_past_the_deadline(self):
         now = timezone.now()
         reply = create(contact(), adult('Nils'))
         with override_settings(RSVP_DEADLINE_DATE=now.date() - timedelta(days=1)):
-            services.change(reply.pk, party(services._as_saved(reply.contact)), reply.version, received_at=now - timedelta(days=2))
+            services.change(reply.pk, party(as_saved(reply.contact)), reply.version, received_at=now - timedelta(days=2))
         self.assertEqual(Guest.objects.filter(status='not_coming').count(), 1)
 
     def test_many_requests_do_not_slip_past_the_mail_limit(self):

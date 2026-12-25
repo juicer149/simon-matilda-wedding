@@ -1,33 +1,48 @@
-/* A text field: its label and what is typed on a brush stroke, blue in focus. */
+/* A text field: its label, and what is typed on a painted writing surface
+   (tools/brush/families/fields): the paint runs down and dries into a line.
+   ::before rests in the page's own colour (--tint) and is green when what is
+   written can be accepted (data-ok, accepted.js) or red when it is wrong;
+   ::after is the same painting in blue, where one writes. Placed by the lower
+   edge and never stretched in height. Each field has its sibling. */
 .field {position:relative; isolation:isolate; width:100%; padding:0 10px 6px}
-.field::before {
-  content:"";
-  position:absolute;
-  inset:18px -3px -4px;
-  z-index:-1;
-  background:var(--wash) center / 100% 100% no-repeat;
-  opacity:.88;
-  filter:saturate(1.2) brightness(.85);
-  transition:opacity .32s ease, filter .42s ease;
-}
+.field[data-wash="4"] {--rest:url(../images/field/e1-rest.webp); --focus:url(../images/field/e1-focus.webp); --ok:url(../images/field/e1-ok.webp); --error:url(../images/field/e1-error.webp)}
+.field[data-wash="2"] {--rest:url(../images/field/e2-rest.webp); --focus:url(../images/field/e2-focus.webp); --ok:url(../images/field/e2-ok.webp); --error:url(../images/field/e2-error.webp)}
+.field[data-wash="10"] {--rest:url(../images/field/e3-rest.webp); --focus:url(../images/field/e3-focus.webp); --ok:url(../images/field/e3-ok.webp); --error:url(../images/field/e3-error.webp)}
+.field[data-wash="7"] {--rest:url(../images/field/e4-rest.webp); --focus:url(../images/field/e4-focus.webp); --ok:url(../images/field/e4-ok.webp); --error:url(../images/field/e4-error.webp)}
+.field[data-wash="3"] {--rest:url(../images/field/f1-rest.webp); --focus:url(../images/field/f1-focus.webp); --ok:url(../images/field/f1-ok.webp); --error:url(../images/field/f1-error.webp)}      /* the message */
+.guest-card ~ .guest-card .field[data-wash="10"] {--rest:url(../images/field/e5-rest.webp); --focus:url(../images/field/e5-focus.webp); --ok:url(../images/field/e5-ok.webp); --error:url(../images/field/e5-error.webp); --surface-h:53px}
+.guest-card ~ .guest-card .field[data-wash="7"] {--rest:url(../images/field/e6-rest.webp); --focus:url(../images/field/e6-focus.webp); --ok:url(../images/field/e6-ok.webp); --error:url(../images/field/e6-error.webp)}
+.field::before,
 .field::after {
   content:"";
   position:absolute;
-  bottom:0;
-  left:1%;
-  width:98%;
-  height:4px;
-  background:var(--gold-deep);
-  mask:var(--stroke) center / 100% 100% no-repeat;
-  opacity:.95;
-  transition:background .42s ease, height var(--dur-tick) ease;
+  inset:auto 0 6px;
+  height:var(--surface-h, 44px);
+  z-index:-1;
+  pointer-events:none;
+  transition:opacity .32s ease;
 }
-.field:focus-within::before {opacity:1; filter:brightness(.68) sepia(1) hue-rotate(169deg) saturate(1.7)}
-.field:focus-within::after {height:5px; background:var(--slate-deep); opacity:1}
-.field:has([aria-invalid="true"])::after {background:var(--error)}
+/* The colour is laid through the resting painting's own shape. */
+.field::before {background:var(--tint); mask:var(--rest) center / 100% 100% no-repeat}
+.field[data-ok]::before {background:var(--ok) center / 100% 100% no-repeat; mask:none}
+.field:has([aria-invalid="true"]):not(:focus-within)::before {background:var(--error) center / 100% 100% no-repeat; mask:none}
+/* Red comes into the paint rather than all at once. */
+.field:has([aria-invalid="true"]):not(:focus-within)::before {animation:redden var(--dur-ink) ease}
+@keyframes redden {from {opacity:.2}}
+.field::after {background:var(--focus) center bottom / 100% 100% no-repeat; opacity:0}
+.field:focus-within::before {opacity:0}
+.field:focus-within::after {opacity:1}
+/* The message keeps room for its paint, which stays at the bottom as it grows. */
+.message-panel .field textarea {min-height:94px}
+.message-panel .field::before,
+.message-panel .field::after {inset:auto 0 2px; height:auto; aspect-ratio:993 / 262}
+@media (prefers-reduced-motion:reduce) {.field::before,.field::after {transition:none}}
+/* Fetched beforehand, so a field is never bare when it turns, but not before
+   the question is answered and there are fields to see. */
+.rsvp:has([data-answer="yes"], [data-answer="no"])::after {content:url(../images/field/e1-ok.webp) url(../images/field/e1-error.webp) url(../images/field/e2-ok.webp) url(../images/field/e2-error.webp) url(../images/field/e3-ok.webp) url(../images/field/e3-error.webp) url(../images/field/e4-ok.webp) url(../images/field/e4-error.webp) url(../images/field/e5-ok.webp) url(../images/field/e5-error.webp) url(../images/field/e6-ok.webp) url(../images/field/e6-error.webp) url(../images/field/f1-ok.webp) url(../images/field/f1-error.webp); position:absolute; width:0; height:0; overflow:hidden; visibility:hidden}
 .key {display:block; margin-bottom:var(--gap-control)}
-.key,.category {font:var(--font-category); letter-spacing:.065em; color:#385568}
-.key small,.message-toggle small {font:var(--font-note); letter-spacing:0}
+.key,.category {font:var(--font-category); letter-spacing:.065em; color:var(--ink-heading)}
+.key small,.optional-toggle small {font:var(--font-note); letter-spacing:0}
 .field :is(input,textarea) {
   display:block;
   width:100%;
@@ -38,7 +53,7 @@
   outline:0;
 }
 .field textarea {height:auto; min-height:56px; max-height:210px; padding-top:9px; resize:none; field-sizing:content}
-.field :is(input,textarea)::placeholder {font:italic 500 19px var(--serif); color:#526373; opacity:.82}
+.field :is(input,textarea)::placeholder {font:italic 500 19px var(--serif); color:#33495b; opacity:1}
 /* The browser's autofill, without its yellow box. */
 .field input:is(:-webkit-autofill,:autofill) {
   -webkit-text-fill-color:#2e485b;
@@ -47,4 +62,4 @@
   transition:background-color 600000s;
 }
 .field-error {margin:7px 3px 0; font:var(--font-note); color:var(--error)}
-@media (prefers-reduced-motion:reduce) {.field::before,.field::after {transition:none}}
+.note .field input {color:var(--quill)}

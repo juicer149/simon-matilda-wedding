@@ -2,7 +2,7 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 
 from rsvp import demo, selectors
-from rsvp.models import Guest, Submission
+from rsvp.models import Guest, GuestAllergy, Submission
 
 
 class SeedTests(TestCase):
@@ -18,6 +18,7 @@ class SeedTests(TestCase):
         counts = selectors.counts()
         for part in ('infants', 'bus', 'diet', 'meat', 'fish', 'veg', 'not_coming'):
             self.assertGreater(counts[part], 1, part)
+        self.assertGreater(GuestAllergy.objects.count(), 5)
         # Two where the contact person has handed over.
         self.assertEqual(Guest.objects.filter(is_contact=True, position=1).count(), 2)
 

@@ -1,14 +1,14 @@
 /* The day as a stalk with a flower for each event. */
 .program > .heading {margin:29px auto 8px; font-size:clamp(23px, 7.3cqw, 28px)}
 .program > .sub {margin:5px 0 23px}
-.agenda {position:relative; display:flex; flex-direction:column; max-width:385px; margin:0 auto 20px; padding-left:54px}
+.agenda {position:relative; display:flex; flex-direction:column; max-width:385px; margin:0 auto 20px; padding:0 0 18px 54px; overflow-anchor:none}
 .agenda .event:last-child {flex-grow:1}
 
 /* One of the paintings in program.webp; --place comes from the template. */
 .art {
   display:block;
   aspect-ratio:1;
-  background:var(--paper) url(../images/program.webp) var(--place) / 300% 200% no-repeat;
+  background:url(../images/program.webp) var(--place) / 300% 200% no-repeat #fefbf5;
   background-blend-mode:multiply;
   mask-image:radial-gradient(ellipse 66% 66%, black 65%, transparent 100%);
   pointer-events:none;
@@ -26,35 +26,53 @@
 }
 .event .art {grid-area:1/2; transform:scale(.92)}
 .event .caption {grid-area:1/1; display:grid; gap:6px}
-.event .caption time {font:600 17px/1.1 var(--serif); font-variant-numeric:lining-nums; letter-spacing:.085em; color:var(--umber)}
+.event .caption time {font:500 17px/1.1 var(--serif); font-variant-numeric:lining-nums; letter-spacing:.085em; color:var(--umber)}
 .event .caption strong {font:400 clamp(16px, 5.6cqw, 21px)/1.22 var(--display); letter-spacing:.035em; color:#324e62}
 .event:last-child .caption strong {font-size:clamp(15px, 4.7cqw, 18px)}
 .event.open .caption strong {color:#25465c}
-.event .disclosure-toggle > .sprig {
-  position:absolute;
-  top:50%;
-  left:-51px;
-  z-index:2;
-  width:44px;
-  height:44px;
-  translate:var(--shift) 0;
-  transform:translateY(-50%) rotate(var(--lean));
-}
-.event .disclosure-panel > p {padding:0 12px 24px; font-size:19px; font-style:italic; line-height:1.35; text-align:center; text-wrap:pretty}
-.event .disclosure-panel > p > span {display:block}
+/* The flower stands on the stalk beside the row. It and the leaves under it
+   are part of the button: they widen what can be pressed. */
+.event .disclosure-toggle > .sprig {position:absolute; top:50%; left:-51px; z-index:2; margin-top:-22px; translate:var(--shift) 0}
+.event .disclosure-toggle::before {content:""; position:absolute; top:calc(50% - 24px); left:-60px; width:60px; height:48px}
+.event:not(.open):has(.signal) .disclosure-toggle::after {content:""; position:absolute; top:calc(50% + 13px); left:-53px; z-index:3; width:47px; height:55px}
+.event[data-event="dine"]:not(.open) .disclosure-toggle::after {height:73px}
+.event[data-event="dine"] .sprig canvas {transform:scaleX(-1) rotate(-8deg)}
+.event[data-event="party"] .sprig canvas {transform:rotate(22deg) scaleX(-1)}
+.event[data-event="night"] .sprig canvas {transform:scaleX(-1)}
+
+.event-body > p {padding:0 12px 24px; font-size:19px; font-style:italic; line-height:1.35; text-align:center; text-wrap:pretty}
+.event-body > p > span {display:block}
+.event-body .painted {--wash-room:-15px -12px -19px}
 .lead {margin-bottom:5px; font-size:20px; font-style:normal; color:#324e62}
 .lead .map-link {text-decoration:none}
-.lead::after {content:""; display:block; width:75px; height:7px; margin:7px auto; background:var(--gold); mask:var(--stroke) center / 100% 100% no-repeat}
+.lead::after {content:""; display:block; width:75px; height:1px; margin:10px auto; background:linear-gradient(90deg, transparent, var(--tint-line), transparent)}
 
-/* The stalk: a pale wash, the line itself and a broken thread of gold. */
-.branch,.shoot {position:absolute; top:var(--mid); left:-57px; width:56px; overflow:visible; pointer-events:none}
+/* The stalk. stalk.js paints a body of pigment over the plain line. */
+/* Each on a layer of its own: a row that opens then redraws its own piece of
+   stalk, not all of it. */
+.branch,.shoot {position:absolute; top:var(--mid); left:-57px; width:56px; overflow:visible; pointer-events:none; will-change:transform}
 .branch {height:calc(100% + var(--next, var(--mid)) - var(--mid))}
-.event:last-child .branch {height:calc(100% - var(--mid) + 35px); mask-image:linear-gradient(black 24%, #000b 53%, transparent 99%)}
-.shoot {height:50px; margin-top:-10px}
-:is(.branch,.shoot,.course-branch) path {fill:none; stroke-linecap:round; stroke-linejoin:round}
-.stalk-wash {stroke:var(--sage-pale); stroke-width:2.8; opacity:.27}
-.stalk-line {stroke:var(--stalk-blue); stroke-width:1.25; opacity:.87}
-.stalk-gilt {stroke:#b48e50; stroke-width:.8; stroke-dasharray:7 2 14 6 3 2; opacity:.65}
+.event:last-child .branch {height:calc(100% - var(--mid) + 10px); mask-image:linear-gradient(black 24%, #000b 53%, transparent 99%)}
+.event:first-child .branch {mask-image:linear-gradient(transparent, black 9px)}
+.event:first-child.open .branch {mask-image:linear-gradient(transparent 8px, black 19px)}
+/* Where the flower stands on the stalk itself, the two pieces fade into it. */
+.event[data-event="dine"] .branch {mask-image:linear-gradient(black calc(100% - 11px), transparent)}
+.event[data-event="party"] .branch {mask-image:linear-gradient(transparent, black 10px)}
+.shoot {height:50px; margin-top:-10px; transform-origin:0 10px}
+.stalk-paint {position:absolute}
+.stalk-line {fill:none; stroke:var(--sage); stroke-width:1.25; stroke-linecap:round; opacity:.87}
+.stalk-line:has(~ .ink) {stroke:none}
+.ink {opacity:.9}
+.stalk-wash {opacity:.26}
+.stalk-body {opacity:.78}
+.stalk-edge {stroke-width:.48; stroke-dasharray:3 2 7 4 11 1 4 5; vector-effect:non-scaling-stroke; opacity:.62}
+
+/* A leaf is held where its stem begins, 28% in and 23% down. */
+.leaf {position:absolute; pointer-events:none; mix-blend-mode:multiply; transform-origin:28% 23%}
+.leaflet {left:calc(var(--x) - 57px); top:calc(var(--mid) + var(--y)); translate:-28% -23%; opacity:.82}
+.signal {top:-5px; left:-63px; z-index:2}
+.signal.is-past {filter:opacity(.58)}
+html:not(.js) .leaf {display:none}
 
 /* What has passed fades but can still be read; what is on now stands out. */
 .event .disclosure-toggle :is(.caption,.art,.sprig) {transition:opacity .45s ease, filter .45s ease}
@@ -66,32 +84,33 @@
 .event.is-past > .disclosure-panel {opacity:.84}
 .event [aria-current="time"] .caption time {font-weight:700; color:#68451e}
 
-/* The dinner's own times, on an offshoot that joins the stalk further down.
-   The panel reaches out to the stalk so the join is not cut off. */
-.event .disclosure-panel:has(.course-detail) {margin-left:-54px; padding-left:54px}
-.course-detail {position:relative; padding:12px 0 34px}
-.course-detail ol {margin:4px 0 5px}
-.course-branch {position:absolute; top:0; left:-40px; width:70px; height:100%; overflow:visible; pointer-events:none}
-.course-branch .stalk-wash {stroke-width:2.6}
-.course-branch .stalk-line {stroke:var(--sage); stroke-width:1.23; opacity:.88}
-.course-branch .stalk-gilt {stroke-width:.7; opacity:.54}
-.course-row {display:grid; grid-template-columns:24px minmax(0, 1fr); align-items:center; gap:8px; min-height:39px}
-.course-mark {position:relative; width:20px; height:26px; translate:var(--nudge, 0) 0}
-.course-row:nth-child(4n+1) .course-mark {--nudge:-1px; --leaf-angle:-25deg}
-.course-row:nth-child(4n+2) .course-mark {--nudge:3px; --leaf-angle:75deg}
-.course-row:nth-child(4n+3) .course-mark {--nudge:0px; --leaf-angle:-39deg}
-.course-row:nth-child(4n) .course-mark {--nudge:-4px; --leaf-angle:85deg}
-.course-leaf {position:absolute; top:50%; left:50%; width:22px; height:22px; object-fit:contain; translate:-28% -23%; transform-origin:28% 23%; rotate:var(--leaf-angle)}
-.course-text {display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 14px; min-width:0}
-.course-text time {min-width:43px; font:600 16px/1.25 var(--serif); font-variant-numeric:lining-nums; color:var(--umber)}
-.course-name {line-height:1.25}
-.course-label {margin-left:28px; font:italic 500 14px/1.25 var(--serif); color:#6f654c}
-.course-row.is-past .course-text {opacity:.68}
-.course-row.is-past .course-mark {opacity:.58}
+/* The times within an event: at the edge, with what happens on the same middle
+   line as the other answers. */
+.course-detail {padding:2px 0 13px; text-align:center}
+.course-detail > .text-link {display:block; margin:0 auto 6px; padding:0 12px; line-height:1.2}
+/* The wash lies behind the names, clear of the times. The rows are painted in
+   one by one (program.js), and it comes and goes with them. */
+.course-detail ol {--wash-room:-6px 42px -10px}
+.js .course-detail ol::before,.js .course-detail ol::after {opacity:0; transition:opacity var(--dur-bloom) ease}
+.js .open .course-detail ol::before,.js .open .course-detail ol::after {opacity:1}
+.course-row {position:relative; padding:8px 62px; line-height:24px; text-wrap:balance}
+.course-row time {position:absolute; left:0; font:500 17px/24px var(--serif); font-variant-numeric:lining-nums; color:var(--umber)}
+.course-label {margin-top:10px; font:italic 500 14px/1.25 var(--serif); color:#6f654c}
+.event-body > .finish {padding:0 0 16px; font-size:18px; font-style:normal}
+.course-row.is-past {opacity:.68}
 
 @container (max-width:310px) {
   .event .disclosure-toggle {grid-template-columns:minmax(0, 1fr) 29%; gap:3px}
   .event .caption strong {font-size:15px; letter-spacing:.01em}
-  .event .disclosure-panel > p {font-size:17px}
+  .event-body > p {font-size:17px}
 }
 @media (prefers-reduced-motion:reduce) {.event .disclosure-toggle :is(.caption,.art,.sprig) {transition:none}}
+@container (min-width:480px) {
+  .agenda {max-width:490px; padding-left:72px}
+  .event .disclosure-toggle {grid-template-columns:1fr 118px; padding-left:23px}
+  .event .caption strong {font-size:23px}
+  .event .caption time {font-size:19px}
+  .event .art {width:108px}
+  .course-row {padding-block:10px}
+  .course-row time {left:23px}
+}

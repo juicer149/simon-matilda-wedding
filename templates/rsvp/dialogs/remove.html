@@ -1,0 +1,9 @@
+{% extends "partials/question_dialog.html" %}
+{# Asked before a new guest with a name is taken away (rsvp.js). #}
+{% block dialog_id %}remove-dialog{% endblock %}
+{% block dialog_label %}remove-dialog-title{% endblock %}
+{% block dialog_title_id %}remove-dialog-title{% endblock %}
+{% block dialog_title %}Är du säker?{% endblock %}
+{% block dialog_body %}<p class="dialog-copy">Vill du ta bort <span class="remove-who"></span>?</p>{% endblock %}
+{% block dialog_answers %}<button type="button" class="dialog-close dialog-confirm">Ta bort</button>
+<button type="button" class="dialog-close">Behåll</button>{% endblock %}

@@ -4,16 +4,21 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from . import datatypes
+from .rules import food_needs
+
 LIMITS = settings.RSVP_LIMITS
 
 
 class Submission(models.Model):
     """One household's reply. Whether it comes follows from its guests."""
 
-    email = models.EmailField(max_length=254, unique=True)   # stored as services.address() writes it
+    email = models.EmailField(max_length=254, unique=True)   # stored as rules.address() writes it
     # Asked for by the guest, and used once confirmed from its mail. A
     # typo can not shut anybody out, and an address in use is not revealed.
     pending_email = models.EmailField(max_length=254, blank=True)
+    # What a host has given beyond the usual limits (rules.room).
+    extra_places = models.PositiveSmallIntegerField(default=0)
     message = models.TextField(blank=True, max_length=LIMITS.message_max_length)
     # Replaced by every real change; a form drawn from an older one is refused.
     version = models.UUIDField(default=uuid.uuid4, editable=False)
@@ -24,6 +29,8 @@ class Submission(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        # The latest to ask for an address is the only one waiting for it.
+        constraints = [models.UniqueConstraint(fields=['pending_email'], condition=~Q(pending_email=''), name='rsvp_one_waits_for_address')]
 
     def __str__(self):
         return f'Submission {self.pk}'
@@ -40,19 +47,7 @@ class Submission(models.Model):
 class Guest(models.Model):
     """One person in a reply, coming or not."""
 
-    class Kind(models.TextChoices):
-        ADULT = 'adult', 'Vuxen'
-        INFANT = 'infant', 'Spädbarn'
-
-    class Status(models.TextChoices):
-        COMING = 'coming', 'Kommer'
-        NOT_COMING = 'not_coming', 'Kommer inte'
-
-    class Meal(models.TextChoices):   # keys as in rsvp_rules.meals.MEALS
-        NONE = '', 'Inget valt'
-        MEAT = 'meat', 'Kött'
-        FISH = 'fish', 'Fisk'
-        VEG = 'veg', 'Vegetariskt'
+    Kind, Status, Meal, Allergy = datatypes.Kind, datatypes.Status, datatypes.Meal, datatypes.Allergy
 
     submission = models.ForeignKey(Submission, on_delete=models.CASCADE, related_name='guests')
     position = models.PositiveSmallIntegerField()
@@ -79,3 +74,25 @@ class Guest(models.Model):
     @property
     def is_coming(self):
         return self.status == self.Status.COMING
+
+    @property
+    def allergies(self):
+        """The chosen ones, each a row. Prefetch allergy_rows for many guests."""
+        return frozenset(self.Allergy(row.allergy) for row in self.allergy_rows.all() if row.allergy in self.Allergy.values)
+
+    @property
+    def food_needs(self):
+        return food_needs(self.allergies, self.diet)
+
+
+class GuestAllergy(models.Model):
+    """One chosen allergy of one guest."""
+
+    guest = models.ForeignKey(Guest, on_delete=models.CASCADE, related_name='allergy_rows')
+    allergy = models.CharField(max_length=20, choices=Guest.Allergy)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['guest', 'allergy'], name='rsvp_guest_allergy')]
+
+    def __str__(self):
+        return f'GuestAllergy {self.pk}'

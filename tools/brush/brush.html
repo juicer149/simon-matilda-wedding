@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="sv">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Penseln</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face {font-family:Cormorant; font-weight:100 900; src:url(../../prototype/assets/co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_s06GnM.ttf)}
+@font-face {font-family:Cinzel; src:url(../../prototype/assets/8vIU7ww63mVu7gtR-kwKxNvkNOjw-tbnTYo.ttf)}
+:root {--paper:#fff3e3; --ink:#40596c; --quill:#1c2b47; --gold:#bd9958}
+* {box-sizing:border-box} [hidden] {display:none !important}
+html,body {height:100%}
+body {margin:0; background:#e9dcc8; color:var(--ink); font:18px/1.3 Cormorant, serif}
+main {display:grid; grid-template-columns:320px minmax(0, 1fr) 270px; gap:16px; height:100dvh; padding:16px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))}
+h1,h2 {margin:0; font:400 20px Cinzel, serif} a {color:inherit}
+button,select,.file {display:inline-grid; place-items:center; min-height:44px; padding:6px 14px; border:1px solid var(--gold); border-radius:0; background:none; color:var(--quill); font:18px Cormorant, serif; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+button:disabled {opacity:.4; cursor:default}
+:focus-visible,.file:focus-within,.colour:focus-within,.pick label:has(:focus-visible) {outline:2px dashed #5d7384; outline-offset:2px}
+.tools,.story {padding:16px 18px; overflow-y:auto; overscroll-behavior:contain; background:var(--paper)}
+.head {display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px}
+.sample {display:block; width:100%; height:92px; margin-bottom:4px}
+.pick {display:grid; grid-auto-flow:column; grid-auto-columns:1fr; margin-top:4px} .pick label {position:relative; display:grid; place-items:center; min-height:44px; border:1px solid var(--gold); color:var(--quill); cursor:pointer} .pick label + label {border-left:0}
+.pick input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer} .pick label:has(:checked) {background:#5d7384; color:var(--paper)}
+.set label:not([hidden]) {display:grid; grid-template-columns:1fr auto; align-items:end; line-height:1.1; margin-top:6px} output {color:var(--quill)}
+input[type=range] {grid-column:1 / -1; width:100%; height:28px; margin:0; accent-color:#5d7384}
+fieldset {margin:12px 0 0; padding:0; border:0} legend {padding:0}
+.colours {display:grid; grid-template-columns:repeat(6, 1fr)} .colour {position:relative; display:grid; place-items:center; min-height:44px; cursor:pointer}
+.colour i {width:28px; height:28px; border:1px solid #40596c55; border-radius:50%; background:var(--colour, conic-gradient(#8c4a5c, #6b5a92, #40699b, #4d8a80, #d79c46, #8c4a5c)); box-shadow:0 0 0 2px var(--paper)}
+.colour:has(:checked) i,.colour.chosen i {box-shadow:0 0 0 2px var(--paper), 0 0 0 4px var(--quill)} .colour input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
+.lean {display:grid; grid-template-columns:104px minmax(0, 1fr); gap:14px; align-items:center}
+.dial {position:relative; width:104px; height:104px; border:1px solid var(--gold); border-radius:50%; background:radial-gradient(circle, #40596c 1.5px, transparent 2px); cursor:pointer; touch-action:none}
+.dial i {position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px; border-radius:50%; background:#5d7384; pointer-events:none}
+.checks {display:grid; margin-top:8px} .checks label {display:flex; align-items:center; gap:10px; min-height:44px; line-height:1.1} .checks input {flex:none; width:22px; height:22px; margin:0; accent-color:#5d7384}
+.seed {display:grid; grid-template-columns:1fr auto; gap:0 12px; align-items:end; margin-top:6px}
+.easel {display:grid; grid-template-rows:auto minmax(0, 1fr) auto auto; gap:10px; min-height:0} .easel > .pick {margin:0; background:var(--paper)}
+.of {margin:4px 0 0; color:var(--quill)}
+/* What the painting is made of, a step a row, with the sheet as it is after it. */
+.story {display:flex; flex-direction:column; gap:8px} .steps {flex:1; min-height:0; margin:0 -10px; padding:0 2px; overflow-y:auto; overscroll-behavior:contain; list-style:none} .story p {margin:0}
+.steps em {display:block; margin:8px 8px 2px; font-style:normal; color:var(--quill)} .steps li:first-child em {margin-top:0}
+.steps label,.hand {position:relative; display:grid; grid-template-columns:84px minmax(0, 1fr); gap:10px; align-items:center; min-height:52px; padding:5px 8px; line-height:1.12; cursor:pointer} .hand {grid-template-columns:1fr; min-height:44px; margin:0 -8px}
+.steps input,.hand input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer} .steps label:has(:checked),.hand:has(:checked) {background:#5d738426; box-shadow:inset 3px 0 #5d7384}
+.steps label:has(:focus-visible),.hand:has(:focus-visible),.panel label:has(:focus-visible) {outline:2px dashed #5d7384; outline-offset:-2px}
+.steps canvas {justify-self:center; max-width:84px} .steps b {font-weight:500; color:var(--quill)} .steps small {display:block; font-size:15px} .steps i,.may i {display:inline-block; width:12px; height:12px; margin-right:5px; border-radius:50%; vertical-align:-1px}
+/* Values side by side, and siblings. */
+.panel {display:grid; grid-template-rows:auto auto minmax(0, 1fr); gap:10px; min-height:0; padding:14px 16px; overflow-y:auto; background:var(--paper)} .panel p {margin:0} .row {display:flex; flex-wrap:wrap; gap:8px 18px; align-items:end} .row > label:not(.tick) {display:grid; line-height:1.1; gap:3px}
+.row input[type=number] {width:96px; min-height:44px; padding:4px 10px; border:1px solid var(--gold); background:none; color:var(--quill); font:18px Cormorant, serif} .row input[type=range] {width:150px} .tick {display:flex; align-items:center; gap:8px; min-height:44px} .tick input {width:22px; height:22px; margin:0; accent-color:#5d7384}
+.choices {display:grid; grid-auto-rows:max-content; gap:10px; align-content:start; min-height:260px} .choices button,.choices label {position:relative; display:grid; justify-items:center; align-content:center; gap:4px; min-height:44px; padding:8px; border:1px solid #bd995855; color:var(--quill); cursor:pointer} .choices canvas {max-width:100%}
+.choices button.now,.choices label:has(:checked) {border-color:#5d7384; box-shadow:0 0 0 1px #5d7384} .choices input {position:absolute; right:8px; top:8px; width:22px; height:22px; margin:0; accent-color:#5d7384}
+.may {display:flex; flex-wrap:wrap; gap:4px; max-height:98px; overflow-y:auto} .may label {position:relative; display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; border:1px solid var(--gold); color:var(--quill); cursor:pointer} .may input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer} .may label:has(:checked) {background:#5d7384; color:var(--paper)}
+.frame {position:relative; display:grid; min-height:0} #said {min-height:24px}
+.board {position:relative; display:grid; place-items:center; min-height:240px; overflow:hidden; background:var(--paper); cursor:crosshair; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent}
+.board svg {position:absolute; left:50%; top:50%; width:1px; height:1px; overflow:visible; pointer-events:none} .board circle {fill:#fff3e399; stroke:#1c2b47; pointer-events:all; cursor:move} .board polyline {fill:none; stroke:#1c2b4766; stroke-dasharray:3 4}
+.board canvas {position:absolute; inset:0; width:100%; height:100%; pointer-events:none} .board span {opacity:.8; pointer-events:none} .board[data-painted] > span {display:none}
+.buttons {display:flex; flex-wrap:wrap; gap:8px; align-items:center} .buttons select {max-width:186px} .file {position:relative} .file input {position:absolute; inset:0; width:100%; opacity:0; font-size:0; cursor:pointer}
+@media (pointer:coarse) {input[type=range] {height:40px; touch-action:pan-y} label {-webkit-user-select:none; user-select:none}}
+@media (max-width:1180px) {main {grid-template-columns:300px minmax(0, 1fr) 230px; gap:10px} .steps label {grid-template-columns:60px minmax(0, 1fr)} .steps canvas {max-width:60px}}
+/* A tablet held upright, or a phone: the sheet first, then the steps, then the sliders. */
+@media (max-width:900px) {
+  html,body {height:auto} body {background:var(--paper)}
+  main {display:flex; flex-direction:column; gap:0; height:auto; padding:0} .easel {order:-2} .story {order:-1; border-bottom:1px solid var(--gold)} .steps {flex:none; max-height:40svh} .panel {max-height:72svh}
+  .easel {position:sticky; top:0; z-index:1; gap:8px; padding-bottom:8px; background:#e9dcc8} .board {height:clamp(260px, 52svh, 640px); min-height:0}
+  .buttons {gap:6px; padding:0 8px} .easel button,.easel select,.easel .file {padding:4px 10px}
+  .tools {padding-bottom:calc(20px + env(safe-area-inset-bottom))} .sample {max-width:340px}
+  .sliders,.checks {display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:0 24px} .colours {grid-template-columns:repeat(auto-fit, minmax(52px, 1fr))}
+}
+</style>
+<main>
+  <section class="tools" aria-label="Penseln">
+    <div class="head"><h1>Penseln</h1><a href="proofs.html">Prov</a></div>
+    <canvas class="sample" role="img" aria-label="Så målar penseln nu"></canvas>
+    <p class="of" id="of" role="status"></p>
+    <fieldset><legend>Pensel</legend><div class="pick" id="kind"></div></fieldset>
+    <fieldset><legend>Storlek</legend><div class="pick" id="size"></div></fieldset>
+    <fieldset><legend>Vad penseln gör</legend><div class="pick" id="holds"><label>Färg<input type="radio" name="holds" value="paint"></label><label>Täckfärg<input type="radio" name="holds" value="cover"></label><label>Vatten<input type="radio" name="holds" value="water"></label><label>Lyfter<input type="radio" name="holds" value="lift" aria-label="Lyfter bort färg"></label></div></fieldset>
+    <fieldset hidden><legend>Lyfter färg med</legend><div class="pick" id="lift"></div></fieldset>
+    <fieldset><legend id="damps">Hur blött papperet är</legend><div class="pick" id="damp"></div></fieldset>
+    <fieldset><legend>Papperets yta, för hela målningen</legend><div class="pick" id="paper"></div></fieldset>
+    <fieldset><legend>Målarbrädan, för hela målningen</legend><div class="lean">
+      <div class="dial" title="Dra åt det håll dit vattnet ska rinna. I mitten är brädan plan."><i></i></div>
+      <div class="set"><label>Lutar <output></output><input type="range" id="much" min="0" max="90" step="1"></label><label>Vattnet rinner <output></output><input type="range" id="way" min="0" max="360" step="5"></label></div>
+    </div></fieldset>
+    <div class="set sliders"></div>
+    <fieldset><legend>Färg</legend><div class="colours" id="colour"></div></fieldset>
+    <div class="checks">
+      <label><input type="checkbox" id="two">Går över i en andra färg</label>
+    </div>
+    <fieldset hidden><legend>Andra färgen</legend><div class="colours" id="into"></div></fieldset>
+    <div class="checks">
+      <label><input type="checkbox" id="wet">Vått i vått: måla in i det som är blött</label>
+      <label><input type="checkbox" id="tilts" checked>Pennans lutning styr penseln</label>
+    </div>
+    <div class="seed set"><label>Frö, för hela målningen <output></output><input type="range" id="seed" min="1" step="1"></label><button id="fresh">Nytt</button></div>
+    <div class="set"><label>Hur olika handen gör för varje frö <output id="varied"></output><input type="range" id="varies" min="0" max="1" step="0.05"></label></div>
+  </section>
+  <section class="easel" aria-label="Måla">
+    <div class="pick" id="mode"><label>Måla<input type="radio" name="mode" value="paint" checked></label><label>Prova värden<input type="radio" name="mode" value="nudge"></label><label>Syskon<input type="radio" name="mode" value="siblings"></label></div>
+    <div class="frame" data-mode="paint"><div class="board" role="img" aria-label="Rityta"><span>Måla här med mus, finger eller penna</span><svg aria-hidden="true"></svg></div></div>
+    <div class="panel" data-mode="nudge" hidden>
+      <div class="row"><label>Steg<select id="which"></select></label><label>Vad som ändras<select id="knob"></select></label><button type="button" id="finer">Finare steg</button><button type="button" id="rougher">Grövre steg</button></div>
+      <p><span id="means"></span> Tryck på en bild för att ta den och gå vidare därifrån.</p>
+      <div class="choices" id="choices"></div>
+    </div>
+    <div class="panel" data-mode="siblings" hidden>
+      <div class="row"><label>Steg som får skilja sig<span class="may" id="may"></span></label></div>
+      <div class="row"><label><span>Flyttas <output></output></span><input type="range" id="moves" min="0" max="100" step="5" value="100"></label><label><span>Styrka <output></output></span><input type="range" id="strength" min="0" max="60" step="5" value="15"></label><label><span>Färgton <output></output></span><input type="range" id="tone" min="0" max="60" step="2" value="8"></label>
+        <label class="tick"><input type="checkbox" id="fresher" checked>Numret är också fröet</label><label>Från nummer<input type="number" id="from" min="1" value="1" inputmode="numeric"></label><button type="button" id="more">Nästa 24</button><button type="button" id="keep">Spara valda</button><button type="button" id="goon">Måla vidare på den valda</button><button type="button" id="sheet">Spara arket som bild</button></div>
+      <div class="choices" id="family"></div>
+    </div>
+    <div id="said" role="status"></div>
+    <div class="buttons">
+      <button id="undo">Ångra</button><button id="clear">Rensa</button><button id="png">Spara PNG</button><button id="json">Spara JSON</button>
+      <span class="file">Öppna JSON<input type="file" id="open" accept=".json,application/json" aria-label="Öppna JSON"></span>
+      <select id="example" aria-label="Lägg till ett prov"><option value="">Lägg till ett prov</option></select>
+    </div>
+  </section>
+  <section class="story" aria-label="Stegen">
+    <div class="head"><h2>Stegen</h2></div>
+    <label class="hand"><input type="radio" name="step" value="" checked>Hela målningen, och nästa drag</label>
+    <ol class="steps" id="steps"></ol>
+    <label class="tick"><input type="checkbox" id="all">Visa även stegen som kommer efter</label>
+    <button id="out">Ta bort steget</button>
+  </section>
+</main>
+<script type="module">
+import {createBoard} from './board.js'
+import {EXAMPLES} from './examples.js'
+import {draw, frame, picture as painter} from './painter.js'
+import {COLOURS, DAMPS, fromText, hex, keep, kept, LIFTERS, MOST, NAMES, PAPERS, RANGES, rgb, SEEDS, START, toText, wayOf, WHITE} from './settings.js'
+import {describe, firstOf, insert, moved, remove, whole as full} from './steps.js'
+import {createTrials} from './trials.js'
+import {paint} from '../../static/js/brush/brush.js'
+import {KINDS} from '../../static/js/brush/kinds.js'
+import {LIFTS} from '../../static/js/brush/lift.js'
+
+const $ = selector => document.querySelector(selector), say = text => { $('#said').textContent = text }
+const {painting, brush} = kept(), SECOND = '#d79c46'
+// The step that is looked at, or none: then the brush is set for the next stroke.
+// aside is how it was set before a step was chosen.
+let chosen = null, aside = null, name = 'malning'
+const under = () => chosen === null || $('#all').checked ? painting.strokes : painting.strokes.slice(0, chosen + 1)
+const board = createBoard($('.board'), {painting, under, changed: tell, tilts: () => $('#tilts').checked, painted, gleams: () => $('#wet').checked, bare: () => say('Det finns ingen färg att lyfta än.'), brush: () => {
+  const {lift, takes, pigment, cover, colour, into, damp, ends, ...hand} = brush
+  return {...hand, dab: true, ...ends !== null && {ends}, ...lift ? {lift, takes} : {pigment, cover, colour, into, damp}, ...$('#wet').checked && {wet: true}}
+}})
+
+// A new stroke lies on what is shown: last, or right after the step looked at.
+function painted(stroke) {
+  const {pigment, lift} = stroke, at = under().length
+  painting.strokes = insert(painting.strokes, at, stroke)
+  if (chosen !== null) { chosen = at; say(`Nytt steg ${at + 1}.`) }
+  // Water alone is not seen until something runs into it, so that comes next.
+  else if (pigment || lift || $('#wet').checked) say('')
+  else {
+    $('#wet').checked = true
+    say('Här är papperet blött. Nästa drag rinner in i det.')
+  }
+}
+
+// How the brush paints as it is set now, on a strip of paper.
+let waiting = null
+function sample() {
+  waiting = null
+  const canvas = $('.sample'), {clientWidth: w, clientHeight: h} = canvas, scale = Math.min(2, devicePixelRatio)
+  if (!w) return
+  canvas.style.background = brush.cover && !brush.lift ? '#3b4a6b' : ''      // or it would not be seen
+  canvas.width = w * scale
+  canvas.height = h * scale
+  const broad = KINDS[brush.brush].wide(brush.size), edge = Math.min(broad, 50) / 2 + 8, room = Math.max(0, 20 - broad / 4)
+  const line = Array.from({length: 41}, (_, i) => [edge + (w - 2 * edge) * i / 40, h / 2 - room * Math.sin(i / 6.4)])
+  // To lift, there has to be something there.
+  const wash = brush.lift ? [{brush: 'quill', size: 8, lean: 0, water: .8, release: 0, colour: own.paint.colour, press: [1.1, 1.1], line: [[32, h / 2], [w - 32, h / 2]]}] : []
+  const {left, top, w: wide, h: high, data} = paint({...painting, strokes: [...wash, {...brush, pigment: brush.pigment || strong, line}]}, {scale})
+  canvas.getContext('2d').putImageData(new ImageData(data, wide, high), left * scale, top * scale)
+}
+
+// Every change goes to the brush, or to the step that is looked at.
+let again = null
+const soon = () => { again ??= requestAnimationFrame(() => { again = null; board.refresh() }) }
+function set(values) {
+  Object.assign(brush, values)
+  if (chosen !== null) {
+    const put = (at, values) => { painting.strokes = painting.strokes.map((stroke, n) => n === at ? Object.fromEntries(Object.entries({...stroke, ...values}).filter(([, value]) => value !== null)) : stroke) }
+    // How wet the paper is belongs to the first step of a wash.
+    const {damp, ...others} = values
+    if (damp !== undefined) put(firstOf(painting, chosen), {damp})
+    put(chosen, others)
+    soon()
+  }
+  tell()
+}
+
+// --- The steps ---
+let at = null           // the one that the list was last scrolled to
+function choose(n) {
+  if (chosen === null) aside = {...brush}
+  chosen = n
+  const from = n === null ? aside : {...START, lift: null, ...full(painting.strokes[n]), damp: painting.strokes[firstOf(painting, n)].damp ?? 0}
+  for (const key of Object.keys(START)) brush[key] = [from[key] ?? START[key]].flat().length > 1 && key === 'angle' ? from[key][0] : from[key] ?? START[key]
+  if (n !== null) $('#wet').checked = !!painting.strokes[n].wet
+  say('')
+  board.refresh()
+  if (mode() === 'nudge') trials.nudge()
+}
+function list() {
+  const said = describe(painting), rows = $('#steps')
+  while (rows.children.length > said.length) rows.lastChild.remove()
+  while (rows.children.length < said.length) rows.insertAdjacentHTML('beforeend', `<li><em></em><label><canvas width="1" height="1"></canvas><span><b></b><small></small></span><input type="radio" name="step" value="${rows.children.length}"></label></li>`)
+  said.forEach(({wash, first, title, tool, says, colours}, n) => {
+    const row = rows.children[n], text = `<b>${n + 1}. ${colours.map(colour => `<i style="background:rgb(${colour.map(Math.round)})"></i>`).join('')}${title}</b><small>${tool}. ${says}.</small>`
+    if (row.said !== text) row.querySelector('span').innerHTML = row.said = text
+    row.querySelector('em').textContent = first === n ? `Lavering ${wash + 1}` : ''
+    row.querySelector('em').hidden = first !== n
+    row.querySelector('input').checked = n === chosen
+  })
+  $('.hand input').checked = chosen === null
+  if (chosen !== null && at !== chosen) rows.children[chosen]?.scrollIntoView({block: 'nearest'})
+  at = chosen
+  $('#all').disabled = $('#out').disabled = chosen === null
+  thumbs()
+}
+// The sheet after each step, as soon as nothing has changed for a moment, and only
+// those that are in sight.
+let later = null, round = 0
+function thumbs() {
+  clearTimeout(later)
+  later = setTimeout(async () => {
+    const now = ++round, rows = $('#steps'), sees = row => { const a = row.getBoundingClientRect(), b = rows.getBoundingClientRect(); return a.bottom > b.top - 60 && a.top < b.bottom + 60 }, wanted = () => now === round
+    if (!painting.strokes.length || !rows.clientHeight) return
+    const box = frame([await painter(painting, .5, wanted)], 3)
+    if (!wanted()) return
+    const wide = rows.querySelector('canvas').parentElement.clientWidth < 170 ? 60 : 84, scale = Math.min(2, Math.max(.2, 1.5 * wide / (box[2] - box[0])));
+    [...rows.children].forEach((row, n) => {
+      if (sees(row)) painter({...painting, strokes: painting.strokes.slice(0, n + 1)}, scale, wanted).then(painted => { if (wanted()) draw(row.querySelector('canvas'), painted, box, wide, 64) })
+    })
+  }, 260)
+}
+$('#steps').addEventListener('scroll', thumbs, {passive: true})
+$('.story').addEventListener('change', event => { if (event.target.name === 'step') choose(event.target.value === '' ? null : +event.target.value) })
+$('#all').onchange = () => board.refresh()
+$('#out').onclick = () => {
+  painting.strokes = remove(painting.strokes, chosen)
+  choose(painting.strokes.length ? Math.min(chosen, painting.strokes.length - 1) : null)
+  say('Steget är borttaget. De andra är som förut.')
+}
+// Where the step lies, with a ring to move it by.
+function mark() {
+  const svg = $('.board svg'), stroke = chosen === null ? null : painting.strokes[chosen]
+  if (!stroke) return svg.replaceChildren()
+  const [x, y] = stroke.line[stroke.line.length >> 1]
+  if (!svg.children.length) svg.innerHTML = '<polyline/><circle r="9"/>'
+  svg.children[0].setAttribute('points', stroke.line.map(([x, y]) => `${x},${y}`).join(' '))
+  svg.children[1].setAttribute('cx', x)
+  svg.children[1].setAttribute('cy', y)
+}
+$('.board svg').addEventListener('pointerdown', event => {
+  event.stopPropagation()
+  event.preventDefault()
+  const {clientX: x, clientY: y} = event, was = painting.strokes[chosen], at = chosen
+  const move = event => {
+    painting.strokes = painting.strokes.map((stroke, n) => n === at ? moved(was, Math.round(event.clientX - x), Math.round(event.clientY - y)) : stroke)
+    mark()
+    soon()
+  }
+  addEventListener('pointermove', move)
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => removeEventListener('pointermove', move), {once: true})
+})
+
+// --- What the page shows ---
+let strong = brush.pigment || START.pigment
+let lifter = {lift: brush.lift ?? 'damp', takes: brush.lift ? brush.takes : LIFTS.damp.usual.takes}
+const own = {paint: {cover: 0, colour: START.colour, into: null}, cover: {cover: 1, colour: WHITE, into: null}}
+own[brush.cover ? 'cover' : 'paint'] = {cover: brush.cover, colour: brush.colour, into: brush.into}
+const holds = () => brush.lift ? 'lift' : !brush.pigment ? 'water' : brush.cover ? 'cover' : 'paint'
+function tell() {
+  for (const [key, [, , , , unit]] of Object.entries(RANGES)) {
+    const slider = $('#' + key)
+    // The ends are as the sides until something else is said.
+    const value = key === 'ends' ? [brush.ends ?? brush.ragged].flat()[0] : brush[key]
+    slider.value = value
+    slider.previousElementSibling.textContent = String(Math.round(value * 100) / 100).replace('.', ',') + unit
+  }
+  $('#of').textContent = chosen === null ? '' : `Reglagen ändrar steg ${chosen + 1}.`
+  $('#damps').textContent = `Hur blött papperet är${chosen === null || !painting.strokes[chosen] ? '' : `, för hela laveringen (steg ${firstOf(painting, chosen) + 1})`}`
+  for (const radio of document.querySelectorAll('#kind input')) radio.checked = radio.value === brush.brush
+  const {sizes, edge} = KINDS[brush.brush]
+  if ($('#size').dataset.of !== brush.brush) {
+    $('#size').dataset.of = brush.brush
+    $('#size').innerHTML = sizes.map(size => `<label>${size}<input type="radio" name="size" value="${size}" aria-label="Storlek ${size}"></label>`).join('')
+  }
+  for (const radio of document.querySelectorAll('#size input')) radio.checked = +radio.value === brush.size
+  $('#lean').parentElement.hidden = !!edge       // an edge is only turned
+  // A brush that lifts has no paint and no colour, and it gets full instead of empty.
+  const lifts = !!brush.lift
+  for (const [key, gone] of Object.entries({pigment: lifts || !brush.pigment, grain: lifts || !brush.pigment, spatter: lifts, ends: lifts || brush.spatter > 0, cover: lifts || !brush.cover, load: lifts, takes: !lifts, ragged: lifts, rests: lifts, damp: lifts})) $('#' + key).parentElement.hidden = gone
+  $('#release').parentElement.firstChild.textContent = (lifts ? 'Hur fort den blir full' : RANGES.release[0]) + ' '
+  $('#lift').parentElement.hidden = !lifts
+  for (const radio of document.querySelectorAll('#lift input')) radio.checked = radio.value === brush.lift
+  $('#colour').parentElement.hidden = $('#two').closest('.checks').hidden = lifts
+  for (const radio of document.querySelectorAll('#holds input')) radio.checked = radio.value === holds()
+  for (const radio of document.querySelectorAll('#damp input')) radio.checked = Math.abs(radio.value - brush.damp) < .25
+  for (const radio of document.querySelectorAll('#paper input')) radio.checked = radio.value === painting.paper
+  $('#seed').value = painting.seed
+  $('.seed output').textContent = painting.seed
+  $('#varies').value = painting.varies
+  $('#varied').textContent = String(painting.varies).replace('.', ',')
+  const {way, much} = painting.board, far = 50 * Math.sqrt(much / MOST.much), turn = way * Math.PI / 180
+  $('#much').value = much
+  $('#much').previousElementSibling.textContent = much ? `${Math.round(much)}°` : 'inte, den är plan'
+  $('#way').value = way
+  $('#way').previousElementSibling.textContent = `${wayOf(way)}, ${Math.round(way)}°`
+  $('.dial i').style.translate = `${far * Math.cos(turn)}px ${far * Math.sin(turn)}px`
+  $('#two').checked = !!brush.into
+  $('#into').parentElement.hidden = lifts || !brush.into
+  for (const key of ['colour', 'into']) {
+    const now = brush[key] && hex(brush[key]), own = now && !COLOURS[now], free = $(`#${key} .free`)
+    for (const radio of document.querySelectorAll(`#${key} [type=radio]`)) radio.checked = radio.value === now
+    free.classList.toggle('chosen', !!own)
+    if (own) { free.style.setProperty('--colour', now); free.querySelector('input').value = now }
+    else free.style.removeProperty('--colour')
+  }
+  for (const id of ['clear', 'png', 'json']) $('#' + id).disabled = !painting.strokes.length
+  list()
+  mark()
+  remember()
+  keep(painting, chosen === null ? brush : aside)
+  waiting ??= requestAnimationFrame(sample)
+}
+
+for (const [value, name] of Object.entries(NAMES)) $('#kind').insertAdjacentHTML('beforeend', `<label>${name}<input type="radio" name="kind" value="${value}"></label>`)
+$('#kind').onchange = event => set({brush: event.target.value, ...KINDS[event.target.value].usual})
+for (const [value, name] of Object.entries(DAMPS).sort(([a], [b]) => a - b)) $('#damp').insertAdjacentHTML('beforeend', `<label>${name}<input type="radio" name="damp" value="${value}"></label>`)
+$('#damp').onchange = event => set({damp: +event.target.value})
+for (const [value, name] of Object.entries(PAPERS)) $('#paper').insertAdjacentHTML('beforeend', `<label>${name}<input type="radio" name="paper" value="${value}"></label>`)
+// Watercolour and paint that covers have a colour each, since one is for light and
+// one for dark.
+$('#holds').onchange = event => {
+  const next = event.target.value, now = holds()
+  strong = brush.pigment || strong
+  if (own[now]) own[now] = {cover: brush.cover, colour: brush.colour, into: brush.into}
+  if (next === 'lift') set({pigment: strong, ...lifter})
+  else set({lift: null, ...next === 'water' ? {pigment: 0, cover: 0} : {pigment: strong, ...own[next]}})
+}
+for (const [value, name] of Object.entries(LIFTERS)) $('#lift').insertAdjacentHTML('beforeend', `<label>${name}<input type="radio" name="lift" value="${value}"></label>`)
+$('#lift').onchange = event => { lifter = {lift: event.target.value, ...LIFTS[event.target.value].usual}; set(lifter) }
+$('#wet').onchange = event => {
+  say('')
+  if (chosen) painting.strokes = painting.strokes.map((stroke, n) => n === chosen ? {...stroke, wet: event.target.checked} : stroke)
+  board.refresh()
+}
+$('#size').onchange = event => set({size: +event.target.value})
+for (const [key, [label, min, max, step]] of Object.entries(RANGES)) {
+  $('.sliders').insertAdjacentHTML('beforeend', `<label>${label} <output></output><input type="range" id="${key}" min="${min}" max="${max}" step="${step}"></label>`)
+  $('#' + key).oninput = event => set({[key]: +event.target.value})
+}
+for (const key of ['colour', 'into']) {
+  for (const [value, name] of Object.entries(COLOURS)) {
+    $('#' + key).insertAdjacentHTML('beforeend', `<label class="colour" title="${name}" style="--colour:${value}"><i></i><input type="radio" name="${key}" value="${value}" aria-label="${name}"></label>`)
+  }
+  $('#' + key).insertAdjacentHTML('beforeend', '<label class="colour free" title="Egen färg"><i></i><input type="color" aria-label="Egen färg"></label>')
+  $('#' + key).addEventListener('input', event => set({[key]: rgb(event.target.value)}))
+}
+$('#two').onchange = event => set({into: event.target.checked ? rgb(SECOND) : null})
+$('#seed').max = SEEDS
+// What is the same for all of the painting.
+const whole = values => { Object.assign(painting, values); soon() }
+$('#seed').oninput = event => whole({seed: +event.target.value})
+$('#varies').oninput = event => whole({varies: +event.target.value})
+$('#paper').onchange = event => whole({paper: event.target.value})
+$('#fresh').onclick = () => whole({seed: 1 + Math.floor(Math.random() * SEEDS)})
+for (const key of ['much', 'way']) $('#' + key).oninput = event => whole({board: {...painting.board, [key]: +event.target.value}})
+// The dial is the board from above, with a ball on it: it is pushed the way the
+// water is to run. Near the middle, where most of the use is, it is finer.
+$('.dial').onpointerdown = $('.dial').onpointermove = event => {
+  if (!event.buttons) return
+  $('.dial').setPointerCapture(event.pointerId)
+  const box = $('.dial').getBoundingClientRect(), x = event.clientX - box.left - box.width / 2, y = event.clientY - box.top - box.height / 2, part = Math.min(1, Math.hypot(x, y) / 50), much = part < .08 ? 0 : Math.round(MOST.much * part ** 2)
+  whole({board: {way: much ? Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360 / 5) * 5 % 360 : painting.board.way, much}})
+}
+
+// --- Back again ---
+// What the painting has been, to go back to: anything that was done can be undone.
+// While a slider is drawn it is one change.
+const past = [], FAR = 80
+let lately = 0, how = 0
+function remember() {
+  const text = JSON.stringify(painting), now = performance.now(), many = painting.strokes.length
+  if (text === past.at(-1)) return
+  if (now - lately < 700 && many === how && past.length > 1) past.pop()
+  past.push(text)
+  if (past.length > FAR) past.shift()
+  lately = now
+  how = many
+  $('#undo').disabled = past.length < 2
+}
+$('#undo').onclick = () => {
+  past.pop()
+  lately = 0
+  put(JSON.parse(past.at(-1)))
+  say('')
+}
+// Another painting on the easel, or the same one changed.
+function put(next, free = false) {
+  const {seed, varies, paper, board: leans, strokes} = next
+  Object.assign(painting, {seed, varies, paper, board: leans, strokes})
+  choose(free || chosen === null || !strokes.length ? null : Math.min(chosen, strokes.length - 1))
+  if (mode() === 'nudge') trials.nudge()
+  if (mode() === 'siblings') trials.siblings()
+}
+$('#clear').onclick = () => { put({...painting, strokes: []}, true); trials.forget(); say('Rensat. Ångra tar tillbaka det.') }
+
+// --- Values side by side, and siblings ---
+const mode = () => $('#mode :checked').value
+const trials = createTrials({painting, chosen: () => chosen, choose, say, name: () => name, save: (what, download) => save(what instanceof Blob ? what : new Blob([toText(what)], {type: 'application/json'}), download), take(next, free) {
+  lately = 0
+  put(next, free)
+  if (free) { $('#mode [value=paint]').checked = true; show() }
+}})
+function show() {
+  for (const part of document.querySelectorAll('[data-mode]')) part.hidden = part.dataset.mode !== mode()
+  say('')
+  if (mode() === 'nudge') { if (chosen === null && painting.strokes.length) choose(painting.strokes.length - 1); else trials.nudge() }
+  if (mode() === 'siblings') trials.siblings()
+}
+$('#mode').onchange = show
+
+function save(blob, download) {
+  const link = Object.assign(document.createElement('a'), {download, href: URL.createObjectURL(blob)})
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+  say(`Sparat som ${download}.`)
+}
+// The painting alone, three pixels a px, with no more round it than it needs.
+export async function picture(scale = 3) {
+  const painted = paint(painting, {scale})
+  if (!painted) return null
+  const {w, h, data} = painted, box = [w, h, -1, -1]
+  for (let i = 3, k = 0; i < data.length; i += 4, k++) if (data[i] > 2) {
+    const x = k % w, y = (k - x) / w
+    box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y)
+  }
+  if (box[2] < 0) return null
+  const canvas = Object.assign(document.createElement('canvas'), {width: box[2] - box[0] + 1, height: box[3] - box[1] + 1})
+  canvas.getContext('2d').putImageData(new ImageData(data, w, h), -box[0], -box[1])
+  return new Promise(done => canvas.toBlob(done))
+}
+$('#png').onclick = async () => { const blob = await picture(); blob ? save(blob, `${name}-${painting.seed}.png`) : say('Det finns ingen färg att spara.') }
+$('#json').onclick = () => save(new Blob([toText(painting)], {type: 'application/json'}), `${name}-${painting.seed}.json`)
+$('#open').onchange = async event => {
+  const [file] = event.target.files
+  event.target.value = ''
+  if (!file) return
+  try {
+    const next = fromText(await file.text())
+    name = file.name.replace(/(-\d+)?\.json$/i, '')
+    trials.forget()
+    put(next, true)
+    say(`Öppnade ${file.name}.`)
+  } catch { say('Filen är ingen målning.') }
+}
+for (const [value, [label]] of Object.entries(EXAMPLES)) $('#example').add(new Option(label, value))
+$('#example').onchange = event => {
+  // With the decimals of a saved painting, to be the same when it is opened.
+  const more = fromText(toText({seed: 1, strokes: EXAMPLES[event.target.value][1](painting.seed, brush)})).strokes
+  event.target.value = ''
+  trials.forget()
+  put({...painting, strokes: more.reduce((strokes, stroke) => insert(strokes, strokes.length, stroke), painting.strokes)}, true)
+}
+addEventListener('resize', () => { waiting ??= requestAnimationFrame(sample) })
+tell()
+board.refresh()
+window.tool = {painting, brush, picture, toText, fromText, put, choose}
+window.ready = true
+</script>
+</html>

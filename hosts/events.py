@@ -4,7 +4,7 @@ from django.utils.text import capfirst
 from audit.models import Event
 from rsvp.models import Guest
 
-from .models import Card
+from .models import Invitation
 
 # kind: (short name for the filter, what happened)
 KINDS = {
@@ -12,19 +12,22 @@ KINDS = {
     'rsvp.changed': ('Ändrade svar', 'Ändrat svar'),
     'rsvp.link_sent': ('Länk igen', 'Länken skickad igen'),
     'rsvp.link_replaced': ('Bytta länkar', 'Bytte personlig länk'),
+    'rsvp.places_given': ('Extra platser', 'Ändrade antalet extra platser'),
+    'rsvp.waiting_ended': ('Avbrutna adressbyten', 'Väntar inte längre på en ny mejladress: ett annat svar vill ha den'),
     'rsvp.duplicate': ('Dubbla svar', 'Svarade igen med samma adress'),
     'hosts.logged_in': ('Inloggningar', 'Loggade in'),
-    'hosts.cards_added': ('Tillagda kort', 'Lade till kort'),
-    'hosts.card_changed': ('Ändrade kort', 'Ändrade ett kort'),
-    'hosts.card_removed': ('Borttagna kort', 'Tog bort ett kort'),
-    'hosts.match_added': ('Ihopkopplingar', 'Kopplade ett svar till ett kort'),
+    'hosts.invitations_added': ('Tillagda inbjudningar', 'Lade till inbjudningar'),
+    'hosts.invitation_changed': ('Ändrade inbjudningar', 'Ändrade en inbjudan'),
+    'hosts.invitation_removed': ('Borttagna inbjudningar', 'Tog bort en inbjudan'),
+    'hosts.match_added': ('Ihopkopplingar', 'Kopplade ett svar till en inbjudan'),
     'hosts.match_removed': ('Ångrade ihopkopplingar', 'Ångrade en koppling'),
     'hosts.suggestion_dismissed': ('Avfärdade förslag', 'Avfärdade ett förslag'),
 }
 # Names of the facts services.change writes in details['fields'].
 FIELDS = {
-    'email': 'mejl', 'pending_email': 'ny mejladress väntar', 'message': 'meddelande', 'guest': 'ny person',
-    'name': 'namn', 'status': 'vem som kommer', 'meal': 'mat', 'diet': 'specialkost', 'bus': 'buss',
+    'email': 'mejl', 'pending_email': 'ny mejladress väntar', 'message': 'meddelande', 'link_key': 'ny personlig länk',
+    'guest': 'ny person', 'extra_places': 'extra platser',
+    'name': 'namn', 'status': 'vem som kommer', 'meal': 'mat', 'diet': 'specialkost', 'allergies': 'allergier', 'bus': 'buss',
     'kind': 'spädbarn', 'is_contact': 'kontaktperson',
 }
 
@@ -51,8 +54,8 @@ def _people(events):
 
 
 def _names(events):
-    """{(subject_type, subject_id): name} for the replies and cards mentioned."""
-    ids = {'rsvp.submission': set(), 'hosts.card': set()}
+    """{(subject_type, subject_id): name} for the replies and invitations mentioned."""
+    ids = {'rsvp.submission': set(), 'hosts.invitation': set()}
     for event in events:
         if event.subject_type in ids and event.subject_id.isdecimal():
             ids[event.subject_type].add(int(event.subject_id))
@@ -60,9 +63,9 @@ def _names(events):
     if ids['rsvp.submission']:
         for guest in Guest.objects.filter(submission_id__in=ids['rsvp.submission'], is_contact=True):
             names['rsvp.submission', str(guest.submission_id)] = guest.name
-    if ids['hosts.card']:
-        for card in Card.objects.filter(pk__in=ids['hosts.card']):
-            names['hosts.card', str(card.pk)] = card.names
+    if ids['hosts.invitation']:
+        for invitation in Invitation.objects.filter(pk__in=ids['hosts.invitation']):
+            names['hosts.invitation', str(invitation.pk)] = invitation.names
     return names
 
 

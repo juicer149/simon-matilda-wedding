@@ -10,33 +10,38 @@ from protection.code import has_code
 
 register = template.Library()
 
-# The program's stalk, one value per event: where the flower sits beside it,
-# how it leans, and where the stalk passes. An uneven line, drawn by hand.
-OFFSETS = (-6, 13, -15, 2, -12, 13)
-LEANS = (-15, 32, -38, 8, -27, 34)
-STEMS = (22, 25, 31, 30, 26, 24)
-DRIFTS = (11, -12, 8, -9, 12)
+# The programme's stalk, one value per event. An uneven line, drawn by hand:
+# each piece runs to the middle of the next row and starts where the last ended.
+BRANCHES = (
+    'M22 0C22 33 36 67 25 100', 'M25 0C16 32 19 67 31 100', 'M31 0C42 32 37 63 30 100',
+    'M30 0C30 33 17 67 26 100', 'M26 0C32 33 37 65 24 100', 'M24 0C24 32 19 53 24 72Q28 90 35 100',
+)
+# The twig to the flower (none where it sits on the stalk itself), how far
+# the flower stands from the middle, and which side it shows (bloom.html).
+SHOOTS = ('', 'M25 29Q25 21 33 10', 'M31 29Q31 21 12 10', 'M30 29Q30 21 19 10', '', 'M24 29Q24 21 39 10')
+SHIFTS = (-6, 5, -16, -9, -2, 11)
+FLOWERS = ('face', 'half', 'side', 'half', 'face', 'side')
+# A small leaf on some of the twigs: its size and angle.
+LEAFLETS = (None, (13, -12), (12, 98), None, None, (14, -12))
 # The order of the paintings in images/program.webp, three to a row.
 PAINTINGS = ('church', 'bus', 'toast', 'dine', 'party', 'night')
 
 
 @register.inclusion_tag('partials/stalk.html')
-def stalk(order, is_last):
-    """The stalk from this event to the next, and the shoot to its flower."""
-    place = order % len(OFFSETS)
-    x, tip = STEMS[place], 28 + OFFSETS[place]
-    if is_last or place == len(DRIFTS):
-        branch = f'M{x} 0 C{x} 32 19 53 24 72 Q28 90 35 100'
-    else:
-        end = STEMS[place + 1]
-        branch = f'M{x} 0 C {x} 35 {end + DRIFTS[place]} 57 {end} 100'
-    return {'branch': branch, 'shoot': f'M{x} 29 Q {x} 21 {tip} 10' if order and tip != x else ''}
+def stalk(order):
+    """The stalk from this event to the next, and the twig to its flower."""
+    place = order % len(BRANCHES)
+    return {'branch': BRANCHES[place], 'shoot': SHOOTS[place], 'leaflet': LEAFLETS[place]}
 
 
 @register.simple_tag
-def flower_place(order):
-    place = order % len(OFFSETS)
-    return format_html('--shift:{}px;--lean:{}deg', OFFSETS[place], LEANS[place])
+def flower_shift(order):
+    return format_html('--shift:{}px', SHIFTS[order % len(SHIFTS)])
+
+
+@register.filter
+def flower_view(order):
+    return FLOWERS[order % len(FLOWERS)]
 
 
 @register.simple_tag

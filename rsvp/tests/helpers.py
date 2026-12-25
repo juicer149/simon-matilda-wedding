@@ -1,3 +1,4 @@
+from dataclasses import replace
 from unittest.mock import patch
 
 from django.conf import settings
@@ -6,11 +7,11 @@ from django.urls import reverse
 from django.utils import timezone
 
 from rsvp import services
-from rsvp.models import Guest
-from rsvp.services import Party, Person
+from rsvp.datatypes import Kind, Party, Person, Status
+from rsvp.selectors import person_of
 
-COMING, NOT_COMING = Guest.Status.COMING, Guest.Status.NOT_COMING
-INFANT = Guest.Kind.INFANT
+COMING, NOT_COMING = Status.COMING, Status.NOT_COMING
+INFANT = Kind.INFANT
 
 
 def adult(name='Astrid Exempel', **fields):
@@ -23,6 +24,10 @@ def contact(name='Astrid Exempel', **fields):
 
 def infant(name='Maja Testberg', **fields):
     return Person(**{'name': name, 'status': COMING, 'kind': INFANT, **fields})
+
+
+def as_saved(guest, **changes):
+    return replace(person_of(guest), **changes)
 
 
 def party(*people, email='astrid@example.se', message=''):
@@ -57,11 +62,11 @@ def as_form(submission, **changes):
     }
     for i, guest in enumerate(guests):
         kind = 'contact' if guest.is_contact else 'infant' if guest.kind == INFANT else 'guest'
-        data |= row(i, kind, guest_id=guest.pk, status='coming' if guest.is_contact else guest.status, name=guest.name, diet=guest.diet)
+        data |= row(i, kind, guest_id=guest.pk, status='coming' if guest.is_contact else guest.status, name=guest.name, allergies=list(guest.allergies), diet=guest.diet)
         if guest.meal:
             data[f'guests-{i}-meal'] = guest.meal
-        if guest.bus:
-            data[f'guests-{i}-bus'] = 'on'
+        if kind != 'infant':    # two radios, own transport is the empty one
+            data[f'guests-{i}-bus'] = 'on' if guest.bus else ''
     return {**data, **changes}
 
 

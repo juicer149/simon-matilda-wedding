@@ -39,11 +39,26 @@ async function paintIn() {
     }
   }
   state('ready')
+  fetchAhead()
+  if (wanted) enter(wanted)
 }
 
-let leaving = false
+// The form's modules, fetched while the card is looked at, so that the form
+// does not have to wait for them on blank paper. They only define things: its
+// own main.js puts them to use.
+const fetchAhead = () => Promise.allSettled([
+  import('./rsvp.js'), import('./navigation.js'), import('./field-view.js'), import('./maps.js'),
+  import('./home.js'), import('./info.js'), import('./program.js'),
+])
+
+// A tap while the card is still being painted is kept until it is done.
+let leaving = false, wanted = null
 async function enter(url) {
-  if (leaving || root.dataset.card !== 'ready') return
+  if (leaving) return
+  if (root.dataset.card !== 'ready') {
+    wanted = url
+    return
+  }
   leaving = true
   if (!reduced.matches) {
     const dissolve = await prepared
@@ -84,6 +99,7 @@ addEventListener('resize', () => {
 addEventListener('pageshow', event => {
   if (!event.persisted) return
   leaving = false
+  wanted = null
   delete root.dataset.card
   paintIn()
 })

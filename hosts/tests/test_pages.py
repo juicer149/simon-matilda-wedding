@@ -10,8 +10,8 @@ from django.urls import reverse
 
 from audit.models import Event, PageView
 from hosts import events
-from hosts.demo import add_cards
-from hosts.models import Card, Match
+from hosts.demo import add_invitations
+from hosts.models import Invitation, Match
 from rsvp import selectors
 
 from .helpers import HostCase, reply
@@ -22,8 +22,8 @@ HOSTILE = '=HYPERLINK("x")<script>alert(1)</script>'
 class AccessTests(HostCase):
     def test_every_page_wants_a_login(self):
         self.client.logout()
-        pages = [('guests', ()), ('reply', (1,)), ('edit_reply', (1,)), ('export', ()), ('cards', ()), ('log', ())]
-        posts = [('edit_reply', (1,)), ('replace_link', (1,)), ('add_cards', ()), ('change_card', (1,)), ('remove_card', (1,)),
+        pages = [('guests', ()), ('reply', (1,)), ('edit_reply', (1,)), ('export', ()), ('invitations', ()), ('log', ())]
+        posts = [('edit_reply', (1,)), ('replace_link', (1,)), ('add_invitations', ()), ('change_invitation', (1,)), ('remove_invitation', (1,)),
                  ('add_match', ()), ('remove_match', (1,)), ('dismiss_match', ())]
         for method, names in (('get', pages), ('post', posts)):
             for name, args in names:
@@ -33,11 +33,11 @@ class AccessTests(HostCase):
                     self.assertRedirects(response, f'{reverse("hosts:login")}?next={address}', fetch_redirect_response=False)
 
     def test_changes_are_posts_with_csrf(self):
-        self.assertEqual(self.client.get(reverse('hosts:add_cards')).status_code, 405)
+        self.assertEqual(self.client.get(reverse('hosts:add_invitations')).status_code, 405)
         client = self.client_class(enforce_csrf_checks=True)
         client.force_login(self.host, backend='django.contrib.auth.backends.ModelBackend')
-        self.assertEqual(client.post(reverse('hosts:add_cards'), {'lines': 'Anna Berg'}).status_code, 403)
-        self.assertFalse(Card.objects.exists())
+        self.assertEqual(client.post(reverse('hosts:add_invitations'), {'lines': 'Anna Berg'}).status_code, 403)
+        self.assertFalse(Invitation.objects.exists())
 
 
 class GuestTests(HostCase):
@@ -65,6 +65,24 @@ class GuestTests(HostCase):
         totals = self.totals()
         self.assertEqual((totals['kommer'], totals['kött'], totals['fisk'], totals['på bussen'], totals['med specialkost']), (3, 1, 1, 1, 1))
         self.assertEqual(self.totals('?mat=fish')['kommer'], 1)
+
+    def test_chosen_allergies_count_as_special_food_and_are_shown(self):
+        reply({'name': 'Vera Val', 'allergies': ['nuts', 'lactose']}, {'name': 'Bo Both', 'allergies': ['nuts'], 'diet': 'kiwi'},
+              {'name': 'Nej Val', 'status': 'not_coming', 'allergies': ['nuts', 'shellfish']}, email='val@example.se')
+        self.assertEqual(self.names('?kost=ja'), ['Bo Both', 'Vera Val', 'Östen Test'])
+        self.assertEqual((self.totals()['med specialkost'], selectors.counts()['diet']), (3, 3))
+        self.assertEqual({guest.name for guest in selectors.diet_list()}, {'Bo Both', 'Vera Val', 'Östen Test'})
+        response = self.client.get(reverse('hosts:guests'))
+        self.assertEqual({total['label']: total['number'] for total in response.context['allergy_totals']},
+                         {'gluten/celiaki': 0, 'laktos': 1, 'nötter': 2, 'skaldjur': 0, 'med egen text': 2})
+        for text in ('Laktos, Nötter', 'Nötter, kiwi'):
+            self.assertContains(response, text)
+        content = self.client.get(reverse('hosts:export') + '?q=val@').content.decode()
+        for cell in ('"Laktos, Nötter"', '"Nötter, kiwi"'):
+            self.assertIn(cell, content)
+        self.assertNotIn('Skaldjur', content)     # who stays at home orders no food
+        submission = self.client.get(reverse('hosts:guests') + '?q=vera').context['rows'][0]['submission']
+        self.assertContains(self.client.get(reverse('hosts:reply', args=[submission.pk])), 'Laktos, Nötter')
 
     def test_the_totals_agree_with_the_rsvp_lists(self):
         reply({'name': 'Stannar Hemma', 'status': 'not_coming', 'meal': 'veg', 'bus': True, 'diet': 'ägg'},
@@ -102,8 +120,11 @@ class GuestTests(HostCase):
         count()
         before = count()
         for number in range(10):
-            reply(f'Gäst {number}')
+            reply({'name': f'Gäst {number}', 'allergies': ['nuts']})
         self.assertEqual(count(), before)
+        with CaptureQueriesContext(connection) as queries:
+            self.client.get(reverse('hosts:export'))
+        self.assertEqual(sum('rsvp_guestallergy' in query['sql'] for query in queries), 1)
 
     def test_hostile_names_are_text(self):
         reply({'name': HOSTILE, 'diet': '@SUM(1)'}, {'name': '+46 Test', 'status': 'not_coming'})
@@ -123,38 +144,38 @@ class GuestTests(HostCase):
         self.assertEqual(content.splitlines()[1:], ['"Erik Berg";"Kommer inte";"";"";"";"";"Anna Berg"'])
 
 
-class CardTests(HostCase):
+class InvitationTests(HostCase):
     def post(self, name, *args, **data):
         return self.client.post(reverse(f'hosts:{name}', args=args), data, follow=True)
 
     def overview(self):
-        return self.client.get(reverse('hosts:cards')).context
+        return self.client.get(reverse('hosts:invitations')).context
 
     def test_pasting_skips_what_is_there(self):
-        self.post('add_cards', lines='Anna Berg, Erik Berg\n\nLiv Ek')
-        response = self.post('add_cards', lines='erik berg och anna berg\nNy Person\nNy  person')
-        self.assertContains(response, '1 nya kort. 2 fanns redan.')
-        self.assertEqual(Card.objects.count(), 3)
-        self.assertEqual([event.details for event in Event.objects.filter(kind='hosts.cards_added')], [{'count': 1}, {'count': 2}])
+        self.post('add_invitations', lines='Anna Berg, Erik Berg\n\nLiv Ek')
+        response = self.post('add_invitations', lines='erik berg och anna berg\nNy Person\nNy  person')
+        self.assertContains(response, '1 nya inbjudningar. 2 fanns redan.')
+        self.assertEqual(Invitation.objects.count(), 3)
+        self.assertEqual([event.details for event in Event.objects.filter(kind='hosts.invitations_added')], [{'count': 1}, {'count': 2}])
 
-    def test_a_card_can_be_changed_and_removed(self):
-        self.post('add_cards', lines='Anna Berg\nLiv Ek')
-        card = Card.objects.get(names='Anna Berg')
-        self.assertContains(self.post('change_card', card.pk, names='liv ek'), 'ändrades inte')
-        self.post('change_card', card.pk, names='Anna Bergh')
-        self.post('remove_card', card.pk)
-        self.assertEqual([c.names for c in Card.objects.all()], ['Liv Ek'])
-        self.assertEqual(Event.objects.get(kind='hosts.card_removed').subject_id, str(card.pk))
+    def test_a_invitation_can_be_changed_and_removed(self):
+        self.post('add_invitations', lines='Anna Berg\nLiv Ek')
+        invitation = Invitation.objects.get(names='Anna Berg')
+        self.assertContains(self.post('change_invitation', invitation.pk, names='liv ek'), 'ändrades inte')
+        self.post('change_invitation', invitation.pk, names='Anna Bergh')
+        self.post('remove_invitation', invitation.pk)
+        self.assertEqual([c.names for c in Invitation.objects.all()], ['Liv Ek'])
+        self.assertEqual(Event.objects.get(kind='hosts.invitation_removed').subject_id, str(invitation.pk))
         self.assertNotIn('Anna', str(list(Event.objects.values('details'))))
 
     def test_confirming_and_undoing_a_suggestion(self):
         submission = reply('Asa Lind')
-        self.post('add_cards', lines='Åsa Lind\nUtan Svar')
-        card = Card.objects.get(names='Åsa Lind')
+        self.post('add_invitations', lines='Åsa Lind\nUtan Svar')
+        invitation = Invitation.objects.get(names='Åsa Lind')
         before = self.overview()
         self.assertEqual((len(before['answered']), len(before['suggested']), len(before['waiting']), len(before['loose'])), (0, 1, 1, 1))
-        self.post('add_match', card=card.pk, submission=submission.pk)
-        self.post('add_match', card=card.pk, submission=submission.pk)
+        self.post('add_match', invitation=invitation.pk, submission=submission.pk)
+        self.post('add_match', invitation=invitation.pk, submission=submission.pk)
         after = self.overview()
         self.assertEqual((len(after['answered']), len(after['suggested']), len(after['loose'])), (1, 0, 0))
         self.post('remove_match', Match.objects.get().pk)
@@ -164,32 +185,32 @@ class CardTests(HostCase):
         self.assertEqual(Event.objects.filter(kind='hosts.match_removed').count(), 1)
 
     def test_bad_ids_are_not_found(self):
-        for card in ('x', '9' * 30, '9' * 5000):
-            self.assertEqual(self.post('add_match', card=card, submission='1').status_code, 404)
+        for invitation in ('x', '9' * 30, '9' * 5000):
+            self.assertEqual(self.post('add_match', invitation=invitation, submission='1').status_code, 404)
 
     def test_odd_lines(self):
-        self.assertContains(self.post('add_cards', lines='An\0na Berg\n' + 'Lång ' * 100), 'Raden är för lång')
-        self.assertEqual(Card.objects.get().names, 'Anna Berg')
+        self.assertContains(self.post('add_invitations', lines='An\0na Berg\n' + 'Lång ' * 100), 'Raden är för lång')
+        self.assertEqual(Invitation.objects.get().names, 'Anna Berg')
 
     def test_a_no_ends_a_match_by_name_until_linked_by_hand(self):
         submission = reply('Anna Berg')
-        self.post('add_cards', lines='Anna Berg')
-        card = Card.objects.get()
-        self.assertContains(self.client.get(reverse('hosts:cards')), 'Stämmer inte')
-        self.post('dismiss_match', card=card.pk, submission=submission.pk)
+        self.post('add_invitations', lines='Anna Berg')
+        invitation = Invitation.objects.get()
+        self.assertContains(self.client.get(reverse('hosts:invitations')), 'Stämmer inte')
+        self.post('dismiss_match', invitation=invitation.pk, submission=submission.pk)
         after = self.overview()
         self.assertEqual((len(after['answered']), len(after['suggested']), len(after['waiting']), len(after['loose'])), (0, 0, 1, 1))
-        self.post('add_match', card=card.pk, submission=submission.pk)
+        self.post('add_match', invitation=invitation.pk, submission=submission.pk)
         self.assertEqual(len(self.overview()['answered']), 1)
 
-    def test_hostile_card_names_are_text(self):
-        self.post('add_cards', lines='<img src=x onerror=alert(1)>')
-        self.assertNotContains(self.client.get(reverse('hosts:cards')), '<img src=x')
+    def test_hostile_invitation_names_are_text(self):
+        self.post('add_invitations', lines='<img src=x onerror=alert(1)>')
+        self.assertNotContains(self.client.get(reverse('hosts:invitations')), '<img src=x')
 
-    def test_demo_cards(self):
+    def test_demo_invitations(self):
         names = ['Alva', 'Bo', 'Cleo', 'Dag', 'Ebba', 'Frans', 'Greta', 'Hugo', 'Iris', 'Jack', 'Kajsa', 'Loke']
         submissions = [reply(f'{name} {name[::-1].title()}ström') for name in names]
-        add_cards(submissions)
+        add_invitations(submissions)
         context = self.overview()
         self.assertTrue(context['answered'] and context['suggested'] and context['waiting'] and context['loose'])
 

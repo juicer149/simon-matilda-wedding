@@ -34,7 +34,7 @@ Besluten som har tagits därefter:
 - **Den som får förhinder** markeras "kommer inte" och raderas aldrig. Faller kontaktpersonen bort tar nästa vuxna över, med samma mejladress.
 - **Spädbarn** har varken matval eller bussplats. Andra barn är inte bjudna. Paret kan lägga till undantag.
 - **Parets egna sidor** ersätter Django admin, med två konton med samma rättigheter.
-- **Gästlistan** har en rad per kort. Exakta namn prickas av automatiskt, liknande namn godkänns av paret.
+- **Gästlistan** har en rad per inbjudan (`Invitation`). Exakta namn prickas av automatiskt, liknande namn godkänns av paret.
 - **Nedräkningen** går till vigseln 12.30. Därefter ska Hem bli ett gemensamt bildflöde.
 - **Ingen språkväxlare.** Alla gäster kan svenska.
 - `/osa/` leder till `/kod/` tills webbläsaren har fått gästkoden, i fältet eller genom QR-kodens adress `/osa/<koden>/`. Reglerna står i `protection/__init__.py` och vem som ser vad i `website/access.py`.

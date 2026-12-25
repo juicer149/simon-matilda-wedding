@@ -1,0 +1,31 @@
+/* The guests' pages lie on one sheet of watercolour paper: a painting of its
+   own at the head and foot of each (tools/brush/families/paper/backgrounds), a
+   clear layer of the sheet's light and shade over everything, and the page's
+   own colour (--tint) for what rests on it: fields, lines and the washes behind
+   text. A page is told by its data-page; the hosts' own pages have none and
+   keep their look. */
+html:has([data-page]), html:has([data-page]) body {background:#fefbf5}
+.page:has([data-page]) {
+  background:var(--top, none) center top / max(100%, 390px) auto no-repeat, var(--foot, none) center bottom / max(100%, 390px) auto no-repeat, #fefbf5;
+  background-blend-mode:multiply;
+  position:relative;
+  isolation:isolate;      /* the old paint lies between the paper and the text */
+  --hairline:color-mix(in srgb, var(--tint-line) 45%, transparent);
+  --rule:linear-gradient(90deg, transparent, var(--tint-line));
+}
+.page:has([data-page="home"]) {--top:url(../images/paper/home-top.webp); --foot:url(../images/paper/home-foot.webp); --tint:rgb(207, 156, 110); --tint-line:rgb(188, 130, 78)}
+.page:has([data-page="program"]) {--top:url(../images/paper/program-top.webp); --foot:url(../images/paper/program-foot.webp); --tint:rgb(207, 157, 110); --tint-line:rgb(188, 131, 78)}
+.page:has([data-page="info"]) {--top:url(../images/paper/info-top.webp); --foot:url(../images/paper/info-foot.webp); --tint:rgb(207, 161, 110); --tint-line:rgb(188, 136, 78)}
+.page:has([data-page="rsvp"]), .page:has([data-page="closed"]) {--top:url(../images/paper/rsvp-top.webp); --foot:url(../images/paper/rsvp-foot.webp); --tint:rgb(207, 158, 110); --tint-line:rgb(188, 132, 78)}
+.page:has(.not-you) {--top:url(../images/paper/mine-top.webp); --foot:url(../images/paper/mine-foot.webp); --tint:rgb(207, 154, 110); --tint-line:rgb(188, 128, 78)}
+.page:has([data-page="code"]) {--top:url(../images/paper/code-top.webp); --foot:url(../images/paper/code-foot.webp); --tint:rgb(207, 164, 110); --tint-line:rgb(188, 139, 78)}
+.page:has([data-page="recover"]) {--top:url(../images/paper/recover-top.webp); --foot:url(../images/paper/recover-foot.webp); --tint:rgb(207, 156, 110); --tint-line:rgb(188, 130, 78)}
+.page:has([data-page="new-address"]) {--top:url(../images/paper/address-top.webp); --foot:url(../images/paper/address-foot.webp); --tint:rgb(207, 154, 110); --tint-line:rgb(188, 128, 78)}
+.page:has([data-page="receipt"]) {--top:url(../images/paper/receipt-top.webp); --foot:url(../images/paper/receipt-foot.webp); --tint:rgb(207, 149, 110); --tint-line:rgb(188, 122, 78)}
+.page:has([data-page="login"]) {--top:url(../images/paper/login-top.webp); --foot:url(../images/paper/login-foot.webp); --tint:rgb(207, 167, 110); --tint-line:rgb(188, 143, 78)}
+/* The last page's paintings, fading (repaint.js). */
+.old-paint {position:absolute; inset:0 0 auto; z-index:-1; pointer-events:none}
+/* The paper lies over the paint too, so that everything has the same surface.
+   It follows the page and catches no press. */
+body:has([data-page]) {position:relative}
+body:has([data-page])::after {content:""; position:absolute; inset:0; z-index:50; pointer-events:none; background:url(../images/paper/surface.avif) center top / 360px auto repeat}

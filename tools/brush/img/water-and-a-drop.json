@@ -1,0 +1,7 @@
+{"seed": 5, "strokes": [
+{"brush":"quill","size":4.5,"lean":0,"water":1,"pigment":0,"load":2,"release":0.1,"press":[0.8,1,1,0.8],"colour":[62,102,130],"line":[[-70,-20],[0,-19],[70,-20]]},
+{"brush":"quill","size":4.5,"lean":0,"water":1,"pigment":0,"load":2,"release":0.1,"press":[0.8,1,1,0.8],"colour":[62,102,130],"line":[[-70,0],[0,1],[70,0]],"wet":true},
+{"brush":"quill","size":4.5,"lean":0,"water":1,"pigment":0,"load":2,"release":0.1,"press":[0.8,1,1,0.8],"colour":[62,102,130],"line":[[-70,20],[0,21],[70,20]],"wet":true,"rests":0.3},
+{"size":7,"dab":true,"water":0.8,"pigment":1.5,"load":1.5,"wet":true,"colour":[180,98,90],"line":[[-34,-2]]},
+{"size":5,"dab":true,"water":0.8,"pigment":1.5,"load":1.5,"wet":true,"colour":[62,102,130],"line":[[36,5]]}
+]}

@@ -2,5 +2,4 @@
   <a href="{% url 'program' %}" data-view="program"{% if current_page == 'program' %} aria-current="page"{% endif %}>Program</a>
   <a href="{% url 'info' %}" data-view="info"{% if current_page == 'info' %} aria-current="page"{% endif %}>Bra att veta</a>
   {% if rsvp_page %}<a href="{% url rsvp_page %}" data-view="rsvp"{% if current_page == 'rsvp' %} aria-current="page"{% endif %}>{% if rsvp_page == 'my_rsvp' %}Mitt OSA{% else %}OSA{% endif %}</a>{% endif %}
-  <span class="nav-ink" aria-hidden="true"></span>
 </nav>

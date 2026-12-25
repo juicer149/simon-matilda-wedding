@@ -6,6 +6,18 @@ import {duration, paint, reduced} from './motion.js'
 const wait = time => new Promise(resolve => setTimeout(resolve, time))
 export const dialogOpen = () => Boolean(document.querySelector('.wedding-dialog[open]'))
 
+// Whether the last thing done was done with the keyboard. Opened by a finger or
+// a mouse, a box takes the focus itself: a ring round the cross would look like
+// something chosen.
+let keys = false
+addEventListener('keydown', () => { keys = true }, true)
+addEventListener('pointerdown', () => { keys = false }, true)
+export function takeFocus(dialog, control) {
+  const target = keys ? control : dialog
+  if (target === dialog) dialog.tabIndex = -1
+  target.focus({preventScroll: true})
+}
+
 function paperDialog(dialog) {
   const content = dialog.querySelector('.dialog-content')
   let progress = 0, turn = 0, closing = false, opener, scroll
@@ -37,7 +49,7 @@ function paperDialog(dialog) {
     if (!dialog.open) return   // the page was left meanwhile
     dialog.close()
     keepScroll()
-    opener?.focus({preventScroll: true})
+    opener?.focus({preventScroll: true, focusVisible: keys})
   }
 
   async function open(trigger, focus) {
@@ -47,8 +59,9 @@ function paperDialog(dialog) {
     progress = 0
     paint(content, 0, reduced.matches)
     dialog.showModal()
-    ;(focus ?? dialog.querySelector('.dialog-close')).focus({preventScroll: true})
+    takeFocus(dialog, focus ?? dialog.querySelector('.dialog-close'))
     keepScroll()
+    dialog.scrollTop = 0            // a long one opens at its heading, not at the focused button
     dialog.dataset.visible = ''     // after showModal and focus, so the paper fades in
     await wait(duration('--dur-dialog-paper'))
     if (!closing && dialog.open) paintTo(1, duration('--dur-dialog-in'))
@@ -69,7 +82,7 @@ function paperDialog(dialog) {
 }
 
 // Connects a page's dialogs. prepare[id](trigger, dialog) may set one up as
-// it opens and return what to focus.
+// it opens and return what to focus. Returns a way to open one without a press.
 export function dialogs(page, prepare = {}) {
   const openers = new Map([...page.querySelectorAll('.wedding-dialog')].map(dialog => [dialog.id, {dialog, open: paperDialog(dialog)}]))
   page.addEventListener('click', event => {
@@ -77,4 +90,5 @@ export function dialogs(page, prepare = {}) {
     const target = trigger && openers.get(trigger.dataset.dialog)
     if (target) target.open(trigger, prepare[target.dialog.id]?.(trigger, target.dialog))
   })
+  return (id, opener, focus) => openers.get(id)?.open(opener, focus)
 }

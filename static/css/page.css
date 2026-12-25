@@ -1,4 +1,4 @@
-/* The sheet of paper every guide page lies on, with ivy at both ends, and
+/* The sheet of paper every guide page lies on, with ivy at both ends of Home, and
    the headings, links and buttons used across pages. */
 .page {
   position:relative;
@@ -12,6 +12,11 @@
   background:var(--paper) url(../images/paper.webp);
   background-size:230px;
 }
+/* On a computer the programme and the questions get a wider sheet. The header
+   (header.css) keeps its width, so it stands still between pages. */
+@media (min-width:600px) {
+  .page:has([data-page="program"]),.page:has([data-page="info"]) {max-width:560px}
+}
 .page::before,.page::after {
   content:"";
   position:absolute;
@@ -21,8 +26,10 @@
   background:url(../images/vine.webp) center top / 100% auto no-repeat;
   mask-image:linear-gradient(black 15%, transparent 84%);
   pointer-events:none;
+  transition:opacity var(--dur-page) ease;
 }
 .page::after {inset:auto 0 0; transform:rotate(180deg); opacity:.66}
+.page:not(:has([data-page="home"]))::before,.page:not(:has([data-page="home"]))::after {opacity:0}
 
 /* Blank until main.js paints the page in. */
 .js #content:not([data-ready]) {visibility:hidden}
@@ -55,39 +62,56 @@
   text-underline-offset:4px;
 }
 
-/* The main button of a page: a word on a blot of paint. */
+/* The main button of a page: the word where two layers of one stroke lie over
+   each other (tools/brush/families/paper/buttons). Every page's button is a
+   sibling of the others, painted to the length of its word. */
 .action {
   position:relative;
   isolation:isolate;
   display:grid;
   place-items:center;
-  width:215px;
-  min-height:64px;
+  width:min(var(--wide), 100%);
+  min-height:84px;
   margin:29px auto 10px;
   font:400 20px var(--display);
-  letter-spacing:.035em;
+  letter-spacing:.06em;
   text-decoration:none;
-  color:#2f4757;
+  color:#13233a;
 }
 .action::before {
   content:"";
   position:absolute;
-  inset:0;
   z-index:-1;
-  background:var(--action);
-  mask:var(--blot) center / 135% 108% no-repeat;
+  left:50%;
+  top:50%;
+  width:var(--wide);
+  height:96px;
+  translate:-50% -50%;
+  background:var(--brush) center / contain no-repeat;
 }
+.rsvp .send .action {--wide:318px; --brush:url(../images/buttons/send.webp)}
+.rsvp .send .action.wide {--wide:258px; --brush:url(../images/buttons/save.webp)}
+[data-page="code"] .action {--wide:300px; --brush:url(../images/buttons/continue.webp)}
+[data-page="recover"] .action {--wide:336px; --brush:url(../images/buttons/link.webp)}
+[data-page="new-address"] button.action {--wide:210px; --brush:url(../images/buttons/yes.webp)}
+:is([data-page="receipt"], [data-page="new-address"]) a.action {--wide:298px; --brush:url(../images/buttons/mine.webp)}
+[data-page="login"] .action {--wide:308px; --brush:url(../images/buttons/login.webp)}
 
-/* The blot keeps its proportions, so a longer word stretches it. */
-.action.wide {width:290px}
-.action.wide::before {transform:scaleX(1.6)}
-
-/* A short message on its own: thanks, a new link, closed. */
-.note {max-width:348px; margin:auto; padding:clamp(80px, 34cqw, 140px) 0 52px; text-align:center}
-.note .heading {margin-bottom:16px; font-size:clamp(19px, 6.4cqw, 24px); white-space:nowrap}
-.note > p {padding:0 10px; line-height:1.4; overflow-wrap:anywhere}
-.note form {margin-top:26px; text-align:left}
+/* A page with one question or one message: thanks, a new link, the code. The
+   title, the text and what to do keep the measure of the boxes (tokens.css). */
+.note {max-width:348px; margin:auto; padding:clamp(96px, 36cqw, 150px) 0 72px; text-align:center}
+.note .heading {margin-bottom:var(--below-title); font-size:clamp(19px, 6.4cqw, 24px); white-space:nowrap}
+.note > p {margin-bottom:var(--between-text); padding:0 10px; line-height:1.5; overflow-wrap:anywhere}
+.note > .action, .note form > .action {margin-top:var(--above-action)}
+.note form {margin-top:var(--above-action); text-align:left}
 .note .field-error + .field {margin-top:var(--gap-field)}
+/* With something to write: one narrow column down the middle, and higher up,
+   so that it stays in view over a phone's keyboard. */
+.note:has(form) {padding-top:clamp(56px, 18cqw, 80px)}
+.note form {max-width:300px; margin-inline:auto; text-align:center}
+.note form input {text-align:center}
+.note form .field-error {margin-inline:0}
+.note form > .action {margin-top:calc(var(--above-action) - 12px)}
 .saved-guests {display:grid; gap:10px; margin:0 0 22px}
 .saved-guests strong {display:block; font-size:21px}
 .saved-guests span {font-style:italic}

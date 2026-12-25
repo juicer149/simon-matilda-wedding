@@ -1,0 +1,22 @@
+{"seed": 8, "strokes": [
+{"brush":"flat","size":31.75,"angle":0,"water":1,"pigment":0,"release":0.05,"load":2,"speed":0.2,"line":[[8,60],[262.5,61],[517,60]]},
+{"brush":"flat","size":31.75,"angle":0,"water":1,"pigment":0,"release":0.05,"load":2,"speed":0.2,"line":[[8,125],[262.5,126],[517,125]],"wet":true},
+{"brush":"flat","size":31.75,"angle":0,"water":1,"pigment":0,"release":0.05,"load":2,"speed":0.2,"line":[[8,190],[262.5,191],[517,190]],"wet":true},
+{"brush":"flat","size":31.75,"angle":0,"water":1,"pigment":0,"release":0.05,"load":2,"speed":0.2,"line":[[8,255],[262.5,256],[517,255]],"wet":true},
+{"brush":"flat","size":31.75,"angle":0,"water":1,"pigment":0,"release":0.05,"load":2,"speed":0.2,"line":[[8,320],[262.5,321],[517,320]],"wet":true},
+{"brush":"flat","size":31.75,"angle":0,"water":1,"pigment":0,"release":0.05,"load":2,"speed":0.2,"line":[[8,385],[262.5,386],[517,385]],"wet":true},
+{"brush":"flat","size":31.75,"angle":0,"water":1,"pigment":0,"release":0.05,"load":2,"speed":0.2,"line":[[8,450],[262.5,451],[517,450]],"wet":true},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.05,"line":[[49.97,50.64],[262.5,50.07],[477.28,53.19]],"speed":0.3,"colour":[214,180,114],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.09,"line":[[490.38,84.48],[262.5,88.36],[24.47,87.69]],"speed":0.3,"colour":[228,198,124],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.09,"line":[[50.16,119.32],[262.5,121.95],[494.05,120.41]],"speed":0.3,"colour":[214,180,114],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.11,"line":[[483.55,153.92],[262.5,150.86],[29.75,150.56]],"speed":0.3,"colour":[214,180,114],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.09,"line":[[30.37,186.26],[262.5,187.24],[488.78,188.85]],"speed":0.3,"colour":[228,198,124],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.1,"line":[[474.45,222.2],[262.5,221.91],[36.09,220.53]],"speed":0.3,"colour":[214,180,114],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.11,"line":[[35.56,256.85],[262.5,251.68],[482.06,254.3]],"speed":0.3,"colour":[214,180,114],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.11,"line":[[499.66,286.11],[262.5,291.79],[39.11,290.93]],"speed":0.3,"colour":[228,198,124],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.09,"line":[[37.08,321.58],[262.5,321.86],[480.17,323.35]],"speed":0.3,"colour":[214,180,114],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.09,"line":[[482.86,356.19],[262.5,357.12],[28.49,359.16]],"speed":0.3,"colour":[214,180,114],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.09,"line":[[35.39,392.74],[262.5,394.44],[492.14,391.58]],"speed":0.3,"colour":[228,198,124],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.08,"line":[[493.31,423.81],[262.5,427.12],[49.17,423.64]],"speed":0.3,"colour":[214,180,114],"press":[0.35,0.85,1,1,1,0.85,0.35]},
+{"wet":true,"brush":"round","size":16.7,"water":0.95,"release":0.05,"load":1.8,"lean":0,"pigment":0.06,"line":[[24.63,461],[262.5,458.71],[498.94,459.72]],"speed":0.3,"colour":[214,180,114],"press":[0.35,0.85,1,1,1,0.85,0.35]}
+]}

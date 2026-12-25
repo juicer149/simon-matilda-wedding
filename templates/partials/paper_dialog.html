@@ -1,0 +1,10 @@
+{% extends "partials/dialog.html" %}
+{# A box to read, on paper: the title, a brushed line and the cross stand in one row, the text moves under them. Fill dialog_id, dialog_label, dialog_title_id, dialog_title and dialog_body. #}
+{% block dialog_kind %} data-box="read"{% endblock %}
+{% block dialog_frame %}
+<div class="dialog-top">
+  <h2 class="dialog-heading" id="{% block dialog_title_id %}{% endblock %}">{% block dialog_title %}{% endblock %}</h2>
+  <button type="button" class="dialog-close dialog-cross">Stäng</button>
+</div>
+{% block dialog_body %}{% endblock %}
+{% endblock %}

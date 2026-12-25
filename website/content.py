@@ -22,6 +22,7 @@ class Event:
     text: str = ''
     courses: tuple = ()
     address: str = ''   # makes the lead a link to a map
+    ends: str = ''      # what the leaf at its end says
 
 
 @dataclass(frozen=True)
@@ -58,7 +59,7 @@ BUS = ('Bussen går från Halmstad resecentrum 15.30 och tar er sedan tillbaka f
 PROGRAM = (
     Event('church', '12.30', 'Vigsel', 'Vapnö kyrka',
           'Var gärna på plats senast 10 minuter innan. Efteråt finns en kort tid för lunch, '
-          'incheckning på hotellet eller ett glas i solen.', address=CHURCH),
+          'incheckning på hotellet eller ett glas i solen.', address=CHURCH, ends='Vigseln avslutas'),
     Event('bus', '15.30', 'Partybuss', 'Halmstad resecentrum',
           'Partybussen avgår mot Fjelldalens slott.'),
     Event('toast', '16.00', 'Mingel', 'Fjelldalens slott',
@@ -112,9 +113,6 @@ TOPICS = (
                  'via länken du fått via mejl ändra ditt svar.', 8),
     )),
 )
-
-# Keys as in rsvp_rules.meals.MEALS.
-MEALS = (('meat', 'Kött'), ('fish', 'Fisk'), ('veg', 'Vegetariskt'))
 
 # Close friends of the couple: a little surprise, drawn at random as the
 # placeholder names in the RSVP form.

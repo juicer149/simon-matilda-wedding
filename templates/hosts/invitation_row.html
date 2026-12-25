@@ -1,0 +1,11 @@
+{# An invitation's names, with editing folded away. #}
+<details class="invitation-edit">
+  <summary><span class="invitation-names">{{ invitation.names }}</span><span class="edit-word">Ändra</span></summary>
+  <form method="post" action="{% url 'hosts:change_invitation' invitation.pk %}">
+    {% csrf_token %}
+    <label class="visually-hidden" for="invitation-{{ invitation.pk }}">Namnen på inbjudan</label>
+    <input id="invitation-{{ invitation.pk }}" name="names" value="{{ invitation.names }}" maxlength="300" required>
+    <button class="button">Spara</button>
+  </form>
+  <form method="post" action="{% url 'hosts:remove_invitation' invitation.pk %}">{% csrf_token %}<button class="button plain">Ta bort inbjudan</button></form>
+</details>

@@ -1,0 +1,75 @@
+{% extends "hosts/base.html" %}
+{% block title %}Inbjudningar{% endblock %}
+{% block content %}
+<h1 class="heading">Inbjudningar</h1>
+
+<ul class="totals">
+  <li><b>{{ total }}</b> inbjudningar</li>
+  <li><b>{{ answered|length }}</b> har svarat</li>
+  <li><b>{{ suggested|length }}</b> att bekräfta</li>
+  <li><b>{{ waiting|length }}</b> utan svar</li>
+  <li><b>{{ loose|length }}</b> svar utan inbjudan</li>
+</ul>
+
+<form class="paste" method="post" action="{% url 'hosts:add_invitations' %}">
+  {% csrf_token %}
+  <label class="category" for="lines">Lägg till inbjudningar</label>
+  <p class="quiet">En inbjudan per rad, namnen skilda med komma: Anna Berg, Erik Berg. Rader som redan finns hoppas över.</p>
+  <textarea id="lines" name="lines" rows="5" required></textarea>
+  <button class="button">Lägg till</button>
+</form>
+
+{% if suggested %}
+<section>
+  <h2 class="section-title">Att bekräfta</h2>
+  <p class="quiet">Namnen liknar varandra, eller finns på flera ställen. Är det samma sällskap?</p>
+  <ul class="invitation-list">
+    {% for invitation, replies in suggested %}
+    <li>
+      {% include "hosts/invitation_row.html" %}
+      {% for reply in replies %}
+      <div class="suggestion">
+        <span>Svar från <a href="{% url 'hosts:reply' reply.pk %}">{{ reply.names }}</a></span>
+        {% include "hosts/answer_suggestion.html" with submission=reply.pk back="" %}
+      </div>
+      {% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section>
+  <h2 class="section-title">Utan svar</h2>
+  <ul class="invitation-list">
+    {% for invitation in waiting %}<li>{% include "hosts/invitation_row.html" %}</li>{% empty %}<li class="quiet">Alla inbjudningar har ett svar eller ett förslag.</li>{% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2 class="section-title">Svar utan inbjudan</h2>
+  <p class="quiet">Kan vara okända, eller någon vars inbjudan saknas eller är felstavad. Öppna svaret för att koppla det till en inbjudan.</p>
+  <ul class="invitation-list">
+    {% for reply in loose %}
+    <li><a href="{% url 'hosts:reply' reply.pk %}">{{ reply.names }}</a>{% if reply.suggested %} <span class="tag">förslag finns ovan</span>{% endif %}</li>
+    {% empty %}<li class="quiet">Alla svar hör till en inbjudan.</li>{% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2 class="section-title">Har svarat</h2>
+  <ul class="invitation-list">
+    {% for invitation, replies in answered %}
+    <li>
+      {% include "hosts/invitation_row.html" %}
+      {% for reply in replies %}
+      <div class="suggestion">
+        <span><a href="{% url 'hosts:reply' reply.pk %}">{{ reply.names }}</a> · {% if reply.coming %}{{ reply.coming }} kommer{% else %}kommer inte{% endif %}{% if reply.how == "confirmed" %} · bekräftat av er{% endif %}</span>
+        {% include "hosts/undo_match.html" with answer=reply back="" %}
+      </div>
+      {% endfor %}
+    </li>
+    {% empty %}<li class="quiet">Ingen inbjudan har fått svar än.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

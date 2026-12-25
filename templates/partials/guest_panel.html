@@ -1,5 +1,5 @@
 {% load static wedding %}
-{# One guest: form, order (1 for the contact person), party, meals, examples. #}
+{# One guest: form, order (1 for the contact person), party, meals. #}
 {% with kind=form.kind.value %}
 <article class="guest-card" data-kind="{{ kind }}" data-status="{{ form.status.value }}"{% if form.errors or kind == 'contact' and party.answer.errors %} data-invalid{% endif %}>
   {{ form.kind }}{{ form.guest_id }}{{ form.status }}
@@ -11,32 +11,36 @@
     <span><span class="guest-name">{% if kind == 'infant' %}Spädbarn{% else %}Gäst {{ order }}{% endif %}</span>
       <span class="guest-role">{% if kind == 'contact' %}Kontaktperson{% endif %}</span></span>
     <span class="guest-summary">
+      <span class="summary-missing" hidden></span><span class="summary-done visually-hidden" hidden>Klart</span>
       {% if kind != 'infant' %}
       {% for key, name in meals %}<img class="summary-meal" data-dish="{{ key }}" src="{% static 'assets/generated/meals/' %}{{ key }}.png" alt="{{ name }}" width="40" height="40" hidden>{% endfor %}
-      <span class="summary-missing" hidden>Matval saknas</span>
       <span class="summary-bus" hidden>{% painting "bus" %}<span class="visually-hidden">Partybuss</span></span>
       {% endif %}
-      <span class="summary-diet" hidden><span class="visually-hidden">Specialkost angiven</span></span>
+      <span class="summary-diet" hidden><span class="visually-hidden">Allergier angivna</span></span>
     </span>
     {% include "partials/bloom.html" with open=False only %}
   </button>
   <div class="guest-panel" id="{{ form.prefix }}-panel">
     <div class="guest-content">
       {% if kind == 'contact' %}
-        {% include "partials/field.html" with field=party.answer.name wash=4 missing="" %}
-        {% include "partials/field.html" with field=party.answer.email wash=2 missing="" %}
+        {% include "partials/field.html" with field=party.answer.name wash=4 missing="Skriv ditt namn." %}
+        {% include "partials/field.html" with field=party.answer.email wash=2 missing="Skriv din mejladress." %}
         {% if party.pending_email %}<p class="field-note">Vi byter till {{ party.pending_email }} när du har bekräftat adressen i mejlet dit.</p>{% endif %}
       {% else %}
         {% include "partials/field.html" with field=form.name wash=10 missing="Ange gästens namn." %}
       {% endif %}
       <div class="guest-attending">
         {% if kind != 'infant' %}{% include "partials/meal_picker.html" %}{% endif %}
-        {% include "partials/field.html" with field=form.diet wash=7 optional=True missing="" %}
+        {% include "partials/diet_picker.html" %}
         {% if kind != 'infant' %}<div class="transport">
-          <h3 class="category">Transport</h3>
-          <div class="bus">
-            <label>{{ form.bus }}{% include "partials/bloom.html" with open=form.bus.value only %}{{ form.bus.label }}</label>
-            <button type="button" class="help needs-js" data-dialog="bus-dialog" aria-label="Om partybussen">i</button>
+          <div class="meal-caption">
+            <h3 class="category">Transport</h3>
+            <button type="button" class="text-link needs-js" data-dialog="bus-dialog">Om bussen</button>
+          </div>
+          {# Sent as form.bus: "on" for the party bus, empty for own transport. #}
+          <div class="bus" role="radiogroup" aria-label="Transport">
+            <label class="answer"><input type="radio" name="{{ form.bus.html_name }}" value=""{% if not form.bus.value %} checked{% endif %}><span>Jag har egen transport</span></label>
+            <label class="answer"><input class="party-bus" type="radio" name="{{ form.bus.html_name }}" value="on" id="{{ form.bus.id_for_label }}"{% if form.bus.value %} checked{% endif %}><span>Jag vill åka med partybussen</span></label>
           </div>
         </div>{% endif %}
         {% if kind != 'contact' %}

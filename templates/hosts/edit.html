@@ -27,10 +27,11 @@
     {% for field in form.reply %}
     <div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="field-problem" role="alert">{{ error }}</p>{% endfor %}</div>
     {% endfor %}
+    <p class="quiet">Rättar du mejladressen får gästen en ny personlig länk dit, och den gamla slutar fungera.</p>
     {% if submission.pending_email %}<p class="quiet">Gästen vill byta till {{ submission.pending_email }} men har inte bekräftat det än.</p>{% endif %}
   </fieldset>
 
-  <p class="quiet">Ingen tas bort: välj Kommer inte. För den som inte kommer sparas bara namnet, och tidigare val finns kvar. En ny rad utan namn hoppas över.</p>
+  <p class="quiet">Ingen tas bort: välj Kommer inte. För den som inte kommer sparas bara namnet, och tidigare val finns kvar. En ny rad utan namn och allergier hoppas över.</p>
 
   {% for person in form.people %}
   <fieldset>
@@ -44,6 +45,11 @@
     <label class="check">{{ person.bus }} {{ person.bus.label }}</label>
     <label class="check"><input type="radio" name="contact" value="{{ forloop.counter0 }}"{% if form.contact == forloop.counter0|stringformat:"d" %} checked{% endif %}> Kontaktperson</label>
     {% else %}<p class="quiet">Spädbarn</p>{% endif %}
+    <div role="group" aria-label="{{ person.allergies.label }}">
+      <span>{{ person.allergies.label }}</span>
+      {% for box in person.allergies %}<label class="check">{{ box.tag }} {{ box.choice_label }}</label>{% endfor %}
+      {% for error in person.allergies.errors %}<p class="field-problem" role="alert">{{ error }}</p>{% endfor %}
+    </div>
     <div><label for="{{ person.diet.id_for_label }}">{{ person.diet.label }}</label>{{ person.diet }}{% for error in person.diet.errors %}<p class="field-problem" role="alert">{{ error }}</p>{% endfor %}</div>
   </fieldset>
   {% endfor %}

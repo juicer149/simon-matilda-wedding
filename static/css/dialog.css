@@ -24,6 +24,10 @@
 .wedding-dialog[data-visible] {opacity:1}
 .wedding-dialog[data-visible]::backdrop {opacity:.33}
 html:has(.wedding-dialog[open]) {overflow:hidden}
+/* The room kept for a scrollbar lies outside the backdrop: the root is dimmed
+   to the same colour there, with the body still covering the page. */
+html {transition:background-color var(--dur-dialog-paper) ease}
+html:has(.wedding-dialog[data-visible]) {background:color-mix(in srgb, var(--night) 33%, var(--paper)); body {min-height:100vh}}
 .dialog-content {display:flow-root}
 .dialog-heading {gap:11px; margin:0 0 19px; font-size:23px; letter-spacing:.055em}
 .dialog-heading::before,.dialog-heading::after {flex:1}
@@ -38,6 +42,60 @@ html:has(.wedding-dialog[open]) {overflow:hidden}
   text-decoration-color:var(--gold);
   text-underline-offset:5px;
 }
-/* The "i" that opens a short explanation. */
-.help {position:relative; display:grid; place-items:center; width:44px; font:italic 600 21px var(--serif); color:#38566a}
-.help::before {content:""; position:absolute; width:24px; height:23px; border:1px solid #ae8249; border-radius:55% 48% 53% 47%; background:#dfb46b22; transform:rotate(-12deg)}
+/* The "i" that opens a short explanation: two drops, the sign lifted out. */
+.help {position:relative; display:grid; place-items:center; width:44px; font-size:0}
+.help::before {content:""; width:40px; height:40px; background:url(../images/signs/info-menu.webp) center / contain no-repeat}
+
+/* A guest's box (data-box, set by paper_dialog.html and
+   question_dialog.html): bare paper, the page behind faded
+   as under tracing paper, so that the box is the lightest thing on the screen.
+   One measure for title, text and what to do (tokens.css). The hosts' own box
+   keeps the plain look above. */
+.wedding-dialog[data-box] {
+  width:min(100% - 28px, 400px);
+  max-width:none;          /* the browser would hold a modal narrower */
+  /* Clear of the edges of the screen, and of a phone's toolbar. */
+  max-height:calc(100% - 56px);
+  max-height:calc(100dvh - 56px);
+  padding:0;
+  background:url(../images/paper/surface.avif) center top / 360px auto, #fefbf5;
+  line-height:1.45;
+  box-shadow:0 1px 2px #5a44321f, 0 10px 34px #5a443230;
+}
+.wedding-dialog:focus {outline:0}      /* the box itself, when opened by touch or mouse */
+.wedding-dialog[data-box]::backdrop {background:#f2dfcc}
+.wedding-dialog[data-box][data-visible]::backdrop {opacity:.76}
+html:has(.wedding-dialog[data-box][data-visible]) {background:color-mix(in srgb, #f2dfcc 76%, #fefbf5)}
+[data-box] .dialog-content {padding:0 26px var(--box-foot)}
+[data-box] .dialog-heading {margin:0 0 var(--below-title); font-size:clamp(19px, 6vw, 22px); letter-spacing:.045em; color:var(--ink-heading)}
+[data-box] .dialog-copy {margin:0 6px var(--between-text)}
+[data-box] .dialog-content > .dialog-copy:last-child, [data-box] .dialog-content > .dialog-copy:has(+ .dialog-answers) {margin-bottom:0}
+
+/* The menu, the same box in the programme and on the form. */
+#menu-dialog[data-box] .meal-options {margin:10px -4px}
+#menu-dialog[data-box] .menu-description {margin:28px 6px 0}
+
+/* A box to read has one way out: the heading, a brushed line and the cross
+   stand still in one row while the text moves under them. */
+[data-box] .dialog-top {position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:10px; margin:0 -26px var(--below-title); padding:24px 18px 0 32px; background:url(../images/paper/surface.avif) center top / 360px auto, #fefbf5}
+[data-box] .dialog-top .dialog-heading {flex:1; min-width:0; justify-content:flex-start; gap:10px; min-height:44px; margin:0; text-align:left; white-space:nowrap}
+[data-box] .dialog-top .dialog-heading::before {display:none}
+[data-box] .dialog-top .dialog-heading::after {content:""; flex:1; min-width:12px; height:2.7px; transform:none; background:url(../images/paper/line-1.webp) right center / 338px 2.7px no-repeat}
+[data-box] .dialog-cross {flex:none; display:grid; place-items:center; width:44px; min-width:44px; height:44px; margin:0; padding:0; font-size:0; text-decoration:none}
+[data-box] .dialog-cross::before {content:""; width:40px; height:40px; background:url(../images/signs/close.webp) center / contain no-repeat}
+[data-box] .dialog-cross:focus-visible {outline:var(--focus-ring); outline-offset:1px; border-radius:50%}
+
+/* A question (question_dialog.html): the title in the middle, no line and no
+   cross, and the two answers side by side, each on a small stroke of its own. */
+[data-box="question"] .dialog-content {padding-block:var(--above-title) calc(var(--box-foot) - 8px)}
+.dialog-answers {display:grid; grid-template-columns:1fr 1fr; justify-items:center; column-gap:10px; margin-top:var(--above-action)}
+.dialog-answers .dialog-close {position:relative; isolation:isolate; min-width:130px; min-height:66px; font:500 19px var(--serif); text-decoration:none; color:#13233a}
+.dialog-answers .dialog-close::before {content:""; position:absolute; z-index:-1; left:50%; top:50%; width:170px; height:66px; translate:-50% -50%; background:url(../images/dialog/word-keep.webp) center / contain no-repeat}
+.dialog-answers .check-send::before {background-image:url(../images/dialog/word-send.webp)}
+#check-email-dialog .dialog-close:not(.check-send)::before {background-image:url(../images/dialog/word-change.webp)}
+.dialog-answers .dialog-confirm::before {background-image:url(../images/dialog/word-remove.webp)}
+@media (max-width:340px) {
+  .dialog-answers .dialog-close {min-width:0; width:100%; font-size:18px}
+  .dialog-answers .dialog-close::before {width:148px}
+}
+[data-box="question"] .dialog-heading::before,[data-box="question"] .dialog-heading::after {display:none}

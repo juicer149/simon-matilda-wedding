@@ -1,0 +1,20 @@
+{% extends "partials/paper_dialog.html" %}
+{% load static %}
+{# What the signs on the form mean. The button is shown by the script (pen/answers.js). #}
+{% block dialog_id %}help-dialog{% endblock %}
+{% block dialog_label %}help-dialog-title{% endblock %}
+{% block dialog_title_id %}help-dialog-title{% endblock %}
+{% block dialog_title %}Så svarar du{% endblock %}
+{% block dialog_body %}
+<ul class="help-key">
+  <li><span class="help-art">{% include "partials/bloom.html" with open=False only %}</span>Tryck för att öppna</li>
+  <li><span class="help-art">{% include "partials/bloom.html" with open=True only %}</span>Tryck för att stänga</li>
+  <li><span class="help-art help-done">{% include "partials/bloom.html" with open=False only %}</span>Alla uppgifter är ifyllda</li>
+  <li><span class="help-art help-missing">{% include "partials/bloom.html" with open=False only %}</span>Något saknas</li>
+  <li><span class="help-art" aria-hidden="true"><img src="{% static 'images/signs/info-menu.webp' %}" width="32" height="32" alt=""></span>Visa menyn eller läs om bussen</li>
+</ul>
+<h3 class="category">Allergier</h3>
+<div class="help-allergy"><span class="help-ringed help-nut" aria-hidden="true"><img src="{% static 'img/allergy/nuts.png' %}" width="36" height="36" alt=""></span><p>Markera det du inte tål. Du kan välja flera alternativ.</p></div>
+<h3 class="category">Transport</h3>
+<div class="help-allergy"><span class="help-ringed help-pale" aria-hidden="true"></span><p>Egen transport är förvald. Markera partybussen om du vill åka med.</p></div>
+{% endblock %}

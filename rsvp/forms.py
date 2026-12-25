@@ -1,7 +1,7 @@
 """The RSVP form as a guest sees it: what is typed, one field at a time.
 
 Lengths and spelling come from rsvp_rules. How the household fits together
-(limits, who is the contact) is only decided in services.py, whose
+(limits, who is the contact) is only decided in rules.py, whose
 InvalidParty is shown like any other error.
 """
 from django import forms
@@ -11,15 +11,15 @@ from django.forms import BaseFormSet, formset_factory
 from rsvp_rules.email import looks_like_email, normalise
 from rsvp_rules.meals import validate_meal
 from rsvp_rules.text import clean_line, clean_text, is_name
-from website.content import MEALS
 
-from . import services
-from .models import Guest
+from . import rules
+from .datatypes import MEALS, Allergy, Kind, Party, Person, Status
 
 LIMITS = settings.RSVP_LIMITS
-COMING, NOT_COMING = Guest.Status.COMING, Guest.Status.NOT_COMING
+COMING, NOT_COMING = Status.COMING, Status.NOT_COMING
 # Never reached by a real household; people who dropped out also have a row.
-MAX_ROWS = 2 * services.MAX_PEOPLE
+MAX_ROWS = 2 * rules.MAX_PEOPLE
+MEAL_ERROR = 'Välj kött, fisk eller vegetariskt.'
 
 
 def _name(value):
@@ -78,16 +78,18 @@ class GuestForm(forms.Form):
     kind = forms.ChoiceField(choices=[(kind, kind) for kind in ('contact', 'guest', 'infant')], widget=forms.HiddenInput)
     # A saved person has an id, and is marked as not coming instead of removed.
     guest_id = forms.IntegerField(required=False, widget=forms.HiddenInput)
-    status = forms.ChoiceField(choices=Guest.Status, widget=forms.HiddenInput)
+    status = forms.ChoiceField(choices=Status, widget=forms.HiddenInput)
     name = forms.CharField(
         label='Namn', required=False, max_length=LIMITS.name_max_length,
         widget=forms.TextInput(attrs={'autocomplete': 'off'}),
     )
-    meal = forms.CharField(required=False)   # checked as the whole list in clean()
-    diet = forms.CharField(
-        label='Allergier eller specialkost', required=False, max_length=LIMITS.diet_max_length,
-        widget=forms.TextInput(attrs={'placeholder': 'Till exempel glutenfritt'}),
+    # Not required here: clean() checks the whole posted list, for adults who come.
+    meal = forms.ChoiceField(choices=MEALS, required=False, error_messages={'invalid_choice': MEAL_ERROR})
+    allergies = forms.MultipleChoiceField(
+        label='Allergier eller specialkost', choices=Allergy.choices, required=False,
+        error_messages={'invalid_choice': 'Välj bland alternativen i listan.'},
     )
+    diet = forms.CharField(label='Annan allergi eller specialkost', required=False, max_length=LIMITS.diet_max_length)
     bus = forms.BooleanField(label='Åker med partybussen', required=False)
 
     meals = MEALS
@@ -112,18 +114,18 @@ class GuestForm(forms.Form):
             data.update(meal='', bus=False)
         else:
             try:
-                data['meal'] = validate_meal(self.data.getlist(self.add_prefix('meal')), attending=True)
+                data['meal'] = validate_meal(self.data.getlist(self.add_prefix('meal')), meals=dict(MEALS), attending=True)
             except ValueError:
-                self.add_error('meal', 'Välj kött, fisk eller vegetariskt.')
+                self.add_error('meal', MEAL_ERROR)
         return data
 
     def person(self, contact_name):
         data = self.cleaned_data
         is_contact = data['kind'] == 'contact'
-        return services.Person(
+        return Person(
             name=contact_name if is_contact else data['name'], status=data['status'], is_contact=is_contact, guest_id=data['guest_id'],
-            kind=Guest.Kind.INFANT if data['kind'] == 'infant' else Guest.Kind.ADULT,
-            meal=data['meal'], diet=data['diet'], bus=data['bus'],
+            kind=Kind.INFANT if data['kind'] == 'infant' else Kind.ADULT,
+            meal=data['meal'], allergies=frozenset(data['allergies']), diet=data['diet'], bus=data['bus'],
         )
 
 
@@ -153,11 +155,12 @@ def _row(kind, **fields):
 def _saved_rows(submission):
     """The contact first. In the form a contact is always coming: the question
     above it says otherwise, or somebody else takes over."""
-    guests = sorted(submission.guests.all(), key=lambda guest: not guest.is_contact)
+    guests = sorted(submission.guests.prefetch_related('allergy_rows'), key=lambda guest: not guest.is_contact)
     return [{
-        'kind': 'contact' if guest.is_contact else 'infant' if guest.kind == Guest.Kind.INFANT else 'guest',
+        'kind': 'contact' if guest.is_contact else 'infant' if guest.kind == Kind.INFANT else 'guest',
         'status': COMING if guest.is_contact else guest.status,
-        'guest_id': guest.pk, 'name': guest.name, 'meal': guest.meal, 'diet': guest.diet, 'bus': guest.bus,
+        'guest_id': guest.pk, 'name': guest.name, 'meal': guest.meal, 'allergies': list(guest.allergies), 'diet': guest.diet,
+        'bus': guest.bus,
     } for guest in guests]
 
 
@@ -167,7 +170,7 @@ class ReplyForm:
     def __init__(self, data=None, submission=None, typed=None):
         """Drawn from posted data, else from typed (see edited), else from the saved reply."""
         self.data = data
-        self.room = services.room(submission.guests.all() if submission else ())
+        self.room = rules.room(submission.guests.all(), submission.extra_places) if submission else rules.room()
         self.pending_email = submission.pending_email if submission else ''
         self.version = submission.version if submission else ''
         if data is not None:
@@ -208,10 +211,10 @@ class ReplyForm:
             people = [form.person(answer['name']) for form in self.guests]
         else:   # those left out are not coming either
             contact_id = _number(self.guests.forms[0].initial.get('guest_id'))
-            people = [services.Person(
+            people = [Person(
                 name=answer['name'], status=NOT_COMING, is_contact=True, guest_id=contact_id,
             )]
-        return services.Party(email=answer['email'], message=answer['message'], people=tuple(people))
+        return Party(email=answer['email'], message=answer['message'], people=tuple(people))
 
 
 def _number(value):
@@ -225,7 +228,8 @@ def _typed_rows(data):
     rows = []
     for i in range(min(total, MAX_ROWS)):
         row = {key: data.get(f'guests-{i}-{key}', '') for key in ('kind', 'guest_id', 'status', 'name', 'meal', 'diet')}
-        rows.append({**row, 'bus': f'guests-{i}-bus' in data})
+        # Transport is two radios: own transport posts the field too, empty.
+        rows.append({**row, 'allergies': data.getlist(f'guests-{i}-allergies'), 'bus': data.get(f'guests-{i}-bus') == 'on'})
     rows[0].update(kind='contact', status=COMING)
     return rows
 
@@ -239,7 +243,7 @@ def edited(data, submission=None):
     typed = {key: data.get(key, '') for key in ('attending', 'name', 'email', 'message', 'version')}
     add, remove, restore = data.get('add'), _number(data.get('remove')), _number(data.get('restore'))
     if add in ('guest', 'infant'):
-        room = services.room(submission.guests.all() if submission else ())
+        room = rules.room(submission.guests.all(), submission.extra_places) if submission else rules.room()
         others = [row['kind'] for row in rows[1:] if row['status'] == COMING]
         if len(others) < room.extra and others.count(add) < (room.infants if add == 'infant' else room.companions):
             rows.append(_row(add))

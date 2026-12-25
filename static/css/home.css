@@ -6,7 +6,10 @@
   left:33%;
   width:78%;
   aspect-ratio:1;
-  background:var(--paper) url(../images/couple.webp) center / contain no-repeat;
+  /* Multiplied with the paper's colour in its own box, not with what lies
+     behind: the mask of a page turning would cut a blend mode off, and leave a
+     white square. */
+  background:url(../images/couple.webp) center / contain no-repeat #fefbf5;
   background-blend-mode:multiply;
   mask-image:radial-gradient(ellipse 58% 64%, black 68%, transparent);
 }

@@ -1,0 +1,189 @@
+/* The reply as filled in with a quill (pen/answers.js). The rules for the form
+   itself wait for html.inked, which the script sets as it takes up the pen:
+   without a script the form stays as rsvp.css has it. */
+.quill-ink {position:absolute; z-index:1; left:50%; translate:-50% -50%; pointer-events:none}
+.quill-ink:is(.answer-ring, .bus-ring) {top:50%}
+.quill-ink.meal-ring {top:calc(9px + var(--meal-size) / 2)}     /* the label's padding, then the painting */
+.quill-ink.diet-ring {top:32px}
+/* The ring takes the place of the painted dabs. */
+html.inked .answer::before,
+html.inked .guest-card .meal-options .dish-name::before {display:none}
+html.inked .answer:has(:checked) {color:var(--quill)}
+/* The paintings keep their colour and their size; the ring says what is chosen. */
+html.inked .guest-card .meal-options .meal-painting {opacity:1; filter:none; transform:none}
+
+/* The allergies as small paintings, in three columns, with room round each so
+   the rings stay off the names. */
+html.inked .diet-options {display:flex; flex-wrap:wrap; justify-content:center; gap:12px 2px}
+html.inked .diet-options label {width:32%; flex-direction:column; justify-content:flex-start; gap:12px; padding:6px 0; font-size:16px; text-align:center}
+html.inked .diet-options input {position:absolute; inset:0; z-index:1; width:100%; height:100%; opacity:0}
+.ink-allergy {order:-1; width:52px; height:52px; object-fit:contain}
+/* The circles are enough to show that more than one may be chosen, for now. */
+html.inked .diet .field-note {display:none}
+
+/* One size for every flower in the RSVP: a bud of 90px, an open flower of 75.
+   The canvas keeps its size and scales, so nothing jumps as it opens. */
+html.inked :is(.guest-toggle, .optional-toggle) .sprig canvas {width:90px; height:90px; margin:-45px; transition:scale var(--dur-bloom) ease, filter var(--dur-bloom) ease}
+html.inked :is(.guest-toggle, .optional-toggle)[aria-expanded="true"] .sprig canvas {scale:.72}
+
+/* The guest's row keeps what is chosen, also while the card is open. */
+html.inked .guest-card.is-open .guest-toggle {grid-template-columns:minmax(0, 1fr) auto 28px}
+html.inked .guest-card .guest-summary {display:flex; justify-content:flex-end}
+html.inked .guest-card .guest-summary {transition:margin var(--dur-move) var(--ease-glide)}
+html.inked .guest-card.is-open .guest-summary {margin-inline-end:18px}     /* clear of the open flower */
+html.inked .summary-diet {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+html.inked .guest-summary > :is(.summary-meal, .summary-bus, .ink-chosen) {flex:none; width:32px; height:32px}
+html.inked .guest-summary :is(.summary-bus .art, .ink-chosen img) {width:32px; height:32px}
+.ink-chosen {position:relative}
+.ink-chosen img {display:block; object-fit:contain}
+.ink-chosen canvas {position:absolute; left:-35%; top:-35%; width:170%; height:170%; pointer-events:none}
+/* The parts of the row (pen/answers.js) make no boxes of their own until something is missing. */
+.ink-row,.ink-who {display:contents}
+/* What is chosen always stands under the name, from the left. */
+html.inked .guest-card .guest-toggle:has(.ink-chosen, .summary-missing:not([hidden]), :is(.summary-meal, .summary-bus):not([hidden])) {
+  grid-template-columns:minmax(0, 1fr) 28px;
+  .ink-who > span:first-child {grid-area:1 / 1}
+  .guest-summary {grid-area:2 / 1; justify-content:flex-start; flex-wrap:wrap; margin-inline-end:0}
+  > .sprig {grid-area:1 / 2 / span 2}
+}
+/* Something is missing: the words stand beside the flower. Where the name and
+   they do not fit side by side, they take a line of their own under it, so
+   that the name is not broken for their sake. */
+html.inked .guest-card:not(.is-open) .guest-toggle:has(.summary-missing:not([hidden])) {
+  column-gap:4px;
+  .ink-row {grid-area:1 / 1 / span 2; display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px}
+  .ink-who {display:grid; gap:8px; flex:1 1 auto; max-width:100%}
+  .guest-summary:not(:has(> :is(.summary-meal, .summary-bus):not([hidden]), > .ink-chosen)) {position:absolute}     /* nothing to see: no room */
+  .summary-missing {flex:none; max-width:7.6em; margin-inline-start:auto; font-size:16px; line-height:1.15; text-align:right; text-wrap:balance}
+}
+/* Open, the words are for the ear alone. */
+html.inked .guest-card.is-open .summary-missing:not([hidden]) {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+
+/* The menu and the bus: a small i lifted out of watercolour, each painted for
+   itself, in place of the words (its name is in pen/answers.js). It stands on
+   the line down the middle of the flowers and the plus signs, 17px in from the
+   rows' edge; the caption's own edge is --caption-inset from there. */
+html.inked .rsvp {--caption-inset:10px}
+html.inked .rsvp :is([data-dialog="menu-dialog"],[data-dialog="bus-dialog"]).text-link {display:grid; place-items:center; flex:none; width:44px; height:44px; margin-inline-end:calc(17px - var(--caption-inset) - 22px); font-size:0; text-decoration:none}
+html.inked .rsvp :is([data-dialog="menu-dialog"],[data-dialog="bus-dialog"]).text-link::after {content:""; width:40px; height:40px; margin:-2.4px; background:url(../images/signs/info-menu.webp) center/contain no-repeat}
+html.inked .rsvp [data-dialog="bus-dialog"].text-link::after {background-image:url(../images/signs/info-bus.webp)}
+@container (max-width:330px) {
+  html.inked .rsvp {--caption-inset:7px}
+  html.inked .guest-toggle {padding-inline-end:3px}     /* on the same line as the others */
+}
+
+/* As much to see between one category's end and the next heading, everywhere,
+   and more than from a heading down to its own choices. What is taken off is
+   what the boxes leave empty round the ink: leading, the 44px sign, a label's
+   padding. An open allergy panel makes up its own difference, so that the
+   room grows with it. */
+html.inked .rsvp {--between:4.5rem}
+html.inked .guest-card {
+  .guest-content > .field ~ .field {margin-top:calc(var(--between) - 9px)}
+  .guest-attending {margin-top:calc(var(--between) - 19px)}
+  .guest-attending > .meal-picker + .diet {margin-top:calc(var(--between) - 35px)}
+  .guest-attending > .diet + .transport {margin-top:calc(var(--between) - 38px)}
+  .guest-content > :is(.field-error, .field-note) {margin-bottom:3px}
+  .meal-picker .field-error {padding-bottom:13px}
+  .diet-options {padding:6px 0 18px}
+  .diet-other {display:flow-root; .field {margin:0 0 18px}}
+  .diet-other .field:has(+ .field-error:not([hidden])) {margin:0}
+  .diet-other .field-error {padding-bottom:24px}
+}
+html.inked .guest-card[data-kind="infant"] .guest-attending {margin-top:calc(var(--between) - 28px)}
+
+/* The dividers, each drawn with a thin brush, in place of the ruled ones. */
+html.inked .party {border-top-color:transparent; background:url(../images/paper/line-1.webp) center top -.8px / min(338px, 100%) 2.7px no-repeat border-box}
+/* Not coming, nothing needs parting: no lines at all. */
+html.inked .rsvp [data-answer="no"] .party {background:none}
+html.inked .rsvp [data-answer]:not([data-answer="yes"]) .message-group {border-top-color:transparent}
+html.inked :is(.guest-card, .add-guest, .add-infant) {border-bottom-color:transparent; background:url(../images/paper/line-2.webp) center bottom -.7px / min(336px, 100%) 2.3px no-repeat border-box}
+/* Not coming, the card is only the name and the address: the line over the
+   message is enough. */
+html.inked .rsvp [data-answer]:not([data-answer="yes"]) .guest-card {background-image:none}
+html.inked .add-guest {background-image:url(../images/paper/line-3.webp)}
+html.inked .add-infant {background-image:url(../images/paper/line-4.webp)}
+
+/* The hierarchy: field headings at 17.6px, and one blue pigment in several
+   strengths. Headings and the guest's own words are darkest; what one may
+   also do, or need not fill in, steps back. */
+html.inked .rsvp {--ink-heading:#182f45; --pen-option:#2f475a; --pen-action:#3a556a; --pen-second:#4a6375}
+html.inked .rsvp :is(.section-heading, .guest-name, .category, .optional-toggle) {color:var(--ink-heading)}
+html.inked .rsvp .guest-card :is(.key, .category), html.inked .rsvp :is(.diet, .message-group) > .optional-toggle {font-size:17.6px}
+html.inked .rsvp .guest-card .diet-other .key {font-size:16px}     /* a question under a heading */
+html.inked .rsvp :is(input:not([type=radio], [type=checkbox]), textarea, .answer span) {color:var(--quill)}
+html.inked .rsvp :is(.meal-options .dish-name, .diet-options label span) {color:var(--pen-option)}
+html.inked .rsvp :is(.text-link, .add-guest, .add-infant) {color:var(--pen-action)}
+html.inked .rsvp :is(.guest-role, .field-note) {color:var(--pen-second)}
+html.inked .rsvp .optional-toggle small {font-size:16px; color:var(--pen-second)}
+
+/* The help sign at the threshold: the line to the guests ends in it. */
+html.inked .rsvp [data-answer="yes"] .party {position:relative; background:none}
+html.inked .rsvp [data-answer="yes"] .party::before {content:""; position:absolute; top:-1.8px; left:max(0px, 50% - 169px); right:48px; height:2.7px; background:url(../images/paper/line-1.webp) center / 100% 100% no-repeat}
+html.inked .help-sign {position:absolute; top:-22px; right:-5px; display:grid; place-items:center; width:44px; height:44px; padding:0}
+html.inked .help-sign img {width:40px; height:40px}
+html.inked .rsvp [data-answer]:not([data-answer="yes"]) .help-sign {display:none}
+/* A dish in the menu is ringed like a chosen one. */
+html.inked .rsvp #menu-dialog {overflow-x:hidden}
+html.inked .rsvp #menu-dialog .dish-name::before {display:none}
+html.inked .rsvp #menu-dialog .meal-painting {opacity:1; filter:none; transform:none}
+/* The help: a key of picture and words, then two short notes. */
+#help-dialog {text-align:left}
+/* Every row as high as the tallest, so the signs stand evenly however the words wrap. */
+#help-dialog .help-key {display:grid; grid-auto-rows:1fr; gap:6px; list-style:none; margin:0 6px; padding:0}
+#help-dialog li {display:grid; grid-template-columns:44px minmax(0, 1fr); align-items:center; gap:10px; min-height:44px; font-size:18px; line-height:1.3}
+#help-dialog .help-art {display:grid; place-items:center; width:44px; height:44px}
+/* The flower's canvas is far wider than what is painted: centred, taking no room. */
+#help-dialog .sprig {display:grid; place-content:center; place-items:center; width:44px; height:44px}
+#help-dialog .sprig canvas {width:90px; height:90px; margin:-45px; filter:saturate(1.09)}
+#help-dialog .sprig.bloomed canvas {scale:.48}
+#help-dialog .help-done canvas {filter:hue-rotate(46deg) saturate(.58) brightness(.84)}
+#help-dialog .help-missing canvas {filter:hue-rotate(-30deg) saturate(1.35) brightness(.8)}
+#help-dialog .category {margin:18px 6px 7px; font-size:17.6px; color:var(--ink-heading)}
+#help-dialog p {margin:0; font-size:18px; line-height:1.38}
+#help-dialog .help-allergy {display:grid; grid-template-columns:44px minmax(0, 1fr); align-items:center; gap:12px; margin:0 6px}
+#help-dialog .help-allergy + .help-allergy {margin-top:6px}
+#help-dialog .help-ringed {position:relative; display:grid; place-items:center; width:44px; height:44px}
+#help-dialog .help-ringed canvas {position:absolute; left:50%; top:50%; translate:-50% -50%; scale:.8; pointer-events:none}
+#help-dialog .help-pale canvas {opacity:.4}
+
+/* The button stands well apart from the message, at either answer. */
+html.inked .rsvp .message-group + .send {margin-top:calc(4.5rem - 14px)}
+
+/* Not coming: the same room between what is left. The ring round the answer
+   reaches down into the room above the name. */
+html.inked .rsvp [data-answer="no"] {
+  .guest-content {padding-top:calc(var(--between) - 49px)}
+  /* Name and address belong together: a little closer than the rest. */
+  .guest-content > .field ~ .field {margin-top:calc(var(--between) - 21px)}
+  .message-group {margin-top:calc(var(--between) - 25px)}
+}
+
+/* The message is always open: its heading is only a heading. */
+html.inked .message-toggle:disabled {cursor:default; opacity:1; color:var(--ink-heading); .sprig {display:none}}
+
+/* The address is the reply's: under the line to the guests and above them,
+   who then all look alike. */
+html.inked .rsvp .reply-address {
+  margin:10px 0 58px;
+  padding-inline:10px;
+  .key {margin-left:-10px; font-size:17.6px; color:var(--ink-heading)}
+  .field-note {margin-top:3px}
+}
+html.inked .guest-card[data-kind="contact"] .guest-role {display:none}
+/* As faint as the transport nobody has chosen yet (rsvp.css). */
+html.inked .rsvp #menu-dialog [data-dish]:not([data-chosen]) .quill-ink {opacity:.4}
+/* Close inside a guest, so that it reads as one; more room round it, up to
+   the address and down to the rows for one more. */
+html.inked .rsvp [data-answer="yes"] .guest-card {--between:3.5rem; .guest-content {padding-bottom:48px}}
+@container (max-width:330px) {html.inked .rsvp .reply-address {padding-inline:7px}}
+/* What the two questions of the form say. */
+#check-email-dialog .check-address {margin:6px 0 0; font-size:21px; font-weight:600; color:var(--quill); overflow-wrap:anywhere}
+#check-email-dialog .check-suggest {margin:var(--between-text) 0 0; font-size:18px; overflow-wrap:anywhere}
+#check-email-dialog .check-fix {min-height:44px; font-weight:600}
+#remove-dialog .dialog-copy {overflow-wrap:anywhere}
+/* The other boxes: text to the left where it is read through. */
+#bus-dialog {text-align:left}
+#bus-dialog .dialog-copy {margin:4px 6px 0}
+.rsvp #menu-dialog [data-chosen] .dish-name::after {content:"ditt val"; display:block; font:italic 500 16px/1.2 var(--serif); color:#415a6b}
+#help-dialog .dialog-content {overflow:clip}     /* the pen's canvas is larger than its ring */
