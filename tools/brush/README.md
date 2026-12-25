@@ -7,7 +7,8 @@ the paper is wet it runs on. Nothing is filled in. A leaf is one stroke, and an
 area is the brush going back and forth.
 
 It is made for illustrations and small marks: flowers, leaves, vines, a plus. The
-brush itself lives in `static/js/brush/`. The site does not use it yet. This
+brush itself lives in `static/js/brush/`. The site shows pictures painted with it, but
+never paints itself. This
 folder is the tool.
 
 - A painting as steps, trying values, and making siblings: [Steps](#a-painting-is-steps).
@@ -47,6 +48,11 @@ The tool's labels are in Swedish. They are given in brackets below.
 | Add a sample (Lägg till ett prov) | Ready-made things to start from: a drop in water, leaf, vine, plus, glaze, night sky, pools, lifted paint, spatter, a large pale field and more. |
 | Save PNG (Spara PNG) | The picture with a transparent background, three pixels per px. |
 | Save JSON (Spara JSON), Open JSON (Öppna JSON) | The strokes and settings. Open the file again and the painting looks the same and can be continued. The files in [img/](img/) and [families/](families/README.md) can be opened too. |
+
+Do not save a recipe from `families/paper/` over itself from the tool. It opens and
+looks right, but Save JSON leaves out `unit`, `width` and `height`, which `recipe.mjs`
+needs, and rounds to two decimals: a `pigment` of 0.172 becomes 0.17, and the picture
+is no longer the same. A `size` over 40 becomes 40 already when a file is opened.
 
 `proofs.html` shows a vine, eight siblings of four marks, and some plus signs at
 real size and enlarged. Add `?ranka=5,8,13` for other vines.
@@ -620,12 +626,48 @@ dry:
 For several of a kind, give each a seed of its own and a `varies` of 0.3 to 0.5, see
 [Siblings](#siblings). A pool gets a new shore from the seed alone.
 
+### Colour from one side of a page
+
+The backgrounds of the site are not made with `veil()` but with many short, bent
+strokes, all wet, after clean water on the side where the colour is to be lost. Two or
+three such washes on top of each other, each dry before the next:
+
+```js
+// Along a line of points, broad px to each side. lost: the side that fades, 1 to the
+// right of the way the line goes, -1 to the left. many: how many strokes of paint.
+function wash(points, random, {colours, pigment = .05, broad = 150, lost = 1, many = 16, size = [16, 40], long = 200}) {
+  const strokes = [], between = random.between
+  const lay = (t, off, more) => {
+    const at = Math.min(points.length - 1.001, t * (points.length - 1)), i = Math.floor(at), [a, b] = [points[i], points[i + 1]]
+    const way = Math.atan2(b[1] - a[1], b[0] - a[0]), turn = way + between(-.7, .7), half = long * between(.25, .75), bow = half * between(-.6, .6)
+    const x = a[0] + (b[0] - a[0]) * (at - i) - Math.sin(way) * off, y = a[1] + (b[1] - a[1]) * (at - i) + Math.cos(way) * off
+    const point = (along, aside) => [x + Math.cos(turn) * along - Math.sin(turn) * aside, y + Math.sin(turn) * along + Math.cos(turn) * aside]
+    strokes.push({brush: 'quill', lean: 0, water: 1, load: 2, release: .05, ragged: .9, press: [.7, 1, .75], size: between(...size), ...more, line: [point(-half, 0), point(0, bow), point(half, 0)], ...strokes.length && {wet: true}})
+  }
+  for (let i = 0; i < many * .7; i++) lay((i + random()) / (many * .7), lost * broad * between(.95, 1.35), {pigment: 0})
+  for (let i = 0; i < many; i++) lay((i + random()) / many, broad * (between(-.75, .75) - lost * .35), {pigment: pigment * between(.6, 1.4), colour: colours[Math.floor(random() * colours.length)]})
+  return strokes
+}
+```
+
+The code is a tidied form of what was used: it gives the same kind of painting, not the
+site's pictures again. Those are painted again from `families/paper/backgrounds/`.
+
+- **Enough strokes, or there are bare islets with a hard shore.** Along 1200 px, one
+  stroke per 75 px left gaps in the middle of the paint for 6 seeds of 6, one per 50 px
+  for 5, and one per 33 px for none. Towards the outer side some may still come: look,
+  and take another seed.
+- Let the line go past the picture on both sides, so that no wash ends inside it.
+- `paper: 'cold'`, `grain` .15. The colours are `[224, 154, 136]`, `[238, 198, 152]`
+  and `[226, 186, 124]`.
+
 ## What it cannot do
 
 - **Water stays where it is wet**, but for a bead that breaks on a steep board. On a flat
   one, a puddle never gets so full that it goes out over dry paper.
 - **The paper is flat.** It has hills and hollows for the paint but no light falls on them,
-  and it does not buckle when it gets wet.
+  and it does not buckle when it gets wet. On the site `surface.avif` adds the light,
+  see [families/README.md](families/README.md).
 - **How far it runs** goes with the size of the brush, `rests` and the number of strokes,
   and not with real minutes or millimetres. In a large field the paint gets a smaller part
   of the way across.
@@ -653,7 +695,7 @@ What could be done about some of it is in [NEXT.md](NEXT.md).
 
 | You want | Try |
 | --- | --- |
-| A background | [A large, pale field](#a-large-pale-field) |
+| A background | [A large, pale field](#a-large-pale-field), or [colour from one side of a page](#colour-from-one-side-of-a-page) |
 | Mist, sky | Wet paper, or an area of water with paint in it |
 | An even surface | Water 0.75 or more, several strokes into each other, wet into wet. Or [one stroke](#graded-and-one-colour-into-another) |
 | Colours that bloom into each other | [Water or thin paint, and then a dab](#a-painting-is-steps) |
@@ -773,8 +815,9 @@ Good to know:
 ## Using a painting on the site
 
 Simplest is **Save PNG** and to add the image like any other. The colours are
-exactly right on the site's paper, `#fff3e3`, and nearly right on other light
-backgrounds. Save the JSON file too, so it can be changed later.
+exactly right on `#fff3e3` and nearly right on other light backgrounds. For the
+guests' pages, `#fefbf5`, give `paint()` `paper: [254, 251, 245]`, or paint on white
+and multiply. Save the JSON file too, so it can be changed later.
 
 To paint it on the page, import `static/js/brush/brush.js` the same way as the
 pen. Paint once and keep the canvas.
@@ -797,7 +840,8 @@ After a change to the engine, run it and look through them.
 node --test tools/brush/brush.test.mjs
 ```
 
-They paint every example and every file in `families/` and `pages/` and compare them with
+They paint every example, every file directly in `families/` (not `families/paper/`, so
+not what the site shows now) and every file in `pages/`, and compare them with
 `hashes.json`, so that no painting changes by accident. They also check what the water
 does: that the paint goes the way the board leans, diagonals too, that none is lost, that
 the dark band is even, that it creeps out evenly on damp paper, and what time does. The paper: that grain and holes

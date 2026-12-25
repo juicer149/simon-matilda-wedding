@@ -69,44 +69,15 @@ Råfärger står i `palette.css`, roller och mått i `tokens.css`, och varje del
 9. **Frågan gäller bara allergier.** Inga tips om vegan eller andra dieter.
 10. **En ny gäst med namn tas inte bort utan fråga.** En sparad gäst tas aldrig bort, bara "Kommer inte".
 
-## 5. Så kopplas pennan in
+## 5. Pennan
 
-Behåll `static/js/pen/` som motor. Prototypens lager är `answers.js`, `rsvp-pen.css` och `#prova` i `rsvp.js`.
+Pennan är inbyggd: `static/js/pen/` är motorn, `pen/answers.js` lägger bläcket
+på formuläret och `static/css/rsvp-ink.css` är dess utseende. Utan JavaScript
+står grundformuläret kvar med färgklickarna från `meals.css` och `rsvp.css`.
+Vad mallarna måste hålla och vad som återstår står i [till-django.md](till-django.md).
 
-**Från skript till mall och CSS**
-- Allergibilderna: `answers.js` skapar dem med skript. Rita dem i mallen som matbilderna.
-- Lägg dem bredvid maten, `prototype/assets/generated/allergies/<nyckel>.png`, och flytta provbussen från `static/img/` till `static/images/`, så att `static/img/` kan tas bort. De är 21–69 KB var för 52 px; maträtterna är 11–15 KB. Komprimera dem lika.
-- Skriv adressen som `{% static 'assets/generated/allergies/'|add:key|add:'.png' %}`. Skriptets adresser, och dagens mönster för maträtterna, får inget hashat filnamn. En gammal bild kan då ligga kvar efter en ny version.
-- Allergierna i gästens rad: rita alla dolda i mallen, som `summary-meal`. Skriptet visar rätt bilder och ritar krysset.
-- `rsvp-pen.css`: flytta in reglerna i `rsvp.css` och `meals.css`, utan `html.prova`. I dag läggs filen till av skriptet, en gång till varje gång formuläret ritas om.
-- Exempeltexterna ("För- och efternamn", "namn@example.se") och `enterkeyhint` sätts av skript. De hör till fälten i `rsvp/forms.py` **[ANNAN CHATT]**.
+Prova på riktig iPhone och Android: ringarnas flyt, glidningen vid Lägg till
+gäst, och tangentbordet.
 
-**Kvar i skriptet**
-- Ringen ritas i en canvas i samma label. Importera modulen direkt i `rsvp.js`, låt `ink(label)` returnera ett löfte och ta bort `form.inked`, `#prova` och `MutationObserver`. Anropa den från `dress()` för nya gäster.
-- Låt `play()` ta emot storleken i stället för att `answers.js` skriver över `clientWidth`.
-
-**Reserv utan skript**
-- Använd en färdig ring som CSS-mask med ringens färg, som `--blot` används i dag. `tools/pen/svg.js` kan göra sådana. Den visas vid `:checked` och döljs först när canvasen är ritad. Då syns valet även om modulen inte laddas.
-
-**Kan sedan tas bort**
-- Färgklickarna på svar, mat och buss, den bleka vilan i `meals.css`.
-- `paint-dab.js` används också av menydialogen (även i Programmet). Bestäm först om den ska få full färg och ring.
-
-## 6. Risker och skulder
-
-- **Webbläsartesterna kör grundformuläret, inte pennan.** De är uppdaterade för nya texter och fel, men ringar, kryss och bilder är oprövade. Lägg till: valet syns utan JavaScript, ringen finns efter omladdning, och nya gäster får den. Jag har inte kört testsviten.
-- **Feltexterna finns på tre ställen** (mall, `rsvp.js`, `forms.py`). Låt skriptet läsa dem från mallen.
-- **En rad kan bli grön trots fel från servern.** `summarise()` räknar bara skriptets egna kontroller, så ett namn utan bokstäver ger "Klart" och grön knopp. Räkna med `data-invalid` tills fältet ändras. (Läst i koden, inte testat.)
-- **Ordet specialkost lever kvar** i `rsvp/forms.py`, `hosts/`, exporten och Bra att veta ("kostpreferenser" i `website/content.py`). **[ANNAN CHATT]** Brudparet har bestämt att bara allergier gäller (regel 9), så orden kan bytas.
-- **Bussen är inte vald.** Provbilden syns bara med `#prova`; kandidaterna står i [start-har.md](start-har.md). Den gamla delas av Programmet, bussdialogen, OSA och värdarnas tabell via `{% painting "bus" %}`. Bestäm om en ny ska gälla överallt; taggen ligger i Python **[ANNAN CHATT]**.
-- **`rsvp.js` är drygt 500 rader.** Dela när pennan byggs in, till exempel i kontroll av fält, gästlista och rörelse.
-- **Pennans verktyg** (reglage, ritläge) har flyttats till `tools/pen/` och använder motorn i `static/js/pen/`. Den kopian gäller. `pen-verktyg/` är arkiv med egna, äldre kopior av samma filer. Jag har inte granskat verktyget.
-- **Prova på riktig iPhone och Android:** ringarnas flyt, glidningen vid Lägg till gäst, och tangentbordet.
-
-## 7. Ordning
-
-1. Punkterna i avsnitt 1.
-2. Mallbitarna och `.row`, utan att något ser annorlunda ut.
-3. Allergibilder i mallen, färger och tider till tokens.
-4. Pennan in på riktigt med SVG-reserv och tester. Ta sedan bort `#prova`.
-5. Bussen och menydialogen när de är beslutade.
+Penselverktygets och pennverktygets kopior: `tools/brush/` och `tools/pen/`
+gäller. `pen-verktyg/` är arkiv med egna, äldre kopior.

@@ -161,7 +161,7 @@ export function flower(host) {
   const canvas = document.createElement('canvas')
   const c = canvas.getContext('2d'), {view} = host.dataset
   // Drawn in 60 units, with pixels enough for a phone. Seen from above it may
-  // be shown larger than 60px (rsvp-pen.css).
+  // be shown larger than 60px (rsvp-ink.css).
   const size = view === 'above' ? 225 : 150
   canvas.width = canvas.height = size
   host.replaceChildren(canvas)

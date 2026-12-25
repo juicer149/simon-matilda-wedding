@@ -62,50 +62,56 @@
   text-underline-offset:4px;
 }
 
-/* The main button of a page: a word on a blot of paint. */
+/* The main button of a page: the word where two layers of one stroke lie over
+   each other (tools/brush/families/paper/buttons). Every page's button is a
+   sibling of the others, painted to the length of its word. */
 .action {
   position:relative;
   isolation:isolate;
   display:grid;
   place-items:center;
-  width:215px;
-  min-height:64px;
+  width:min(var(--wide), 100%);
+  min-height:84px;
   margin:29px auto 10px;
   font:400 20px var(--display);
-  letter-spacing:.035em;
+  letter-spacing:.06em;
   text-decoration:none;
-  color:#2f4757;
+  color:#13233a;
 }
 .action::before {
   content:"";
   position:absolute;
-  inset:0;
   z-index:-1;
-  background:var(--action);
-  mask:var(--blot) center / 135% 108% no-repeat;
+  left:50%;
+  top:50%;
+  width:var(--wide);
+  height:96px;
+  translate:-50% -50%;
+  background:var(--brush) center / contain no-repeat;
 }
+.rsvp .send .action {--wide:318px; --brush:url(../images/buttons/send.webp)}
+.rsvp .send .action.wide {--wide:258px; --brush:url(../images/buttons/save.webp)}
+[data-page="code"] .action {--wide:300px; --brush:url(../images/buttons/continue.webp)}
+[data-page="recover"] .action {--wide:336px; --brush:url(../images/buttons/link.webp)}
+[data-page="new-address"] button.action {--wide:210px; --brush:url(../images/buttons/yes.webp)}
+:is([data-page="receipt"], [data-page="new-address"]) a.action {--wide:298px; --brush:url(../images/buttons/mine.webp)}
+[data-page="login"] .action {--wide:308px; --brush:url(../images/buttons/login.webp)}
 
-/* The blot keeps its proportions, so a longer word stretches it. */
-.action.wide {width:290px}
-.action.wide::before {transform:scaleX(1.6)}
-
-/* A short message on its own: thanks, a new link, closed. */
-.note {max-width:348px; margin:auto; padding:clamp(80px, 34cqw, 140px) 0 52px; text-align:center}
-.note .heading {margin-bottom:16px; font-size:clamp(19px, 6.4cqw, 24px); white-space:nowrap}
-.note > p {padding:0 10px; line-height:1.4; overflow-wrap:anywhere}
-.note form {margin-top:26px; text-align:left}
+/* A page with one question or one message: thanks, a new link, the code. The
+   title, the text and what to do keep the measure of the boxes (tokens.css). */
+.note {max-width:348px; margin:auto; padding:clamp(96px, 36cqw, 150px) 0 72px; text-align:center}
+.note .heading {margin-bottom:var(--below-title); font-size:clamp(19px, 6.4cqw, 24px); white-space:nowrap}
+.note > p {margin-bottom:var(--between-text); padding:0 10px; line-height:1.5; overflow-wrap:anywhere}
+.note > .action, .note form > .action {margin-top:var(--above-action)}
+.note form {margin-top:var(--above-action); text-align:left}
 .note .field-error + .field {margin-top:var(--gap-field)}
-/* After a reply: a sibling of the send button's wash (tools/brush/families). */
-[data-page="receipt"] .action {width:256px; min-height:84px; color:#13233a}
-[data-page="receipt"] .action::before {background:url(../images/send-thanks-wash.webp) center / 100% 81px no-repeat; mask:none}
-/* The other pages' buttons, a sibling each. */
-[data-page="code"] .action, [data-page="recover"] .action, [data-page="new-address"] .action, [data-page="login"] .action {width:256px; min-height:84px; color:#13233a}
-[data-page="code"] .action::before, [data-page="recover"] .action::before, [data-page="new-address"] .action::before, [data-page="login"] .action::before {background:center / contain no-repeat; mask:none; transform:none}
-[data-page="code"] .action::before {background-image:url(../images/send-6-wash.webp)}
-[data-page="recover"] .action::before {background-image:url(../images/send-4-wash.webp)}
-[data-page="new-address"] button.action::before {background-image:url(../images/send-save-wash.webp)}
-[data-page="new-address"] a.action::before {background-image:url(../images/send-thanks-wash.webp)}
-[data-page="login"] .action::before {background-image:url(../images/send-7-wash.webp)}
+/* With something to write: one narrow column down the middle, and higher up,
+   so that it stays in view over a phone's keyboard. */
+.note:has(form) {padding-top:clamp(56px, 18cqw, 80px)}
+.note form {max-width:300px; margin-inline:auto; text-align:center}
+.note form input {text-align:center}
+.note form .field-error {margin-inline:0}
+.note form > .action {margin-top:calc(var(--above-action) - 12px)}
 .saved-guests {display:grid; gap:10px; margin:0 0 22px}
 .saved-guests strong {display:block; font-size:21px}
 .saved-guests span {font-style:italic}

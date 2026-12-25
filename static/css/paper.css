@@ -1,174 +1,31 @@
-/* The trial look, asked for with #prova (static/js/trial.js, which gives the
-   page the class): a painting of its own on every page, one sheet of paper over
-   all of it, a stroke of its own behind each button, and writing fields that
-   turn green when what is written can be accepted. Resting fields, lines and
-   the washes behind text take each page's own colour (--tint).
-   The recipes are in tools/brush/families/trial and tools/brush/families/fields. */
-html.paper, html.paper body {background:#fefbf5}
-html.paper .page {background:var(--top, none) center top / max(100%, 390px) auto no-repeat, var(--foot, none) center bottom / max(100%, 390px) auto no-repeat, #fefbf5; background-blend-mode:multiply}
-html.paper .page:has([data-page="home"]) {--top:url(../images/paper/home-top.webp); --foot:url(../images/paper/home-foot.webp); --tint:rgb(207, 156, 110); --tint-line:rgb(188, 130, 78)}
-html.paper .page:has([data-page="program"]) {--top:url(../images/paper/program-top.webp); --foot:url(../images/paper/program-foot.webp); --tint:rgb(207, 157, 110); --tint-line:rgb(188, 131, 78)}
-html.paper .page:has([data-page="info"]) {--top:url(../images/paper/info-top.webp); --foot:url(../images/paper/info-foot.webp); --tint:rgb(207, 161, 110); --tint-line:rgb(188, 136, 78)}
-html.paper .page:has([data-page="rsvp"]), html.paper .page:has([data-page="closed"]) {--top:url(../images/paper/rsvp-top.webp); --foot:url(../images/paper/rsvp-foot.webp); --tint:rgb(207, 158, 110); --tint-line:rgb(188, 132, 78)}
-html.paper .page:has(.not-you) {--top:url(../images/paper/mine-top.webp); --foot:url(../images/paper/mine-foot.webp); --tint:rgb(207, 154, 110); --tint-line:rgb(188, 128, 78)}
-html.paper .page:has([data-page="code"]) {--top:url(../images/paper/code-top.webp); --foot:url(../images/paper/code-foot.webp); --tint:rgb(207, 164, 110); --tint-line:rgb(188, 139, 78)}
-html.paper .page:has([data-page="recover"]) {--top:url(../images/paper/recover-top.webp); --foot:url(../images/paper/recover-foot.webp); --tint:rgb(207, 156, 110); --tint-line:rgb(188, 130, 78)}
-html.paper .page:has([data-page="new-address"]) {--top:url(../images/paper/address-top.webp); --foot:url(../images/paper/address-foot.webp); --tint:rgb(207, 154, 110); --tint-line:rgb(188, 128, 78)}
-html.paper .page:has([data-page="receipt"]) {--top:url(../images/paper/receipt-top.webp); --foot:url(../images/paper/receipt-foot.webp); --tint:rgb(207, 149, 110); --tint-line:rgb(188, 122, 78)}
-html.paper .page:has([data-page="login"]) {--top:url(../images/paper/login-top.webp); --foot:url(../images/paper/login-foot.webp); --tint:rgb(207, 167, 110); --tint-line:rgb(188, 143, 78)}
-/* The paper lies over the paint too, so that everything has the same surface. */
-.paper-surface {position:absolute; inset:0; z-index:50; pointer-events:none; background:url(../images/paper/surface.avif) center top / 360px auto repeat}
-/* The pictures of Home and the programme stand on the paper, not on a cream box. */
-html.paper :is(.couple, .art) {background-color:transparent; background-blend-mode:normal; mix-blend-mode:multiply}
-
-/* The buttons: two layers of one stroke, the word where they lie over each other. */
-html.paper :is(.rsvp .send, [data-page="code"], [data-page="recover"], [data-page="new-address"], [data-page="receipt"], [data-page="login"]) .action {width:min(var(--wide), 100%); min-height:84px; letter-spacing:.06em; font-weight:400; color:#13233a}
-html.paper :is(.rsvp .send, [data-page="code"], [data-page="recover"], [data-page="new-address"], [data-page="receipt"], [data-page="login"]) .action.action.action::before {content:""; position:absolute; z-index:-1; inset:auto; left:50%; top:50%; width:var(--wide); height:96px; translate:-50% -50%; transform:none; filter:none; opacity:1; mask:none; background:var(--brush) center / contain no-repeat}
-html.paper .rsvp .send .action {--wide:318px; --brush:url(../images/buttons/soft-send.webp)}
-html.paper .rsvp .send .action.wide {--wide:258px; --brush:url(../images/buttons/soft-save.webp)}
-html.paper [data-page="code"] .action {--wide:300px; --brush:url(../images/buttons/soft-continue.webp)}
-html.paper [data-page="recover"] .action {--wide:336px; --brush:url(../images/buttons/soft-link.webp)}
-html.paper [data-page="new-address"] button.action {--wide:210px; --brush:url(../images/buttons/soft-yes.webp)}
-html.paper :is([data-page="receipt"], [data-page="new-address"]) a.action {--wide:298px; --brush:url(../images/buttons/soft-mine.webp)}
-html.paper [data-page="login"] .action {--wide:308px; --brush:url(../images/buttons/soft-login.webp)}
-/* ?knappar=raka: the straight-ended set, to compare. */
-html.paper.straight-buttons .rsvp .send .action {--wide:316px; --brush:url(../images/buttons/straight-send.webp)}
-html.paper.straight-buttons .rsvp .send .action.wide {--wide:258px; --brush:url(../images/buttons/straight-save.webp)}
-html.paper.straight-buttons [data-page="code"] .action {--wide:300px; --brush:url(../images/buttons/straight-continue.webp)}
-html.paper.straight-buttons [data-page="recover"] .action {--wide:336px; --brush:url(../images/buttons/straight-link.webp)}
-html.paper.straight-buttons [data-page="new-address"] button.action {--wide:210px; --brush:url(../images/buttons/straight-yes.webp)}
-html.paper.straight-buttons :is([data-page="receipt"], [data-page="new-address"]) a.action {--wide:298px; --brush:url(../images/buttons/straight-mine.webp)}
-html.paper.straight-buttons [data-page="login"] .action {--wide:308px; --brush:url(../images/buttons/straight-login.webp)}
-
-/* The fields, painted anew with the same seeds. Green (data-ok) when what is
-   written can be accepted; blue while it is written in, red when it is wrong. */
-html.paper .note .field[data-wash="4"]::before {background:var(--tint); mask:url(../images/field-paper/e1-rest.webp) center / 100% 100% no-repeat}
-html.paper .note .field[data-wash="4"][data-ok]:not(:has([aria-invalid="true"]))::before {background:url(../images/field-paper/e1-ok.webp) center / 100% 100% no-repeat; mask:none}
-html.paper .note .field[data-wash="4"]::after {background-image:url(../images/field-paper/e1-focus.webp)}
-html.paper .note .field[data-wash="4"]:has([aria-invalid="true"]):not(:focus-within)::before {background:url(../images/field-paper/e1-error.webp) center / 100% 100% no-repeat; mask:none}
-html.paper .note .field[data-wash="2"]::before {background:var(--tint); mask:url(../images/field-paper/e2-rest.webp) center / 100% 100% no-repeat}
-html.paper .note .field[data-wash="2"][data-ok]:not(:has([aria-invalid="true"]))::before {background:url(../images/field-paper/e2-ok.webp) center / 100% 100% no-repeat; mask:none}
-html.paper .note .field[data-wash="2"]::after {background-image:url(../images/field-paper/e2-focus.webp)}
-html.paper .note .field[data-wash="2"]:has([aria-invalid="true"]):not(:focus-within)::before {background:url(../images/field-paper/e2-error.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .field[data-wash="4"]::before {background:var(--tint); mask:url(../images/field-paper/e1-rest.webp) center / 100% 100% no-repeat}
-html.paper.prova .rsvp .field[data-wash="4"][data-ok]:not(:has([aria-invalid="true"]))::before {background:url(../images/field-paper/e1-ok.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .field[data-wash="4"]::after {background-image:url(../images/field-paper/e1-focus.webp)}
-html.paper.prova .rsvp .field[data-wash="4"]:has([aria-invalid="true"]):not(:focus-within)::before {background:url(../images/field-paper/e1-error.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .field[data-wash="2"]::before {background:var(--tint); mask:url(../images/field-paper/e2-rest.webp) center / 100% 100% no-repeat}
-html.paper.prova .rsvp .field[data-wash="2"][data-ok]:not(:has([aria-invalid="true"]))::before {background:url(../images/field-paper/e2-ok.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .field[data-wash="2"]::after {background-image:url(../images/field-paper/e2-focus.webp)}
-html.paper.prova .rsvp .field[data-wash="2"]:has([aria-invalid="true"]):not(:focus-within)::before {background:url(../images/field-paper/e2-error.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .field[data-wash="10"]::before {background:var(--tint); mask:url(../images/field-paper/e3-rest.webp) center / 100% 100% no-repeat}
-html.paper.prova .rsvp .field[data-wash="10"][data-ok]:not(:has([aria-invalid="true"]))::before {background:url(../images/field-paper/e3-ok.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .field[data-wash="10"]::after {background-image:url(../images/field-paper/e3-focus.webp)}
-html.paper.prova .rsvp .field[data-wash="10"]:has([aria-invalid="true"]):not(:focus-within)::before {background:url(../images/field-paper/e3-error.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .field[data-wash="7"]::before {background:var(--tint); mask:url(../images/field-paper/e4-rest.webp) center / 100% 100% no-repeat}
-html.paper.prova .rsvp .field[data-wash="7"][data-ok]:not(:has([aria-invalid="true"]))::before {background:url(../images/field-paper/e4-ok.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .field[data-wash="7"]::after {background-image:url(../images/field-paper/e4-focus.webp)}
-html.paper.prova .rsvp .field[data-wash="7"]:has([aria-invalid="true"]):not(:focus-within)::before {background:url(../images/field-paper/e4-error.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .guest-card ~ .guest-card .field[data-wash="10"]::before {background:var(--tint); mask:url(../images/field-paper/e5-rest.webp) center / 100% 100% no-repeat}
-html.paper.prova .rsvp .guest-card ~ .guest-card .field[data-wash="10"][data-ok]:not(:has([aria-invalid="true"]))::before {background:url(../images/field-paper/e5-ok.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .guest-card ~ .guest-card .field[data-wash="10"]::after {background-image:url(../images/field-paper/e5-focus.webp)}
-html.paper.prova .rsvp .guest-card ~ .guest-card .field[data-wash="10"]:has([aria-invalid="true"]):not(:focus-within)::before {background:url(../images/field-paper/e5-error.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .guest-card ~ .guest-card .field[data-wash="7"]::before {background:var(--tint); mask:url(../images/field-paper/e6-rest.webp) center / 100% 100% no-repeat}
-html.paper.prova .rsvp .guest-card ~ .guest-card .field[data-wash="7"][data-ok]:not(:has([aria-invalid="true"]))::before {background:url(../images/field-paper/e6-ok.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .guest-card ~ .guest-card .field[data-wash="7"]::after {background-image:url(../images/field-paper/e6-focus.webp)}
-html.paper.prova .rsvp .guest-card ~ .guest-card .field[data-wash="7"]:has([aria-invalid="true"]):not(:focus-within)::before {background:url(../images/field-paper/e6-error.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .message-panel .field.field::before {background:var(--tint); mask:url(../images/field-paper/f1-rest.webp) center / 100% 100% no-repeat}
-html.paper.prova .rsvp .message-panel .field.field[data-ok]:not(:has([aria-invalid="true"]))::before {background:url(../images/field-paper/f1-ok.webp) center / 100% 100% no-repeat; mask:none}
-html.paper.prova .rsvp .message-panel .field.field::after {background-image:url(../images/field-paper/f1-focus.webp)}
-html.paper.prova .rsvp .message-panel .field.field:has([aria-invalid="true"]):not(:focus-within)::before {background:url(../images/field-paper/f1-error.webp) center / 100% 100% no-repeat; mask:none}
-/* Fetched beforehand, so a field is never bare when it turns. */
-html.paper.prova .rsvp::after {content:url(../images/field-paper/e1-ok.webp) url(../images/field-paper/e1-error.webp) url(../images/field-paper/e2-ok.webp) url(../images/field-paper/e2-error.webp) url(../images/field-paper/e3-ok.webp) url(../images/field-paper/e3-error.webp) url(../images/field-paper/e4-ok.webp) url(../images/field-paper/e4-error.webp) url(../images/field-paper/e5-ok.webp) url(../images/field-paper/e5-error.webp) url(../images/field-paper/e6-ok.webp) url(../images/field-paper/e6-error.webp) url(../images/field-paper/f1-ok.webp) url(../images/field-paper/f1-error.webp)}
-
-/* The lines and the washes behind text take the page's colour too. */
-html.paper .page {--hairline:color-mix(in srgb, var(--tint-line) 45%, transparent); --rule:linear-gradient(90deg, transparent, var(--tint-line))}
-html.paper .lead::after {background:linear-gradient(90deg, transparent, var(--tint-line), transparent)}
-html.paper :is(.painted, .course-detail ol)::before {background:var(--tint); mask:var(--wash-top) top / 100% auto no-repeat, linear-gradient(transparent, black 18px, transparent); mask-composite:intersect}
-html.paper :is(.painted, .course-detail ol)::after {background:var(--tint); mask:var(--wash-foot) bottom / 100% auto no-repeat, linear-gradient(transparent, black calc(100% - 18px), transparent); mask-composite:intersect}
-/* The brushed dividers, painted again in the colour of OSA. */
-html.paper.prova .party {background-image:url(../images/paper/line-1.webp)}
-html.paper.prova :is(.guest-card, .add-guest, .add-infant) {background-image:url(../images/paper/line-2.webp)}
-html.paper.prova .add-guest {background-image:url(../images/paper/line-3.webp)}
-html.paper.prova .add-infant {background-image:url(../images/paper/line-4.webp)}
-
-/* The signs for more and about: two drops over each other, the sign lifted out
-   where they meet. 40px in the room the old ones had. */
-html.paper.prova :is(.add-guest,.add-infant) svg {width:40px; height:40px; margin:-6px; background-image:var(--sign-plus)}
-html.paper.prova .add-infant svg {background-image:var(--sign-plus-infant)}
-html.paper.prova :is([data-dialog="menu-dialog"],[data-dialog="bus-dialog"]).text-link::after {width:40px; height:40px; margin:-2.4px; background-image:var(--sign-info-menu)}
-html.paper.prova [data-dialog="bus-dialog"].text-link::after {background-image:var(--sign-info-bus)}
-html.paper.prova .help-sign {background:var(--sign-help) center / 40px no-repeat}
-html.paper.prova #help-dialog .help-art:has(img[src*="info-meny"]) {background:var(--sign-info-menu) center / 37px no-repeat}
-html.paper.prova :is(.help-sign img, #help-dialog .help-art img[src*="info-meny"]) {opacity:0}
-html.paper {--sign-plus:url(../images/signs/plus.webp); --sign-plus-infant:url(../images/signs/plus-infant.webp); --sign-info-menu:url(../images/signs/info-menu.webp); --sign-info-bus:url(../images/signs/info-bus.webp); --sign-help:url(../images/signs/help.webp); --sign-close:url(../images/signs/close.webp)}
-/* The "i" on Bra att veta, and the cross that closes a box. */
-html.paper .help::before {width:40px; height:40px; border:0; border-radius:0; transform:none; background:var(--sign-info-menu) center / contain no-repeat}
-html.paper .help {font-size:0}
-html.paper.prova .sheet .dialog-cross::before {width:40px; height:40px; background-image:var(--sign-close)}
-html.paper .sheet .dialog-heading::after {background-image:url(../images/paper/line-1.webp)}
-/* A box with one way out, outside the form: the cross stays in its top corner. */
-html.paper .wedding-dialog:not(.sheet) .dialog-content {display:flex; flex-direction:column}
-html.paper .wedding-dialog:not(.sheet) .dialog-close {order:-1; position:sticky; top:0; z-index:2; align-self:flex-end; display:grid; place-items:center; width:44px; min-width:44px; height:44px; padding:0; font-size:0; text-decoration:none}
-html.paper .wedding-dialog:not(.sheet) .dialog-close::before {content:""; width:40px; height:40px; background:var(--sign-close) center / contain no-repeat}
-/* The blot behind a chosen dish (the menu on the programme) takes the page's
-   colour, as the other washes behind text do. */
-html.paper .dish-name::before {background:var(--tint); filter:opacity(.45)}
-
-/* The boxes: bare paper, and the page behind them a shade deeper, so that the
-   box is the lightest thing on the screen. */
-html.paper :is(.wedding-dialog, .sheet .dialog-top) {background:url(../images/paper/surface.avif) center top / 360px auto, #fefbf5}
-html.paper .wedding-dialog {box-shadow:0 1px 2px #5a44321f, 0 10px 34px #5a443230}
-html.paper .wedding-dialog::backdrop {background:#f2dfcc}
-html.paper .wedding-dialog[data-visible]::backdrop {opacity:.76}
-:root.paper:has(.wedding-dialog[data-visible]) {background:color-mix(in srgb, #f2dfcc 76%, #fefbf5)}
-/* The two answers of a question: small two-layer strokes. */
-html.paper.prova :is(#remove-dialog, #check-email-dialog) .dialog-close {color:#13233a}
-html.paper.prova :is(#remove-dialog, #check-email-dialog) .dialog-close::before {inset:auto; left:50%; top:50%; width:170px; height:66px; translate:-50% -50%; background:url(../images/dialog/word-keep.webp) center / contain no-repeat}
-html.paper.prova #check-email-dialog .dialog-close.check-send::before {background-image:url(../images/dialog/word-send.webp)}
-html.paper.prova #check-email-dialog .dialog-close:not(.check-send)::before {background-image:url(../images/dialog/word-change.webp)}
-html.paper.prova #remove-dialog .dialog-close.dialog-confirm::before {background-image:url(../images/dialog/word-remove.webp)}
-@media (max-width:340px) {
-  html.paper.prova :is(#remove-dialog, #check-email-dialog) .dialog-close::before {width:148px}
-  html.paper.prova #remove-dialog .dialog-copy:has(.dialog-confirm) {width:100%}
+/* The guests' pages lie on one sheet of watercolour paper: a painting of its
+   own at the head and foot of each (tools/brush/families/paper/backgrounds), a
+   clear layer of the sheet's light and shade over everything, and the page's
+   own colour (--tint) for what rests on it: fields, lines and the washes behind
+   text. A page is told by its data-page; the hosts' own pages have none and
+   keep their look. */
+html:has([data-page]), html:has([data-page]) body {background:#fefbf5}
+.page:has([data-page]) {
+  background:var(--top, none) center top / max(100%, 390px) auto no-repeat, var(--foot, none) center bottom / max(100%, 390px) auto no-repeat, #fefbf5;
+  background-blend-mode:multiply;
+  position:relative;
+  isolation:isolate;      /* the old paint lies between the paper and the text */
+  --hairline:color-mix(in srgb, var(--tint-line) 45%, transparent);
+  --rule:linear-gradient(90deg, transparent, var(--tint-line));
 }
-
-/* One measure for everything that is a title, a text and something to do: the
-   boxes, the thank-you page and the other pages with one question. */
-html.paper {
-  --above-title:40px;    /* from the top of a box */
-  --below-title:26px;
-  --between-text:14px;
-  --above-action:34px;
-  --below-action:36px;   /* to the foot of a box */
-}
-html.paper .wedding-dialog {width:min(100% - 28px, 400px); padding:var(--above-title) 26px var(--below-action); line-height:1.45}
-html.paper .wedding-dialog.sheet {padding:0}
-html.paper .sheet .dialog-content {padding:0 26px var(--below-action)}
-html.paper .sheet .dialog-top {margin:0 -26px var(--below-title); padding:24px 18px 0 32px}
-html.paper .dialog-heading {margin:0 0 var(--below-title)}
-html.paper .sheet .dialog-top .dialog-heading {margin:0}
-html.paper .dialog-copy {margin:0 6px var(--between-text)}
-html.paper .dialog-content > .dialog-copy:last-child, html.paper .dialog-content > .dialog-copy:has(+ .dialog-close) {margin-bottom:0}
-/* A box to read, outside the form: its title row as in the form's boxes, the
-   title to the left, the brushed line after it and the cross at the end. */
-html.paper .wedding-dialog:not(.sheet) {padding-top:24px}
-html.paper .wedding-dialog:not(.sheet) .dialog-heading {justify-content:flex-start; gap:10px; min-height:44px; padding:0 48px 0 6px; font-size:clamp(19px, 6vw, 22px); text-align:left}
-html.paper .wedding-dialog:not(.sheet) .dialog-heading::before {display:none}
-html.paper .wedding-dialog:not(.sheet) .dialog-heading::after {content:""; flex:1; min-width:12px; height:2.7px; transform:none; background:url(../images/paper/line-1.webp) right center / 338px 2.7px no-repeat}
-html.paper .wedding-dialog:not(.sheet) .dialog-close {margin:0 -8px -44px 0}
-/* A question: its title higher up in the air, and the answers well apart from it. */
-html.paper.prova :is(#remove-dialog, #check-email-dialog).sheet .dialog-content {padding-top:var(--above-title); column-gap:10px}
-html.paper.prova :is(#remove-dialog, #check-email-dialog).sheet .dialog-heading {margin:0 0 var(--below-title)}
-html.paper.prova :is(#remove-dialog, #check-email-dialog).sheet .dialog-copy {margin:0 6px var(--between-text)}
-html.paper.prova :is(#remove-dialog, #check-email-dialog).sheet .dialog-close {margin-top:calc(var(--above-action) - var(--between-text))}
-html.paper.prova #remove-dialog.sheet .dialog-content > .dialog-copy:has(.dialog-confirm) {margin:0}
-html.paper.prova #check-email-dialog .check-address {margin:6px 0 0}
-html.paper.prova #check-email-dialog .check-suggest {margin:var(--between-text) 0 0}
-
-/* The pages with one question or one message keep the same measure. */
-html.paper .note {padding-top:clamp(96px, 36cqw, 150px); padding-bottom:72px}
-html.paper .note .heading {margin-bottom:var(--below-title)}
-html.paper .note > p {margin-bottom:var(--between-text); line-height:1.5}
-html.paper .note > .action, html.paper .note form > .action {margin-top:var(--above-action)}
-html.paper .note form {margin-top:var(--above-action)}
+.page:has([data-page="home"]) {--top:url(../images/paper/home-top.webp); --foot:url(../images/paper/home-foot.webp); --tint:rgb(207, 156, 110); --tint-line:rgb(188, 130, 78)}
+.page:has([data-page="program"]) {--top:url(../images/paper/program-top.webp); --foot:url(../images/paper/program-foot.webp); --tint:rgb(207, 157, 110); --tint-line:rgb(188, 131, 78)}
+.page:has([data-page="info"]) {--top:url(../images/paper/info-top.webp); --foot:url(../images/paper/info-foot.webp); --tint:rgb(207, 161, 110); --tint-line:rgb(188, 136, 78)}
+.page:has([data-page="rsvp"]), .page:has([data-page="closed"]) {--top:url(../images/paper/rsvp-top.webp); --foot:url(../images/paper/rsvp-foot.webp); --tint:rgb(207, 158, 110); --tint-line:rgb(188, 132, 78)}
+.page:has(.not-you) {--top:url(../images/paper/mine-top.webp); --foot:url(../images/paper/mine-foot.webp); --tint:rgb(207, 154, 110); --tint-line:rgb(188, 128, 78)}
+.page:has([data-page="code"]) {--top:url(../images/paper/code-top.webp); --foot:url(../images/paper/code-foot.webp); --tint:rgb(207, 164, 110); --tint-line:rgb(188, 139, 78)}
+.page:has([data-page="recover"]) {--top:url(../images/paper/recover-top.webp); --foot:url(../images/paper/recover-foot.webp); --tint:rgb(207, 156, 110); --tint-line:rgb(188, 130, 78)}
+.page:has([data-page="new-address"]) {--top:url(../images/paper/address-top.webp); --foot:url(../images/paper/address-foot.webp); --tint:rgb(207, 154, 110); --tint-line:rgb(188, 128, 78)}
+.page:has([data-page="receipt"]) {--top:url(../images/paper/receipt-top.webp); --foot:url(../images/paper/receipt-foot.webp); --tint:rgb(207, 149, 110); --tint-line:rgb(188, 122, 78)}
+.page:has([data-page="login"]) {--top:url(../images/paper/login-top.webp); --foot:url(../images/paper/login-foot.webp); --tint:rgb(207, 167, 110); --tint-line:rgb(188, 143, 78)}
+/* The last page's paintings, fading (repaint.js). */
+.old-paint {position:absolute; inset:0 0 auto; z-index:-1; pointer-events:none}
+/* The paper lies over the paint too, so that everything has the same surface.
+   It follows the page and catches no press. */
+body:has([data-page]) {position:relative}
+body:has([data-page])::after {content:""; position:absolute; inset:0; z-index:50; pointer-events:none; background:url(../images/paper/surface.avif) center top / 360px auto repeat}

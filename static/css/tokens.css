@@ -7,8 +7,11 @@
   --rule:linear-gradient(90deg, transparent, var(--gold));   /* beside headings */
   --error:var(--brick);
 
-  /* Wash shapes, used as masks over a colour. */
-  --stroke:url(../assets/wash/stroke.svg);
+  /* A page's own colour (paper.css): what rests on it, and its lines. */
+  --tint:rgb(207, 158, 110);
+  --tint-line:rgb(188, 132, 78);
+
+  /* Wash shape, used as a mask over a colour. */
   --blot:url(../assets/wash/blot.svg);
 
   /* Type. */
@@ -24,6 +27,15 @@
   --gap-heading:22px;
   --gap-category:12px;
   --gap-control:10px;
+
+  /* One measure for a title, a text and something to do: the boxes, the
+     thank-you page and the other pages with one question. */
+  --above-title:40px;        /* from the top of a box */
+  --below-title:26px;
+  --between-text:14px;
+  --above-action:34px;
+  --below-action:36px;       /* to the foot of a box */
+  --box-foot:48px;       /* under the last line of a box */
 
   --meal-size:68px;
   --meal-idle-opacity:.81;

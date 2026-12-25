@@ -8,7 +8,7 @@
 .art {
   display:block;
   aspect-ratio:1;
-  background:var(--paper) url(../images/program.webp) var(--place) / 300% 200% no-repeat;
+  background:url(../images/program.webp) var(--place) / 300% 200% no-repeat #fefbf5;
   background-blend-mode:multiply;
   mask-image:radial-gradient(ellipse 66% 66%, black 65%, transparent 100%);
   pointer-events:none;
@@ -45,7 +45,7 @@
 .event-body .painted {--wash-room:-15px -12px -19px}
 .lead {margin-bottom:5px; font-size:20px; font-style:normal; color:#324e62}
 .lead .map-link {text-decoration:none}
-.lead::after {content:""; display:block; width:75px; height:1px; margin:10px auto; background:linear-gradient(90deg, transparent, var(--gold), transparent)}
+.lead::after {content:""; display:block; width:75px; height:1px; margin:10px auto; background:linear-gradient(90deg, transparent, var(--tint-line), transparent)}
 
 /* The stalk. stalk.js paints a body of pigment over the plain line. */
 /* Each on a layer of its own: a row that opens then redraws its own piece of

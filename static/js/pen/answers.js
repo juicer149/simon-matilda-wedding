@@ -1,6 +1,6 @@
-// Prototype: the guest's answers in quill ink on the RSVP, when the form is
-// opened with #prova. A ring round what is chosen, and in the guest's row the
-// chosen allergies crossed out, beside the meal and the bus.
+// The guest's answers in quill ink: a ring round what is chosen, and in the
+// guest's row the chosen allergies crossed out, beside the meal and the bus.
+// The look of it is in static/css/rsvp-ink.css.
 import {bloom} from '../flower.js'
 import {keepAt, untilScrolled} from '../hold.js'
 import {GLIDE, duration} from '../motion.js'
@@ -30,9 +30,6 @@ export function inkAnswers(form) {
   const seeds = new WeakMap(), written = new WeakMap(), lifted = new WeakMap()
   let next = 1
   const seedOf = element => seeds.get(element) ?? seeds.set(element, next += 7).get(element)
-  const sheet = Object.assign(document.createElement('link'), {rel: 'stylesheet', href: new URL('../../css/rsvp-pen.css', import.meta.url)})
-  const styled = new Promise(resolve => { sheet.onload = sheet.onerror = resolve })
-  document.head.append(sheet)
 
   // A ring as a hand in a hurry leaves it: leaning, and out of true.
   function loose(strokes, random) {
@@ -64,12 +61,17 @@ export function inkAnswers(form) {
   function ink(label, kind, instantly) {
     // A label with its input, or a dish in the menu, which is a pressed button.
     const wanted = label.querySelector('input')?.checked ?? (label.getAttribute('aria-pressed') === 'true' || 'chosen' in label.dataset)
-    const old = label.querySelector('.prova-ink')
+    const old = label.querySelector('.quill-ink:not([data-gone])')
     if (old && wanted) return
     written.get(label)?.cancel()
-    old?.remove()
+    if (old) {
+      // An old ring fades from the paper.
+      old.dataset.gone = ''
+      old.animate({opacity: [getComputedStyle(old).opacity, 0]}, {duration: duration('--dur-tick'), fill: 'forwards'})
+        .finished.finally(() => old.remove())
+    }
     if (!wanted) return
-    const canvas = Object.assign(document.createElement('canvas'), {className: `prova-ink ${kind}-ring`})
+    const canvas = Object.assign(document.createElement('canvas'), {className: `quill-ink ${kind}-ring`})
     canvas.setAttribute('aria-hidden', 'true')
     const ratio = Math.min(devicePixelRatio || 1, 3), [wide, high] = ROOM[kind]
     canvas.width = wide * ratio
@@ -87,9 +89,9 @@ export function inkAnswers(form) {
   // the words for what is missing beside the flower.
   function arrange(guest) {
     const toggle = guest.querySelector('.guest-toggle')
-    if (toggle.querySelector('.prova-row')) return
+    if (toggle.querySelector('.ink-row')) return
     const part = className => Object.assign(document.createElement('span'), {className})
-    const row = part('prova-row'), who = part('prova-who')
+    const row = part('ink-row'), who = part('ink-who')
     who.append(toggle.firstElementChild, toggle.querySelector('.guest-summary'))
     row.append(who, who.querySelector('.summary-missing'))
     toggle.prepend(row)
@@ -99,7 +101,7 @@ export function inkAnswers(form) {
   // A row that gets higher or lower does it in one movement: its pictures and
   // its flower travel to their new places, what is new fades in, and what is
   // below glides. An allergy that is pressed stays under the finger.
-  const PARTS = '.sprig, .summary-meal, .summary-bus, .prova-chosen, .summary-missing'
+  const PARTS = '.ink-who > span:first-child, .sprig, .summary-meal, .summary-bus, .ink-chosen, .summary-missing'
   const before = new WeakMap(), moving = new WeakMap()
   let pressed
   function layout(toggle) {
@@ -145,7 +147,7 @@ export function inkAnswers(form) {
   }
   for (const type of ['click', 'input']) form.addEventListener(type, remember, {capture: true})
 
-  // The signs for the menu and the bus have no words to see (rsvp-pen.css).
+  // The signs for the menu and the bus have no words to see (rsvp-ink.css).
   const SIGNS = {'menu-dialog': 'Visa meny', 'bus-dialog': 'Visa information om partybussen'}
 
   // The chosen allergies in the guest's row, beside the meal and the bus. Up
@@ -156,10 +158,10 @@ export function inkAnswers(form) {
       const row = guest.querySelector('.guest-summary'), other = guest.querySelector('.diet-other input')
       const kinds = [...guest.querySelectorAll('.diet-options input:checked')]
         .map(input => kindOf(input.parentElement)).filter(kind => kind !== 'other' || other.value.trim())
-      for (const old of row.querySelectorAll('.prova-chosen')) if (!kinds.includes(old.dataset.kind)) old.remove()
+      for (const old of row.querySelectorAll('.ink-chosen')) if (!kinds.includes(old.dataset.kind)) old.remove()
       for (const kind of kinds) {
-        if (row.querySelector(`.prova-chosen[data-kind="${kind}"]`)) continue
-        const item = Object.assign(document.createElement('span'), {className: 'prova-chosen'})
+        if (row.querySelector(`.ink-chosen[data-kind="${kind}"]`)) continue
+        const item = Object.assign(document.createElement('span'), {className: 'ink-chosen'})
         item.dataset.kind = kind
         item.setAttribute('aria-hidden', 'true')
         item.append(Object.assign(document.createElement('img'), {src: painting(kind), alt: ''}))
@@ -174,8 +176,8 @@ export function inkAnswers(form) {
   }
   // After the name, so that the name still follows its box; placed above by CSS.
   function picture(label) {
-    if (label.querySelector('.prova-allergy')) return
-    label.append(Object.assign(document.createElement('img'), {className: 'prova-allergy', alt: '', src: painting(kindOf(label))}))
+    if (label.querySelector('.ink-allergy')) return
+    label.append(Object.assign(document.createElement('img'), {className: 'ink-allergy', alt: '', src: painting(kindOf(label))}))
   }
 
   const PLACES = {answer: '.answers .answer', meal: '.guest-card .meal-options label', diet: '.diet-options label', bus: '.guest-card .bus label'}
@@ -192,25 +194,12 @@ export function inkAnswers(form) {
   }
 
   // The menu's dialog lies beside the form. The guest's own dish is ringed, and
-  // one only looked at is ringed faintly (rsvp-pen.css).
+  // one only looked at is ringed faintly (rsvp-ink.css).
   const menu = form.parentElement.querySelector('#menu-dialog')
   if (menu) {
     new MutationObserver(() => {
       for (const dish of menu.querySelectorAll('[data-dish]')) ink(dish, 'meal')
     }).observe(menu, {subtree: true, attributeFilter: ['aria-pressed', 'data-chosen']})
-  }
-  // The form's dialogs as one kind of sheet (rsvp-pen.css). Where there is one
-  // way out, it is a painted cross in a row with the heading; it still says "Stäng".
-  function sheets() {
-    for (const dialog of form.parentElement.querySelectorAll('.wedding-dialog:not(.sheet)')) {
-      dialog.classList.add('sheet')
-      const content = dialog.querySelector('.dialog-content'), closes = content.querySelectorAll('.dialog-close')
-      if (closes.length !== 1) continue     // a question has two answers
-      const top = Object.assign(document.createElement('div'), {className: 'dialog-top'})
-      closes[0].classList.add('dialog-cross')
-      top.append(content.querySelector('.dialog-heading'), closes[0])
-      content.prepend(top)
-    }
   }
   // The help: its flowers planted, the signs ringed, and the sign put out.
   function help() {
@@ -231,21 +220,22 @@ export function inkAnswers(form) {
     form.querySelector('.help-sign').hidden = false
   }
 
-  document.documentElement.classList.add('prova')
-  sheets()
+  document.documentElement.classList.add('inked')
   form.addEventListener('change', () => all())
   form.addEventListener('input', () => summaries())
-  // For rsvp.js: resolves when the ring round an answer is drawn.
-  form.inked = radio => {
-    const label = radio.parentElement
-    ink(label, 'answer')
-    // On when the pen is lifted, not when the last ink has dried.
-    const playing = written.get(label)
-    return playing && Promise.race([playing.finished, new Promise(resolve => setTimeout(resolve, lifted.get(label)))])
-  }
   // Guests who are added later.
   new MutationObserver(records => {
     if (records.some(record => [...record.addedNodes].some(node => node.matches?.('.guest-card')))) all(true)
   }).observe(form, {childList: true, subtree: true})
-  Promise.all([styled, document.fonts.ready]).then(() => { all(true); help() })
+  document.fonts.ready.then(() => { all(true); help() })
+  return {
+    // Resolves when the ring round an answer is drawn.
+    ink(radio) {
+      const label = radio.parentElement
+      ink(label, 'answer')
+      // On when the pen is lifted, not when the last ink has dried.
+      const playing = written.get(label)
+      return playing && Promise.race([playing.finished, new Promise(resolve => setTimeout(resolve, lifted.get(label)))])
+    },
+  }
 }

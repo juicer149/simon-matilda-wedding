@@ -72,11 +72,18 @@ const invited = async page => {
   await page.request.get(base + '/osa/123456/')     // the QR code's address
   await page.goto(base + '/osa/')
 }
-const painted = page => page.waitForFunction(() => !document.querySelector('#content').style.maskImage && document.querySelector('#content').style.visibility !== 'hidden')
+const painted = page => page.waitForFunction(() => !document.querySelector('#content').style.opacity && document.querySelector('#content').style.visibility !== 'hidden')
 const go = async (page, view) => {
   await page.locator(`.masthead [data-view="${view}"]`).click()
   await page.locator(`[data-page="${view}"]`).waitFor()
   await painted(page)
+}
+// A saved reply starts folded.
+const unfold = card => card.locator('.guest-toggle').click()
+// A new address is looked at once more before it is sent.
+const send = async page => {
+  await page.getByRole('button', {name: 'Skicka svar'}).last().click()
+  await page.locator('#check-email-dialog').getByRole('button', {name: 'Skicka', exact: true}).click()
 }
 // Each visit has an address of its own: they share a database.
 async function reply(page, email, {companion} = {}) {
@@ -91,7 +98,9 @@ async function reply(page, email, {companion} = {}) {
     await second.getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
     await second.getByRole('radio', {name: 'Fisk'}).check()
   }
-  await page.getByRole('button', {name: 'Skicka svar'}).last().click()
+  // Without JavaScript the form is sent as it is.
+  if (await page.evaluate(() => document.documentElement.classList.contains('inked'))) await send(page)
+  else await page.getByRole('button', {name: 'Skicka svar'}).last().click()
   await page.getByText('Tack för ditt svar!').waitFor()
 }
 const still = {reducedMotion: 'reduce'}
@@ -151,14 +160,14 @@ visit('a dialog opens in the middle, never scrolls the page and gives focus back
   await guest.getByRole('radio', {name: 'Fisk'}).check()
   const trigger = guest.getByRole('button', {name: 'Visa meny'})
   await painted(page)
-  await page.waitForFunction(() => !document.querySelector('.party').style.maskImage)
+  await page.waitForFunction(() => !document.querySelector('.party').style.opacity)
   await trigger.scrollIntoViewIfNeeded()
   const scroll = await page.evaluate(() => scrollY)
   await trigger.click()
   const dialog = page.getByRole('dialog', {name: 'Meny'})
   await page.waitForFunction(() => {
     const dialog = document.querySelector('#menu-dialog')
-    return getComputedStyle(dialog).opacity === '1' && !dialog.querySelector('.dialog-content').style.maskImage
+    return getComputedStyle(dialog).opacity === '1' && !dialog.querySelector('.dialog-content').style.opacity
   })
   const box = await dialog.boundingBox()
   assert(Math.abs(box.y + box.height / 2 - 400) < 3)
@@ -177,7 +186,7 @@ visit('a party of three replies, one drops out and comes back', still, async pag
   const guests = page.locator('.guest-card')
   assert.match(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).getAttribute('placeholder'), /^För- och efternamn$/)
   await guests.nth(0).getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
-  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('trio@example.se')
+  await page.getByRole('textbox', {name: 'Mejl'}).fill('trio@example.se')
   await guests.nth(0).getByRole('radio', {name: 'Fisk'}).check()
   await page.getByRole('button', {name: 'Lägg till gäst'}).click()
   await page.getByRole('button', {name: 'Lägg till spädbarn'}).click()
@@ -190,7 +199,7 @@ visit('a party of three replies, one drops out and comes back', still, async pag
   await guests.nth(1).getByRole('textbox', {name: 'Namn'}).fill('Nils Provsson')
   await guests.nth(1).getByRole('radio', {name: 'Vegetariskt'}).check()
   await guests.nth(1).getByRole('radio', {name: 'Jag vill åka med partybussen'}).check()
-  await page.getByRole('button', {name: 'Skicka svar'}).click()
+  await send(page)
   await page.waitForURL('**/osa/tack/')
   await page.getByRole('main').getByRole('link', {name: 'Mitt OSA'}).click()
 
@@ -226,15 +235,19 @@ visit('the contact person leaves and the companion takes over', {}, async page =
   const guests = page.locator('.guest-card')
   await page.evaluate(() => { document.querySelector('.masthead').dataset.same = '1' })
   await page.getByRole('textbox', {name: 'Mejl'}).fill('par@example.se')
+  await unfold(guests.nth(0))
   await guests.nth(0).getByRole('button', {name: 'Kan inte komma längre'}).click()
   await page.getByText('Astrid Exempel kommer inte').waitFor()
   assert.equal(await page.locator('.masthead').getAttribute('data-same'), '1')
+  // The form is drawn again, a saved reply with its guests folded.
+  await unfold(guests.nth(0))
   assert.equal(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).inputValue(), 'Nils Provsson')
   assert.equal(await page.getByRole('textbox', {name: 'Mejl'}).inputValue(), 'par@example.se')
   assert.equal(await guests.nth(0).getByRole('radio', {name: 'Fisk'}).isChecked(), true)
   await page.getByRole('button', {name: 'Spara'}).click()
   await page.waitForURL('**/osa/tack/')
   await page.goto(base + '/osa/mitt/')
+  await unfold(guests.nth(0))
   assert.equal(await guests.nth(0).getByRole('textbox', {name: 'Namn'}).inputValue(), 'Nils Provsson')
   assert.equal(await page.getByText('Astrid Exempel kommer inte').isVisible(), true)
 })
@@ -278,12 +291,15 @@ visit('a form from an older tab is not saved over a newer reply', {}, async page
   await page.goto(base + '/osa/mitt/')
   const other = await page.context().newPage()
   await other.goto(base + '/osa/mitt/')
+  await unfold(other.locator('.guest-card'))
   await other.getByRole('radio', {name: 'Vegetariskt'}).check()
   await other.getByRole('button', {name: 'Spara'}).click()
   await other.waitForURL('**/osa/tack/')
+  await unfold(page.locator('.guest-card'))
   await page.getByRole('radio', {name: 'Kött'}).check()
   await page.getByRole('button', {name: 'Spara'}).click()
   await page.getByText('Svaret har ändrats').waitFor()
+  await unfold(page.locator('.guest-card'))
   assert.equal(await page.getByRole('radio', {name: 'Vegetariskt'}).isChecked(), true)
 })
 
@@ -302,15 +318,21 @@ visit('Enter never sends, and a new guest with a name is asked about', still, as
   await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid')
-  await page.getByRole('textbox', {name: 'Namn'}).press('Enter')
-  assert.equal(await page.evaluate(() => document.activeElement.name), 'email')
+  // The address stands first: Enter goes on from it to the name, and never sends.
   await page.getByRole('textbox', {name: 'Mejl'}).press('Enter')
+  assert.equal(await page.evaluate(() => document.activeElement.name), 'name')
+  await page.getByRole('textbox', {name: 'Namn'}).press('Enter')
   assert.equal(await page.locator('.summary-missing:visible').count(), 0)
   await page.getByRole('button', {name: 'Lägg till gäst'}).click()
   const second = page.locator('.guest-card').nth(1)
   await second.getByRole('textbox', {name: 'Namn'}).fill('Nils')
-  await second.getByRole('button', {name: 'Ta bort gäst'}).click()
   const dialog = page.getByRole('dialog', {name: 'Är du säker?'})
+  // Opened by a click, the box itself has the focus: no ring on an answer.
+  await second.getByRole('button', {name: 'Ta bort gäst'}).click()
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), 'DIALOG')
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({state: 'hidden'})
+  await second.getByRole('button', {name: 'Ta bort gäst'}).press('Enter')
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Behåll')
   await page.keyboard.press('Enter')
   await dialog.waitFor({state: 'hidden'})
@@ -349,9 +371,10 @@ visit('all that is missing is shown at once, in every card', still, async page =
   await page.getByRole('button', {name: 'Skicka svar'}).click()
   const [first, second] = [page.locator('.guest-card').nth(0), page.locator('.guest-card').nth(1)]
   await first.getByText('Skriv ditt namn.').waitFor()
-  for (const text of ['Skriv din mejladress.', 'Välj kött, fisk eller vegetariskt.']) assert.equal(await first.getByText(text).isVisible(), true)
+  assert.equal(await page.getByText('Skriv din mejladress.').isVisible(), true)
+  assert.equal(await first.getByText('Välj kött, fisk eller vegetariskt.').isVisible(), true)
   assert.equal(await second.locator('.summary-missing').textContent(), 'Namn och matval saknas')
-  assert.equal(await page.evaluate(() => document.activeElement.className), 'guest-toggle')
+  assert.equal(await page.evaluate(() => document.activeElement.name), 'email')
   await page.getByRole('button', {name: 'Lägg till spädbarn'}).click()
   assert.equal(await page.locator('.guest-card').nth(2).locator('.summary-missing').textContent(), '')
 })
@@ -417,24 +440,6 @@ visit('buds open and close with their rows, also after quick taps', {}, async pa
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
 })
 
-const dabbed = page => page.locator('#content [style*="--dab"]').evaluateAll(nodes => nodes.filter(node => node.style.getPropertyValue('--dab').startsWith('url')).length)
-
-const invitedWithPen = async page => {
-  await page.request.get(base + '/osa/123456/')
-  await page.goto(base + '/osa/#prova')     // the whole page: only a load reads the hash
-}
-
-visit('with the pen, a dab is painted only where it can be seen', still, async page => {
-  await invitedWithPen(page)
-  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
-  await page.getByRole('button', {name: 'Lägg till gäst'}).click()
-  await page.locator('.guest-card').nth(1).waitFor()
-  assert.equal(await dabbed(page), 0)
-  await page.locator('.guest-card').nth(1).getByRole('button', {name: 'Visa meny'}).click()
-  await page.locator('#menu-dialog [aria-pressed="true"]').waitFor()
-  assert.equal(await dabbed(page), 1)
-})
-
 // Each thing in the page: where it was, in the first frame after a press and at
 // last, and its largest move in one frame.
 const moves = (page, act, selectors) => page.evaluate(async ([act, selectors]) => {
@@ -454,8 +459,8 @@ const moves = (page, act, selectors) => page.evaluate(async ([act, selectors]) =
   return selectors.map((_, i) => ({first: first[i], next: next[i], last: last[i], most: most[i]}))
 }, [act, selectors])
 
-visit('with the pen, the address is the reply\'s own at yes, and the message is always open', still, async page => {
-  await invitedWithPen(page)
+visit('the address is the reply\'s own at yes, and the message is always open', still, async page => {
+  await invited(page)
   const no = page.getByRole('radio', {name: 'Tyvärr inte'}), yes = page.getByRole('radio', {name: 'Ja, gärna'})
   const address = page.getByRole('textbox', {name: 'Mejl'}), name = page.getByRole('textbox', {name: 'Namn'}).first()
   const top = async field => (await field.boundingBox()).y
@@ -487,8 +492,8 @@ visit('with the pen, the address is the reply\'s own at yes, and the message is 
   await messageOpen()
 })
 
-visit('with the pen, the address is checked before sending, and a slip is asked about', still, async page => {
-  await invitedWithPen(page)
+visit('the address is checked before sending, and a slip is asked about', still, async page => {
+  await invited(page)
   await page.getByRole('radio', {name: 'Tyvärr inte'}).check()
   await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
   const address = page.getByRole('textbox', {name: 'Mejl'}), dialog = page.locator('#check-email-dialog')
@@ -509,8 +514,8 @@ visit('with the pen, the address is checked before sending, and a slip is asked 
   assert.deepEqual(sent, ['astrid@gmail.com'])
 })
 
-visit('with the pen, the menu marks the guest\'s own dish whichever is looked at', still, async page => {
-  await invitedWithPen(page)
+visit('the menu marks the guest\'s own dish whichever is looked at', still, async page => {
+  await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   await page.getByRole('radio', {name: 'Fisk'}).check()
   await page.getByRole('button', {name: 'Visa meny', exact: true}).click()
@@ -520,8 +525,8 @@ visit('with the pen, the menu marks the guest\'s own dish whichever is looked at
   assert.deepEqual(await page.locator('#menu-dialog [data-chosen]').evaluateAll(nodes => nodes.map(node => node.dataset.dish)), ['fish'])
 })
 
-visit('with the pen, a first allergy neither moves nor makes the row jump', {viewport: {width: 820, height: 1180}}, async page => {
-  await invitedWithPen(page)
+visit('a first allergy neither moves nor makes the row jump', {viewport: {width: 820, height: 1180}}, async page => {
+  await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   await page.getByRole('radio', {name: 'Kött'}).check()
   await page.getByRole('button', {name: 'Allergier'}).click()
@@ -550,7 +555,7 @@ visit('a guest who is taken away leaves room that closes in one movement', {view
 })
 
 visit('from yes to no, a folded guest is not unfolded first', {}, async page => {
-  await invitedWithPen(page)
+  await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   await page.locator('[data-answer="yes"] .guest-card.is-open').waitFor()
   await page.waitForTimeout(700)
@@ -563,7 +568,7 @@ visit('from yes to no, a folded guest is not unfolded first', {}, async page => 
     for (const end = performance.now() + 1600; performance.now() < end;) {
       await new Promise(resolve => requestAnimationFrame(resolve))
       if (form.dataset.answer === 'yes') highest = Math.max(highest, panel.offsetHeight)
-      if (no.style.maskImage) word = false     // the ring is drawn round words that stay
+      if (no.style.opacity) word = false     // the ring is drawn round words that stay
     }
     return [word, highest]
   })
@@ -573,8 +578,8 @@ visit('from yes to no, a folded guest is not unfolded first', {}, async page => 
   assert(await page.getByRole('textbox', {name: 'Mejl'}).isVisible())
 })
 
-for (const width of [320, 390, 820]) visit(`with the pen, the row and its signs keep their places at ${width}`, {...still, viewport: {width, height: 800}}, async page => {
-  await invitedWithPen(page)
+for (const width of [320, 390, 820]) visit(`the row and its signs keep their places at ${width}`, {...still, viewport: {width, height: 800}}, async page => {
+  await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   const box = selector => page.locator(selector).filter({visible: true}).first().boundingBox()
   const middle = async selector => { const {x, width} = await box(selector); return x + width / 2 }
@@ -584,7 +589,7 @@ for (const width of [320, 390, 820]) visit(`with the pen, the row and its signs 
     assert(sign.width >= 44 && sign.height >= 44)
     assert(Math.abs(await middle(`.guest-card ${selector}`) - line) < 1)
   }
-  assert(Math.abs(await middle('.add-guest svg') - line) < 1)
+  assert(Math.abs(await middle('.add-guest .plus') - line) < 1)
 
   // Beside the flower for a short name, under a long one, never on top of it.
   await page.getByRole('button', {name: 'Skicka svar'}).last().click()
@@ -594,17 +599,10 @@ for (const width of [320, 390, 820]) visit(`with the pen, the row and its signs 
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
     await name.fill(text)
     await toggle.click()
-    const who = await box('.guest-toggle .prova-who'), words = await box('.guest-toggle .summary-missing'), flower = await box('.guest-toggle .sprig')
+    const who = await box('.guest-toggle .ink-who'), words = await box('.guest-toggle .summary-missing'), flower = await box('.guest-toggle .sprig')
     assert.equal(words.y < who.y + who.height, beside)
     assert(words.x + words.width <= flower.x && (!beside || who.x + who.width <= words.x))
   }
-})
-
-visit('the dabs are painted if the pen does not load', still, async page => {
-  await page.route('**/pen/answers.js', route => route.abort())
-  await invitedWithPen(page)
-  await page.waitForFunction(() => document.querySelector('.answers .answer').style.getPropertyValue('--dab').startsWith('url'))
-  assert(await dabbed(page) > 2)
 })
 
 visit('paint that is turned back goes on from where it was', {}, async page => {
@@ -615,9 +613,9 @@ visit('paint that is turned back goes on from where it was', {}, async page => {
     const element = document.querySelector('.masthead')
     pigment(element, {time: 1000})
     await new Promise(resolve => setTimeout(resolve, 400))
-    const before = element.style.maskImage
+    const before = element.style.opacity
     pigment(element, {reverse: true, time: 1000})
-    return [before, element.style.maskImage]
+    return [before, element.style.opacity]
   })
   assert(before)
   assert.equal(after, before)
@@ -703,6 +701,15 @@ visit('turning the phone and back leaves the page as tall as it was', still, asy
   }
 })
 
+visit('the programme keeps its menu link in words after a visit to the form', still, async page => {
+  await invited(page)
+  await go(page, 'program')
+  await page.locator('[data-event="dine"] .disclosure-toggle').click()
+  const link = page.getByRole('button', {name: 'Visa meny'})
+  await link.waitFor()
+  assert(parseFloat(await link.evaluate(node => getComputedStyle(node).fontSize)) > 10)
+})
+
 visit('the menu in the programme leaves the answer alone', still, async page => {
   await invited(page)
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
@@ -759,7 +766,6 @@ visit('a field moves to a calm place above the keyboard, also the last one', tou
   await page.evaluate(() => setKeyboard(true))
   await wellPlaced(page, email)
   // The next field, with the keyboard still open.
-  await page.locator('.message-toggle').click()
   const message = await page.locator('.message-panel textarea').elementHandle()
   await message.focus()
   await wellPlaced(page, message)
@@ -823,7 +829,7 @@ visit('special food is folded, ticked, and comes back as it was sent', still, as
   const guest = page.locator('.guest-card').first()
   const row = guest.getByRole('button', {name: /^Allergier/})
   const word = name => guest.getByRole('checkbox', {name})
-  const other = guest.getByRole('textbox', {name: 'Vilken allergi?'})
+  const other = guest.getByRole('textbox', {name: 'Vilken allergi?'}), said = guest.locator('.summary-diet')
   assert.equal(await word('Laktos').count(), 0)
   await row.click()
   await word('Laktos').check()
@@ -836,9 +842,10 @@ visit('special food is folded, ticked, and comes back as it was sent', still, as
   assert.match(await guest.getAttribute('class'), /is-open/)
   // Folded it says what was chosen, and is still sent.
   await row.click()
-  assert.match(await row.innerText(), /Laktos, Nötter, jordgubbar/)
+  assert.equal(await said.textContent(), 'Allergier: Laktos, Nötter, jordgubbar')
+  assert.equal(await guest.locator('.guest-summary .ink-chosen').count(), 3)
   await guest.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
-  await guest.getByRole('textbox', {name: 'Mejl'}).fill('specialkost@example.se')
+  await page.getByRole('textbox', {name: 'Mejl'}).fill('specialkost@example.se')
   await guest.getByRole('radio', {name: 'Fisk'}).check()
   // Every guest has choices of their own, and a text taken back is not sent.
   await page.getByRole('button', {name: 'Lägg till spädbarn'}).click()
@@ -849,20 +856,19 @@ visit('special food is folded, ticked, and comes back as it was sent', still, as
   await child.getByRole('checkbox', {name: 'Annat'}).check()
   await child.getByRole('textbox', {name: 'Vilken allergi?'}).fill('ångrat')
   await child.getByRole('checkbox', {name: 'Annat'}).uncheck()
-  await page.getByRole('button', {name: 'Skicka svar'}).click()
+  await send(page)
   await page.waitForURL('**/osa/tack/')
   await page.goto(base + '/osa/mitt/')
-  assert.match(await row.innerText(), /Laktos, Nötter, jordgubbar/)
+  assert.equal(await said.textContent(), 'Allergier: Laktos, Nötter, jordgubbar')
+  await unfold(guest)
   await row.click()
   assert.deepEqual([await word('Laktos').isChecked(), await word('Skaldjur').isChecked(), await other.inputValue()], [true, false, 'jordgubbar'])
   await page.locator('.guest-toggle').nth(1).click()
-  assert.match(await child.getByRole('button', {name: /^Allergier/}).innerText(), /Skaldjur$/)
+  assert.equal(await child.locator('.summary-diet').textContent(), 'Allergier: Skaldjur')
 })
 
 visit('the pen rings what a saved guest chose, also one who was folded', still, async page => {
   await invited(page)
-  await page.goto(base + '/osa/#prova')
-  await page.reload()
   await page.getByRole('radio', {name: 'Ja, gärna'}).check()
   const cards = page.locator('.guest-card')
   await cards.first().getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
@@ -875,15 +881,14 @@ visit('the pen rings what a saved guest chose, also one who was folded', still, 
   await guest.locator('.party-bus').check()
   await guest.locator('.diet .optional-toggle').click()
   await guest.getByRole('checkbox', {name: 'Nötter'}).check()
-  await page.getByRole('button', {name: 'Skicka svar'}).click()
-  await page.locator('#check-email-dialog').getByRole('button', {name: 'Skicka', exact: true}).click()
+  await send(page)
   await page.waitForURL('**/osa/tack/**')
-  await page.goto(base + '/osa/mitt/#prova')
-  await page.waitForFunction(() => document.querySelectorAll('.guest-card')[1]?.querySelectorAll('.prova-ink').length === 3)
+  await page.goto(base + '/osa/mitt/')
+  await page.waitForFunction(() => document.querySelectorAll('.guest-card')[1]?.querySelectorAll('.quill-ink').length === 3)
   await guest.locator('.guest-toggle').click()
   await guest.locator('.diet .optional-toggle').click()
   // Where the ink lies on the page, against the middle of what it is round.
-  const rings = await guest.evaluate(card => [['.meal-ring', '.meal-painting'], ['.diet-ring', '.prova-allergy'], ['.bus-ring', 'span']].map(([ring, picture]) => {
+  const rings = await guest.evaluate(card => [['.meal-ring', '.meal-painting'], ['.diet-ring', '.ink-allergy'], ['.bus-ring', 'span']].map(([ring, picture]) => {
     const canvas = card.querySelector(ring), {width, height} = canvas
     const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data
     let [left, top, right, bottom] = [width, height, 0, 0]
@@ -912,10 +917,8 @@ visit('the bud is green when all is there, and red only after trying to send', s
   const open = await colour(0)
   await guests.nth(0).getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
   await guests.nth(0).getByRole('radio', {name: 'Fisk'}).check()
-  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('astrid@')
-  assert.equal(await state(0), '')
-  await guests.nth(0).getByRole('textbox', {name: 'Mejl'}).fill('knopp@example.se')
-  assert.equal(await state(0), 'done')
+  assert.equal(await state(0), 'done')     // the address is the reply's, not a guest's
+  await page.getByRole('textbox', {name: 'Mejl'}).fill('knopp@example.se')
   // The open flower turns green at once, before the guest is folded.
   assert.notEqual(await colour(0), open)
 
@@ -1116,12 +1119,13 @@ for (const width of [320, 375, 1280]) {
 }
 
 async function inside(page, address) {
-      // 16 px: a flower is drawn that much larger than its place (bloom.css).
+      // 16 px: a flower is drawn that much larger than its place (bloom.css). A
+      // bud in quill size and a button's stroke reach further still.
       const wide = await page.evaluate(() => {
         const sheet = document.querySelector('.page').getBoundingClientRect()
         return [...document.querySelectorAll('.page :is(a,button,h1,h2,p,strong,.field,.dish-name)')].filter(node => {
           const box = node.getBoundingClientRect()
-          return box.width > 1 && (box.left < sheet.left - 1 || box.right > sheet.right + 1 || node.scrollWidth > node.clientWidth + 16 && node.clientWidth)
+          return box.width > 1 && (box.left < sheet.left - 1 || box.right > sheet.right + 1 || node.scrollWidth > node.clientWidth + (node.matches('.action, .optional-toggle') ? 48 : 16) && node.clientWidth)
         }).map(node => node.className + ':' + node.textContent.trim().slice(0, 30))
       })
       assert.deepEqual(wide, [], address)
@@ -1296,6 +1300,28 @@ visit('without JavaScript the table, the reply and its changes all work', {javaS
   await page.getByText('Byt personlig länk').click()
   await page.getByRole('button', {name: 'Byt och skicka mejl'}).click()
   await page.getByText('En ny länk har skickats till').waitFor()
+})
+
+visit('a field turns green when what is written can be accepted', still, async page => {
+  await invited(page)
+  await page.getByRole('radio', {name: 'Ja, gärna'}).check()
+  const address = page.getByRole('textbox', {name: 'Mejl'}), field = page.locator('.field:has([name="email"])')
+  const green = async () => await field.getAttribute('data-ok') !== null
+  await address.fill('astrid@')
+  assert.equal(await green(), false)
+  await address.fill('astrid@gmaul.com')     // probably a slip
+  assert.equal(await green(), false)
+  await address.fill('astrid@example.se')
+  assert.equal(await green(), true)
+})
+
+visit('without JavaScript the pages lie on their paper and a choice still shows', {javaScriptEnabled: false}, async page => {
+  await invited(page)
+  const painting = () => page.locator('.page').evaluate(node => getComputedStyle(node).backgroundImage)
+  assert.match(await painting(), /rsvp-top/)
+  const yes = page.getByRole('radio', {name: 'Ja, gärna'})
+  await yes.check()
+  assert.equal(await yes.evaluate(node => getComputedStyle(node.parentElement, '::before').display), 'block')
 })
 
 })

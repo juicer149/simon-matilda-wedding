@@ -3,24 +3,25 @@
 .disclosure-toggle {width:100%; text-align:left}
 .js .disclosure-panel {height:0; overflow:hidden}
 .js .open > .disclosure-panel {height:auto}
-/* A thin wash behind an answer of any length. The picture is taller than the
-   text and is never pulled out of shape: its upper part lies at the top, the
-   lower part of a sibling at the foot, and the one gives way to the other.
-   The panel clips what is outside it, so --wash-room keeps within. */
+/* A thin wash behind an answer of any length, in the page's colour (--tint),
+   laid through a painting's shape. The painting is taller than the text and is
+   never pulled out of shape: its upper part lies at the top, the lower part of
+   a sibling at the foot, and the one gives way to the other. The panel clips
+   what is outside it, so --wash-room keeps within. */
 :is(.painted, .course-detail ol) {position:relative; isolation:isolate}
 :is(.painted, .course-detail ol)::before,:is(.painted, .course-detail ol)::after {
   content:"";
   position:absolute;
   inset:var(--wash-room);
   z-index:-1;
-  background:var(--wash-top) top / 100% auto no-repeat;
-  mask-image:linear-gradient(transparent, black 18px, transparent);
+  background:var(--tint);
+  mask:var(--wash-top) top / 100% auto no-repeat, linear-gradient(transparent, black 18px, transparent);
+  mask-composite:intersect;
   pointer-events:none;
 }
 :is(.painted, .course-detail ol)::after {
-  background-image:var(--wash-foot);
-  background-position:bottom;
-  mask-image:linear-gradient(transparent, black calc(100% - 18px), transparent);
+  mask:var(--wash-foot) bottom / 100% auto no-repeat, linear-gradient(transparent, black calc(100% - 18px), transparent);
+  mask-composite:intersect;
 }
 /* Four paintings, paired so that no two rows of a page look the same. */
 :is([data-wash="0"], [data-wash="4"], [data-wash="8"], [data-wash="12"]) {--wash-top:url(../images/answer-1.webp)}

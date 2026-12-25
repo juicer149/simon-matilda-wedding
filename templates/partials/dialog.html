@@ -1,8 +1,10 @@
-{# A sheet of paper over the page. Opened by a button with data-dialog="<id>". #}
-<dialog class="wedding-dialog" id="{% block dialog_id %}{% endblock %}" aria-labelledby="{% block dialog_label %}{% endblock %}">
+{# The frame of every box over the page, opened by a button with data-dialog="<id>" (dialog.js). A guest's box extends paper_dialog.html or question_dialog.html, which lay it out. #}
+<dialog class="wedding-dialog" id="{% block dialog_id %}{% endblock %}"{% block dialog_kind %}{% endblock %} aria-labelledby="{% block dialog_label %}{% endblock %}">
   <div class="dialog-content">
+    {% block dialog_frame %}
     <h2 class="dialog-heading" id="{% block dialog_title_id %}{% endblock %}">{% block dialog_title %}{% endblock %}</h2>
     {% block dialog_body %}{% endblock %}
     <button type="button" class="dialog-close">{% block dialog_close %}Stäng{% endblock %}</button>
+    {% endblock %}
   </div>
 </dialog>

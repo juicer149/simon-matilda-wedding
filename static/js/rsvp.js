@@ -1,15 +1,13 @@
 // The RSVP form. The server draws and checks all of it; this shows one step
 // and one guest at a time, and adds and removes guests without a reload.
-import {dialogs} from './dialog.js'
+import {dialogs, takeFocus} from './dialog.js'
 import {bloom} from './flower.js'
 import {meant} from './email.js'
 import {keepAt, untilScrolled} from './hold.js'
 import {menuDialog} from './menu.js'
 import {GLIDE, duration, paint, pigment, reduced} from './motion.js'
-import {createPaintDab} from './paint-dab.js'
-
-// Stands for a dab that is not painted: nothing shows, as a colour or a mask.
-const UNPAINTED = 'linear-gradient(transparent, transparent)'
+import {inkAnswers} from './pen/answers.js'
+import {keepPaint} from './repaint.js'
 
 // Opens or closes a panel and paints its content the same way. A newer turn
 // starts from the height the older one had reached.
@@ -40,6 +38,31 @@ async function setPanel(panel, open) {
   paint(content, 1, true)
 }
 
+// A message under a field takes its room and gives it back over a moment, so
+// that nothing jumps from under a finger.
+const folding = new WeakMap()
+function say(error, shown) {
+  if (!error || (folding.get(error)?.shown ?? !error.hidden) === shown) return
+  folding.get(error)?.motion.cancel()
+  folding.delete(error)
+  error.hidden = false
+  const time = duration('--dur-ink')
+  if (reduced.matches || !time || !error.offsetParent) {
+    error.hidden = !shown
+    return
+  }
+  const {marginTop, marginBottom} = getComputedStyle(error)
+  const full = {height: error.offsetHeight + 'px', marginTop, marginBottom, opacity: 1, overflow: 'clip'}
+  const none = {height: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0, overflow: 'clip'}
+  const motion = error.animate(shown ? [none, full] : [full, none], {duration: time, easing: GLIDE, fill: 'forwards'})
+  folding.set(error, {motion, shown})
+  motion.finished.then(() => {
+    error.hidden = !shown
+    motion.cancel()
+    folding.delete(error)
+  }, () => {})
+}
+
 // Paints the groups in from the top, each a moment after the one above. All of
 // them hold their room from the start and can be used at once.
 function arrive(groups) {
@@ -60,34 +83,28 @@ export function rsvp(page) {
   const panelOf = guest => guest.querySelector('.guest-panel')
   const nameOf = guest => guest.querySelector(guest.dataset.kind === 'contact' ? '[name="name"]' : '[name$="-name"]')
   let active = null
-  // The address belongs to the contact's card, where the server draws it, with
-  // its message. Prototype: with somebody coming it is the reply's own, between
-  // the line to the guests and the first of them, and no guest is set apart.
+  let quill          // the guest's pen, taken up once the form stands
+  // The server draws the address in the contact's card, with its message. With
+  // somebody coming it is the reply's own, between the line to the guests and
+  // the first of them, so that no guest is set apart.
   const address = form.querySelector('[name="email"]')
   const addressRows = [address.closest('.field'), address.closest('.field').nextElementSibling]
   const pending = address.closest('.guest-content').querySelector(':scope > .field-note')
   if (pending) addressRows.push(pending)
-  const home = document.createComment('address')
-  addressRows[0].before(home)
   const own = document.createElement('div')
   own.className = 'reply-address'
   function placeAddress(answer) {
-    const alone = inked && answer === 'yes'
-    if (alone) {
+    if (answer === 'yes') {
       own.append(...addressRows)
       form.querySelector('.people').before(own)
     } else {
-      // Prototype: before the name, so that the two never change places.
-      if (inked) nameOf(people.firstElementChild).closest('.field').before(...addressRows)
-      else home.after(...addressRows)
+      // Before the name, so that the two never change places.
+      nameOf(people.firstElementChild).closest('.field').before(...addressRows)
       own.remove()
     }
-    address.enterKeyHint = inked ? 'next' : 'done'
-    nameOf(people.firstElementChild).enterKeyHint = inked ? 'done' : 'next'
+    address.enterKeyHint = 'next'
+    nameOf(people.firstElementChild).enterKeyHint = 'done'
   }
-  // Prototype: the answers in quill ink, when asked for. The rings then take
-  // the place of the dabs, which are not painted: each takes a phone a moment.
-  let inked = location.hash === '#prova'
 
   function mark(toggle, open, instantly = false) {
     toggle.setAttribute('aria-expanded', open)
@@ -183,7 +200,7 @@ export function rsvp(page) {
     const found = [], name = nameOf(guest)
     const under = field => field.closest('.field').nextElementSibling
     if (!name.value.trim()) found.push({field: name, error: under(name), gone: 'namn'})
-    if (guest.contains(address)) found[inked ? 'unshift' : 'push'](...addressProblems())
+    if (guest.contains(address)) found.unshift(...addressProblems())
     const picker = guest.querySelector('.meal-picker')
     if (picker && !picker.querySelector(':checked')) found.push({field: picker, error: picker.querySelector('.field-error'), gone: 'matval'})
     const other = guest.querySelector('.diet-other input')
@@ -204,7 +221,7 @@ export function rsvp(page) {
   function show({field, error, text}) {
     if (text) error.textContent = text
     error.removeAttribute('role')
-    error.hidden = false
+    say(error, true)
     field.setAttribute('aria-invalid', 'true')
     if (error.id) field.setAttribute('aria-describedby', error.id)
   }
@@ -272,26 +289,12 @@ export function rsvp(page) {
     if (leave) leave.hidden = !others.some(guest => guest.dataset.kind === 'guest')
   }
 
-  const dab = (element, blue) => element.style.setProperty('--dab', inked ? UNPAINTED : createPaintDab(blue))
-  // The dab behind a choice in words, each a little askew.
-  function paintChoice(choice, first) {
-    dab(choice, first)
-    choice.style.setProperty('--tilt', Math.random() * 14 - 7 + 'deg')
-  }
-  const paintAnswers = () => form.querySelectorAll('.answers .answer').forEach((answer, i) => paintChoice(answer, !i))
-  function paintGuest(guest) {
-    for (const dish of guest.querySelectorAll('[data-dish]:not(img)')) dab(dish, true)
-    guest.querySelectorAll('.bus .answer').forEach((choice, i) => paintChoice(choice, !i))
-  }
-
-  // Paint and placeholders, for each guest as they arrive.
+  // How each guest stands as they arrive: their rows and placeholders.
   function dress(guest) {
-    paintGuest(guest)
     const more = guest.querySelector('.diet-more'), other = guest.querySelector('.diet-other')
     more.checked = Boolean(other.querySelector('input').value)
     other.hidden = other.querySelector('input').disabled = !more.checked
     const diet = guest.querySelector('.diet .optional-toggle')
-    diet.querySelector('.diet-chosen').textContent = dietOf(guest)
     foldRow(diet, Boolean(guest.querySelector('.diet .field-error:not([hidden])')))
     const {kind} = guest.dataset
     nameOf(guest).placeholder = 'För- och efternamn'
@@ -327,7 +330,7 @@ export function rsvp(page) {
     if (form.querySelector(`[name="add"][value="${kind}"]`).hidden) return
     mover++
     const list = people.closest('.party'), time = duration('--dur-move')
-    // Painted before anything moves: it takes a phone a moment.
+    // Made ready before anything moves.
     const guest = page.querySelector(`template[data-guest-kind="${kind}"]`).content.querySelector('.guest-card').cloneNode(true)
     dress(guest)
     const target = () => Math.max(inPage(list), guest.isConnected ? inPage(guest) - innerHeight * .4 : 0)
@@ -441,14 +444,13 @@ export function rsvp(page) {
       event.preventDefault()
       comeBack(guest)
     } else if (button.closest('.diet')) {
-      button.querySelector('.diet-chosen').textContent = dietOf(guest)
       turnRow(button)
     } else if (button.matches('.guest-toggle')) active === guest ? openGuest(null) : openInView(guest)
   })
   function corrected(field) {
     field.removeAttribute('aria-invalid')
     const error = field.closest('.field')?.nextElementSibling ?? field.closest('.meal-picker')?.querySelector('.field-error')
-    if (error?.matches('.field-error')) error.hidden = true
+    if (error?.matches('.field-error')) say(error, false)
     // A hidden message still tied to its field would be read out.
     if (error?.id && field.getAttribute('aria-describedby') === error.id) field.removeAttribute('aria-describedby')
     field.closest('.meal-picker')?.removeAttribute('aria-invalid')
@@ -478,14 +480,13 @@ export function rsvp(page) {
   const stage = form.querySelector('.attendance')
   for (const radio of form.elements.attending) radio.addEventListener('change', async () => {
     const mine = ++turn, first = form.dataset.answer === 'waiting'
-    form.querySelector('#attending_error').hidden = true
-    // Prototype: the ring is drawn first (pen/answers.js), and the word it is
-    // drawn round stays.
-    if (!form.inked) pigment(radio.parentElement, {time: 360})
-    if (form.inked) {
-      await form.inked(radio)
-      if (mine !== turn) return
-    }
+    say(form.querySelector('#attending_error'), false)
+    // What answers the other way lifts off while the ring is drawn
+    // (pen/answers.js). Part by part, or the mask would clip the help sign.
+    const under = [...party.children, form.querySelector('.message-group'), form.querySelector('.send')]
+    if (!first) for (const part of under) pigment(part, {reverse: true, time: 280, hold: true})
+    await quill.ink(radio)
+    if (mine !== turn) return
     if (first) {
       stage.style.paddingTop = '0'
       await new Promise(resolve => setTimeout(resolve, duration('--dur-move')))
@@ -501,13 +502,19 @@ export function rsvp(page) {
         active = contact
       }
     } else if (!active) openGuest(people.firstElementChild)
+    // The page grows or shrinks here, and its foot with it.
+    const fadePaint = keepPaint()
     placeAddress(value)
     form.dataset.answer = value
     stage.style.paddingTop = ''
-    if (!first) return pigment(party, {time: duration('--dur-ink')})
+    fadePaint()
+    if (!first) {
+      for (const part of [...under, own]) pigment(part, {time: duration('--dur-ink')})
+      return
+    }
     const all = selector => [...form.querySelectorAll(selector)]
     await arrive([
-      all('.reply-address, .guest-toggle, .guest-away, .guest-content > :not(.guest-attending)'),
+      all('.help-sign, .reply-address, .guest-toggle, .guest-away, .guest-content > :not(.guest-attending)'),
       all('.meal-picker, .diet'),
       all('.transport, .remove-guest, .add-guest, .add-infant, .message-group, .send'),
     ])
@@ -526,7 +533,10 @@ export function rsvp(page) {
   }
   // Sent twice, the second would look like somebody else with the same address.
   let sent = false
-  addEventListener('pageshow', () => { sent = false })
+  addEventListener('pageshow', () => {
+    sent = false
+    pigment(form.querySelector('.send'), {time: 0})     // back by the back button
+  })
   form.addEventListener('submit', event => {
     if (event.submitter?.name) return
     if (sent) return event.preventDefault()
@@ -555,6 +565,7 @@ export function rsvp(page) {
         return check(event.submitter)
       }
       sent = true
+      pigment(form.querySelector('.send'), {reverse: true, hold: true})
       return
     }
     event.preventDefault()
@@ -572,26 +583,17 @@ export function rsvp(page) {
     else pointOut(guest, first.error)
   })
   // Enter in a field never sends: that takes the button, by finger, mouse or
-  // keyboard. From the name it goes on to the address.
+  // keyboard. From the address it goes on to the name.
   form.addEventListener('keydown', event => {
     const field = event.target
     if (event.key !== 'Enter' || event.isComposing || !field.matches('input')) return
     event.preventDefault()
     if (field.matches('[type="radio"], [type="checkbox"]')) return
-    // From the one that stands first on to the other.
-    const name = nameOf(people.firstElementChild), [from, next] = inked ? [address, name] : [name, address]
+    // From the address, which stands first, on to the name.
+    const from = address, next = nameOf(people.firstElementChild)
     if (field === from && !next.closest('[hidden]')) next.focus()
     else field.blur()
   })
-  const messageToggle = form.querySelector('.message-toggle')
-  const message = form.querySelector('.message-panel textarea')
-  let messageSeen = false
-  messageToggle.addEventListener('click', () => {
-    const open = turnRow(messageToggle)
-    if (open && !messageSeen && !message.value.trim()) message.focus({preventScroll: true})
-    messageSeen = true
-  })
-
   // Looking through the menu starts at the guest's dish.
   const asking = page.querySelector('#remove-dialog')
   let asked = null, confirmed = false
@@ -608,8 +610,8 @@ export function rsvp(page) {
   asking.querySelector('.dialog-confirm').addEventListener('click', () => { confirmed = true })
   asking.addEventListener('close', () => { if (confirmed) remove(asked.closest('.guest-card')) })
 
-  // Prototype: the link to the answer goes to the address, so it is looked at
-  // once more before sending. A saved answer with the same address is not.
+  // The link to the answer goes to the address, so it is looked at once more
+  // before sending. A saved answer with the same address is not.
   const checking = page.querySelector('#check-email-dialog')
   const suggestion = checking.querySelector('.check-suggest'), fix = checking.querySelector('.check-fix')
   const saved = () => Boolean(form.querySelector('[name$="-guest_id"]').value)
@@ -622,7 +624,7 @@ export function rsvp(page) {
   }
   function toCheck() {
     const value = address.value.trim()
-    return inked && form.dataset.answer !== 'waiting' && value !== checked && !(saved() && value === address.defaultValue.trim())
+    return form.dataset.answer !== 'waiting' && value !== checked && !(saved() && value === address.defaultValue.trim())
   }
   function check(submitter) {
     sender = submitter
@@ -634,7 +636,7 @@ export function rsvp(page) {
   fix.addEventListener('click', () => {
     address.value = fix.textContent
     showAddress()
-    checking.querySelector('.check-send').focus({preventScroll: true})
+    takeFocus(checking, checking.querySelector('.check-send'))
   })
   for (const button of checking.querySelectorAll('.dialog-close')) {
     button.addEventListener('click', () => { choice = button.matches('.check-send') ? 'send' : 'change' })
@@ -651,27 +653,20 @@ export function rsvp(page) {
     if (event.target.matches('.bus input')) event.target.closest('.bus').dataset.chosen = ''
   })
 
-  // As the server drew it: the guest with something to correct open, else
-  // the first.
-  paintAnswers()
+  // As the server drew it: the guest with something to correct open, else the
+  // first. A saved reply is looked over first, so its guests start folded.
   guests().forEach(dress)
-  // Without the pen the dabs are wanted after all.
-  if (inked) import('./pen/answers.js').then(module => module.inkAnswers(form)).catch(error => {
-    console.warn(error)
-    inked = false
-    paintAnswers()
-    guests().forEach(paintGuest)
-  })
   // Turned down by the server: what is missing is said in the rows too.
   if (form.querySelector('[data-invalid]')) for (const part of [...guests(), own]) part.dataset.tried = ''
   placeAddress(form.dataset.answer)
   const answered = form.dataset.answer === 'yes'
   const invalid = answered && guests().find(guest => guest.hasAttribute('data-invalid'))
-  // Prototype: a saved reply is looked over first, so its guests start folded.
-  active = invalid || (inked && answered && saved() ? null : people.firstElementChild)
+  active = invalid || (answered && saved() ? null : people.firstElementChild)
   for (const guest of guests()) fold(guest, guest === active)
-  // Prototype: the message lies open, under a heading that does not fold.
-  messageToggle.disabled = inked
-  foldRow(messageToggle, inked || Boolean(message.value))
+  // The message lies open, under a heading that does not fold.
+  const messageToggle = form.querySelector('.message-toggle')
+  messageToggle.disabled = true
+  foldRow(messageToggle, true)
   refresh()
+  quill = inkAnswers(form)
 }

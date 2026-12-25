@@ -1,0 +1,8 @@
+{% extends "partials/dialog.html" %}
+{# A question before something is done: the title in the middle and two answers side by side. Fill the id blocks, dialog_title, dialog_body and dialog_answers: two .dialog-close buttons, the left one first. #}
+{% block dialog_kind %} data-box="question"{% endblock %}
+{% block dialog_frame %}
+<h2 class="dialog-heading" id="{% block dialog_title_id %}{% endblock %}">{% block dialog_title %}{% endblock %}</h2>
+{% block dialog_body %}{% endblock %}
+<div class="dialog-answers">{% block dialog_answers %}{% endblock %}</div>
+{% endblock %}

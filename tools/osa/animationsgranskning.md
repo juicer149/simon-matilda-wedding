@@ -1,5 +1,7 @@
 # Animationsgranskning av OSA-prototypen (/osa/#prova)
 
+> Skriven om prototypen (`#prova`), som sedan 2026-12-25 är den vanliga sidan.
+
 Endast granskning. Inget i repot är ändrat av mig och formuläret har inte skickats (alla POST blockerades).
 
 **Så mättes det:** headless Chrome på dator, 390x844 med touch, DPR 3, CPU strypt 4x/6x (1x för rörelsekurvor), grafik i mjukvara (SwiftShader). Det är **inte** en iPad med Safari. Siffrorna visar var arbetet ligger, inte hur snabbt det går på ägarens enhet. iPad-storlek, rotation, riktigt tangentbord och startsidans upplösning av kortet är inte testade.

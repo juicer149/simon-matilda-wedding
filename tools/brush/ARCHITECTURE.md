@@ -351,8 +351,8 @@ Give it a name in `NAMES` in `settings.js` too, or the tool does not show it.
   over a second at 240 px, at two pixels to a px.
 - The box that `paint()` gives is larger than what is seen, most of all on wet
   paper. The tool cuts it to size when it saves a PNG (`picture()` in `brush.html`).
-- The colours in a PNG are right on the site's paper, `#fff3e3`, and very nearly so
-  on other light paper. On a dark ground only paint that covers holds up.
+- The colours in a PNG are right on `#fff3e3` and very nearly so on other light paper.
+  The guests' pages are `#fefbf5`: give `paint()` `paper: [254, 251, 245]` for those. On a dark ground only paint that covers holds up.
 - An animation is not built. The strokes lie in the order they are painted, and
   `travel()` gives each point of a recorded line its time `t` in ms.
 - The tool's two fonts come from `prototype/assets/`. Without that folder the text

@@ -83,14 +83,14 @@ avslöjar dem i skrivordning. Bara stänket kommer från spetsen.
 
 ## Vad formuläret använder
 
-`rsvp.js` laddar `answers.js` när sidan öppnas med `#prova`. Då används
+`rsvp.js` använder `answers.js`. Då används
 `pen.js`, `shapes.js`, spetsarna och det de i sin tur behöver. Frihand, namn,
 SVG och de målade rutorna används **inte** i formuläret.
 
 `answers.js` ritar en ring runt valt svar, maträtt, allergi och buss, och
 kryssar allergierna i gästens rad. Den lägger också dit allergiernas målningar.
-Svaren ändrar den aldrig, den läser bara vad som är valt. `form.inked(radio)` låter `rsvp.js` vänta
-tills ringen är dragen. Utseendet i övrigt ligger i `static/css/rsvp-pen.css`.
+Svaren ändrar den aldrig, den läser bara vad som är valt. Den lämnar `ink(radio)` till `rsvp.js`, som
+väntar tills ringen är dragen. Utseendet i övrigt ligger i `static/css/rsvp-ink.css`.
 
 Formulärets spets är en egen blandning, `BROAD`: allt från `flat` men stänket
 från `pointed`.

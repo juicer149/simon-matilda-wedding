@@ -1,6 +1,6 @@
 {# One guest's special food: common ones to choose, and a text for the rest. Sent as form.allergies and form.diet. #}
 <div class="diet">
-  <button class="optional-toggle" type="button" aria-expanded="true" aria-controls="{{ form.prefix }}-diet-panel"><span>Allergier <small class="diet-chosen"></small></span>{% include "partials/bloom.html" with open=False only %}</button>
+  <button class="optional-toggle" type="button" aria-expanded="true" aria-controls="{{ form.prefix }}-diet-panel"><span>Allergier</span>{% include "partials/bloom.html" with open=False only %}</button>
   <div class="optional-panel" id="{{ form.prefix }}-diet-panel">
     <div>
       <p class="field-note">Välj en eller flera.</p>

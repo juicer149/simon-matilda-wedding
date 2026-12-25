@@ -5,6 +5,7 @@
 import {dialogOpen} from './dialog.js'
 import {menuInk} from './menu-ink.js'
 import {duration, pigment} from './motion.js'
+import {keepPaint} from './repaint.js'
 
 export function navigation(mount) {
   const content = document.querySelector('#content')
@@ -13,9 +14,6 @@ export function navigation(mount) {
   const kept = new Map()
   let shown = {path: location.pathname, title: document.title, view: nav.querySelector('[aria-current]')?.dataset.view}
   let turning = false, waiting = null
-
-  // The prototype, asked for with #prova, comes along to the next page (rsvp.js).
-  const trial = () => location.hash === '#prova' ? '#prova' : ''
 
   const placeInk = () => ink(nav.querySelector('[aria-current]'))
   placeInk()
@@ -50,20 +48,22 @@ export function navigation(mount) {
       pigment(content, {reverse: true, time: duration('--dur-page') * .65}).then(() => { content.style.visibility = 'hidden' }),
     ])
     if (!page) {
-      push ? location.assign(path + trial()) : location.reload()
+      push ? location.assign(path) : location.reload()
       return
     }
     // The back button works with a dialog open: do not keep the page like that.
     document.querySelector('.wedding-dialog[open]')?.close()
     if (!ownScript(content)) kept.set(shown.path, {...shown, nodes: [...content.childNodes], scroll: scrollY})
+    const fadePaint = keepPaint()
     content.replaceChildren(...page.nodes)
     shown = {path, title: page.title, view: page.view}
-    if (push) history.pushState(null, '', path + trial())
+    if (push) history.pushState(null, '', path)
     document.title = page.title
     for (const link of nav.querySelectorAll('a')) link.dataset.view === page.view ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')
     placeInk()
     scrollTo({top: push ? 0 : page.scroll, behavior: 'instant'})
     if (page.fresh) mount(content)
+    fadePaint()
     if (focus) content.focus({preventScroll: true})
     content.style.visibility = ''
     await pigment(content)

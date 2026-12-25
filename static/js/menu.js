@@ -21,7 +21,7 @@ export function menuDialog(page, chosen = () => null) {
   return {
     'menu-dialog'(trigger) {
       const own = chosen(trigger)
-      // The guest's own dish is marked, whichever is being looked at (#prova).
+      // The guest's own dish is marked, whichever is being looked at.
       for (const button of dishes) button.toggleAttribute('data-chosen', button.dataset.dish === own)
       show(own ?? dishes[0].dataset.dish)
       return menu.querySelector('[aria-pressed="true"]')

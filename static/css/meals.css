@@ -48,3 +48,5 @@
   .dish-name::before {opacity:1; transform:rotate(-3deg)}
 }
 .meal-picker .field-error {margin-top:14px; text-align:center; font-size:17px}
+/* In the menu box the blot takes the page's colour, as other washes behind text do. */
+#menu-dialog .dish-name::before {background:var(--tint); filter:opacity(.45)}

@@ -1,7 +1,10 @@
-# The paintings on the RSVP form
+# The paintings on the site
 
-The settings of each painting on the form (`#prova`), so that it can be painted
-again, or a sibling made. The page shows the images and never paints, so a change
+The settings of each painting, so that it can be painted again, or a sibling
+made. The first table is the earlier round: the paintings of the little signs,
+buttons and lines in it are no longer on the site (git history has them), but the
+settings are kept, and the brush tool's tests paint from them. The answers are
+still used. "The paper look" below is what the site shows. The page shows the images and never paints, so a change
 to the brush does not change the site. It can change how these settings come out.
 
 Open a file in the brush tool (`../brush.html`), or give `fromText()` of
@@ -23,8 +26,8 @@ Open a file in the brush tool (`../brush.html`), or give `fromText()` of
 | `send-6.json` (seed 37) | `send-6-wash.webp` | sibling: "Fortsätt" on the code page |
 | `send-7.json` (seed 11839) | `send-7-wash.webp` | sibling, the dark spot moved: "Logga in" |
 | `send-8.json` (seed 89) | `send-8-wash.webp` | sibling, the dark spot moved: spare |
-| `stroke-send.json`, `stroke-save.json` | `stroke-send.webp`, `stroke-save.webp` | one broad stroke for "Skicka svar" and "Spara", tried before the two-layer set in `trial/` |
-| `line-1.json` to `line-4.json` | `line-wash-1.webp` to `-4` | the dividers |
+| `stroke-send.json`, `stroke-save.json` | `stroke-send.webp`, `stroke-save.webp` | one broad stroke for "Skicka svar" and "Spara", tried before the two-layer set in `paper/` |
+| `line-1.json` to `line-4.json` | `paper/line-1.webp` to `-4`, recoloured | the dividers |
 | `close-wash.json` (seed 431) | `close-wash.webp` | the cross that closes a dialog |
 | `word-blue.json`, `word-rose.json`, `word-honey.json` | `word-blue.webp`, `-rose`, `-honey` | under the two words of a question in a dialog |
 | `answer-1.json` to `answer-4.json` (seeds 3, 5, 8, 21) | `answer-1.webp` to `-4` | not on the form: behind the answers of "Bra att veta" and the programme |
@@ -88,13 +91,19 @@ of the middle (thinner than 3 px gets lost). Try many pool seeds, keep a compact
 outline without a big bulge, then judge by eye beside the others at real size.
 Keep colour, water, damp and the lift as they are.
 
-## The trial look (`#prova`, static/css/paper.css)
+## The paper look
 
 | recipes | images |
 |---|---|
-| `trial/buttons/soft-*.json`, `straight-*.json` | `static/images/buttons/` (two layers of one stroke, soft or straight ends) |
-| `trial/backgrounds/<page>-top.json`, `-foot.json` | `static/images/paper/` (one painting per page) |
-| `fields/` (see its README), states rest, focus, error and ok | `static/images/field-paper/` |
+| `paper/buttons/*.json` | `static/images/buttons/` (two layers of one stroke) |
+| `paper/backgrounds/<page>-top.json`, `-foot.json` | `static/images/paper/` (one painting per page) |
+| `paper/signs/*.json` | `static/images/signs/` |
+| `paper/dialog/*.json` | `static/images/dialog/` |
+| `fields/`, states rest, focus, error and ok: `node fields/cold.mjs folder [names] [states]`, for example `e1 ok` | `static/images/field/` |
+
+The dividers, `static/images/paper/line-1.webp` to `-4`, are the pictures painted from
+`line-1.json` to `line-4.json` recoloured: the alpha kept, every pixel `[188, 132, 78]`,
+saved lossless.
 
 `static/images/paper/surface.avif` is the sheet of paper as a clear layer of light
 and shade, laid over the whole page.
@@ -110,10 +119,24 @@ site, which were painted with the brush as it then was (git history).
 - `node recipe.mjs recipe.json picture.png` paints a recipe that has a `width` and a `height`: the
   buttons and the signs, at 3 px to a CSS px. The backgrounds are painted with `1.5 white` after that.
 
+`recipe.mjs` writes png. The site's webp are saved with Pillow, `method=6`: the backgrounds without
+opacity at quality 93, the signs with it at 92. `paper/backgrounds/rsvp-top.json` and
+`paper/signs/plus.json` give the site's files to the byte that way:
+
+```bash
+node recipe.mjs paper/backgrounds/rsvp-top.json top.png 1.5 white
+```
+
+```bash
+python3 -c "from PIL import Image; Image.open('top.png').convert('RGB').save('top.webp', quality=93, method=6)"
+```
+
+`node surface.mjs surface.png` gives the sheet of paper as png, without ffmpeg. Use it to see or
+measure a painting under the paper: neither Pillow nor ffmpeg read the clear part of the avif here.
+
 The signs in two layers (`../sketches/brush-knapp-bg-3-tecken`) have today's lifted strokes. The
 sign has to stand where both layers are, or it is hard to see: the i and the ? are tall, so their
 layers are moved sideways. The paint is weighed so that the bare paper in the sign is at least 3 to 1
 against the palest tenth of what is round it.
-`trial/signs/*.json` are the two-drop signs on trial (`static/images/signs/`), in the
-quieter blue the owner chose; `close` is the plus with what is lifted turned.
-`trial/dialog/*.json` are the four small buttons of the boxes (`static/images/dialog/`).
+`paper/signs/*.json` are the two-drop signs, in the quieter blue the owner chose; `close` is the plus with what is lifted turned.
+`paper/dialog/*.json` are the four small buttons of the boxes.

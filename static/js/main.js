@@ -1,4 +1,5 @@
 // Every guide page: set up what is on it, paint it in, and take over the menu.
+import {acceptedFields} from './accepted.js'
 import {fieldView} from './field-view.js'
 import {home} from './home.js'
 import {info} from './info.js'
@@ -7,7 +8,6 @@ import {pigment} from './motion.js'
 import {navigation} from './navigation.js'
 import {program} from './program.js'
 import {rsvp} from './rsvp.js'
-import {trial} from './trial.js'
 
 const pages = {home, info, program, rsvp}
 function mount(content) {
@@ -18,7 +18,7 @@ function mount(content) {
 
 const content = document.querySelector('#content')
 try {
-  trial()
+  acceptedFields(document.querySelector('.page'))
   mount(content)
   navigation(mount)
   fieldView()
