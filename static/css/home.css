@@ -8,10 +8,11 @@
   aspect-ratio:1;
   /* Multiplied with the paper's colour in its own box, not with what lies
      behind: the mask of a page turning would cut a blend mode off, and leave a
-     white square. */
+     white square. Its box must not show against the painted page, so the mask
+     is gone before its edges. */
   background:url(../images/couple.webp) center / contain no-repeat #fefbf5;
   background-blend-mode:multiply;
-  mask-image:radial-gradient(ellipse 58% 64%, black 68%, transparent);
+  mask-image:radial-gradient(ellipse 50% 50%, black 72%, transparent);      /* gone before the box ends */
 }
 .count {position:absolute; top:20.5%; left:0; z-index:1; width:46%}
 .days {

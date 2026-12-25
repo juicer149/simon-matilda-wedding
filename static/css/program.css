@@ -10,7 +10,7 @@
   aspect-ratio:1;
   background:url(../images/program.webp) var(--place) / 300% 200% no-repeat #fefbf5;
   background-blend-mode:multiply;
-  mask-image:radial-gradient(ellipse 66% 66%, black 65%, transparent 100%);
+  mask-image:radial-gradient(ellipse 50% 50%, black 70%, transparent);      /* gone before the box ends */
   pointer-events:none;
 }
 

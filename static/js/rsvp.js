@@ -7,7 +7,6 @@ import {keepAt, untilScrolled} from './hold.js'
 import {menuDialog} from './menu.js'
 import {GLIDE, duration, paint, pigment, reduced} from './motion.js'
 import {inkAnswers} from './pen/answers.js'
-import {keepPaint} from './repaint.js'
 
 // Opens or closes a panel and paints its content the same way. A newer turn
 // starts from the height the older one had reached.
@@ -502,12 +501,9 @@ export function rsvp(page) {
         active = contact
       }
     } else if (!active) openGuest(people.firstElementChild)
-    // The page grows or shrinks here, and its foot with it.
-    const fadePaint = keepPaint()
     placeAddress(value)
     form.dataset.answer = value
     stage.style.paddingTop = ''
-    fadePaint()
     if (!first) {
       for (const part of [...under, own]) pigment(part, {time: duration('--dur-ink')})
       return

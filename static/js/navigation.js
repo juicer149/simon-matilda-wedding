@@ -5,7 +5,6 @@
 import {dialogOpen} from './dialog.js'
 import {menuInk} from './menu-ink.js'
 import {duration, pigment} from './motion.js'
-import {keepPaint} from './repaint.js'
 
 export function navigation(mount) {
   const content = document.querySelector('#content')
@@ -54,7 +53,6 @@ export function navigation(mount) {
     // The back button works with a dialog open: do not keep the page like that.
     document.querySelector('.wedding-dialog[open]')?.close()
     if (!ownScript(content)) kept.set(shown.path, {...shown, nodes: [...content.childNodes], scroll: scrollY})
-    const fadePaint = keepPaint()
     content.replaceChildren(...page.nodes)
     shown = {path, title: page.title, view: page.view}
     if (push) history.pushState(null, '', path)
@@ -63,7 +61,6 @@ export function navigation(mount) {
     placeInk()
     scrollTo({top: push ? 0 : page.scroll, behavior: 'instant'})
     if (page.fresh) mount(content)
-    fadePaint()
     if (focus) content.focus({preventScroll: true})
     content.style.visibility = ''
     await pigment(content)

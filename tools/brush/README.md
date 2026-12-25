@@ -651,7 +651,7 @@ function wash(points, random, {colours, pigment = .05, broad = 150, lost = 1, ma
 ```
 
 The code is a tidied form of what was used: it gives the same kind of painting, not the
-site's pictures again. Those are painted again from `families/paper/backgrounds/`.
+site's pictures again. The page's background is painted by `families/paper/sky.mjs`.
 
 - **Enough strokes, or there are bare islets with a hard shore.** Along 1200 px, one
   stroke per 75 px left gaps in the middle of the paint for 6 seeds of 6, one per 50 px
