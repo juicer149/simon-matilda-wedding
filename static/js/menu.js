@@ -9,17 +9,21 @@ export function menuDialog(page, chosen = () => null) {
   function show(dish) {
     for (const button of dishes) {
       const shown = button.dataset.dish === dish
+      // Painted when first seen.
+      if (shown && !button.style.getPropertyValue('--dab')) button.style.setProperty('--dab', createPaintDab(true))
       button.setAttribute('aria-pressed', shown)
       menu.querySelector('#' + button.getAttribute('aria-controls')).hidden = !shown
     }
   }
   for (const button of dishes) {
-    button.style.setProperty('--dab', createPaintDab(true))
     button.addEventListener('click', () => show(button.dataset.dish))
   }
   return {
     'menu-dialog'(trigger) {
-      show(chosen(trigger) ?? dishes[0].dataset.dish)
+      const own = chosen(trigger)
+      // The guest's own dish is marked, whichever is being looked at (#prova).
+      for (const button of dishes) button.toggleAttribute('data-chosen', button.dataset.dish === own)
+      show(own ?? dishes[0].dataset.dish)
       return menu.querySelector('[aria-pressed="true"]')
     },
   }

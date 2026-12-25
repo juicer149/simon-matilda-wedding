@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}OSA{% endblock %}
 {% block content %}
 <section class="rsvp" data-page="rsvp">
@@ -29,6 +30,8 @@
     <p class="field-error" id="attending_error" role="alert"{% if not party.answer.attending.errors %} hidden{% endif %}>Välj om du kan komma på festen.</p>
   </div>
   <div class="party">
+    {# At the threshold to the guests, once one is coming. Shown by pen/answers.js. #}
+    <button type="button" class="help-sign" data-dialog="help-dialog" aria-label="Så svarar du" hidden><img src="{% static 'images/help-wash.webp' %}" width="35" height="35" alt=""></button>
     <h2 class="section-heading"><span class="visually-hidden">Gäster</span></h2>
     {% for error in party.answer.non_field_errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
     <div class="people">
@@ -53,6 +56,8 @@
 <template data-guest-kind="infant">{% include "partials/guest_panel.html" with form=party.guests.empty_infant order=2 %}</template>
 {% include "rsvp/dialogs/bus.html" %}
 {% include "rsvp/dialogs/remove.html" %}
+{% include "rsvp/dialogs/help.html" %}
+{% include "rsvp/dialogs/check_email.html" %}
 {% include "partials/menu_dialog.html" %}
 </section>
 {% endblock %}

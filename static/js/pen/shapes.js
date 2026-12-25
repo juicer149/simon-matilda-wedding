@@ -28,3 +28,13 @@ export function cross(size, random) {
     {line: curve([.86 * s + j(), -.88 * s + j()], [.36 * s + lean, -.44 * s], [-.24 * s + lean, .24 * s], [-.88 * s + j(), .96 * s + j()]), flick: random.chance(.7)},
   ]
 }
+
+// Two quick strokes across a small painting, one long and one shorter, so that
+// they never make a neat X. 24px across.
+export function strike(random) {
+  const j = () => random.between(-1.4, 1.4), bow = random.between(-2.2, 2.2), lean = random.between(-2.2, 2.2)
+  return [
+    {line: curve([-12.1 + j(), -9.9 + j()], [-4 + bow, -4.5], [3 + bow, 4], [12.65 + j(), 11 + j()]), flick: true},
+    {line: curve([7.5 + j(), -8.25 + j()], [4 + lean, -4], [-3 + lean, 4], [-7.9 + j(), 9.6 + j()]), flick: random.chance(.7)},
+  ]
+}

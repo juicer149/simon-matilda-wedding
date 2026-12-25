@@ -14,6 +14,9 @@ export function navigation(mount) {
   let shown = {path: location.pathname, title: document.title, view: nav.querySelector('[aria-current]')?.dataset.view}
   let turning = false, waiting = null
 
+  // The prototype, asked for with #prova, comes along to the next page (rsvp.js).
+  const trial = () => location.hash === '#prova' ? '#prova' : ''
+
   const placeInk = () => ink(nav.querySelector('[aria-current]'))
   placeInk()
   new ResizeObserver(placeInk).observe(nav)
@@ -47,7 +50,7 @@ export function navigation(mount) {
       pigment(content, {reverse: true, time: duration('--dur-page') * .65}).then(() => { content.style.visibility = 'hidden' }),
     ])
     if (!page) {
-      push ? location.assign(path) : location.reload()
+      push ? location.assign(path + trial()) : location.reload()
       return
     }
     // The back button works with a dialog open: do not keep the page like that.
@@ -55,7 +58,7 @@ export function navigation(mount) {
     if (!ownScript(content)) kept.set(shown.path, {...shown, nodes: [...content.childNodes], scroll: scrollY})
     content.replaceChildren(...page.nodes)
     shown = {path, title: page.title, view: page.view}
-    if (push) history.pushState(null, '', path)
+    if (push) history.pushState(null, '', path + trial())
     document.title = page.title
     for (const link of nav.querySelectorAll('a')) link.dataset.view === page.view ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')
     placeInk()

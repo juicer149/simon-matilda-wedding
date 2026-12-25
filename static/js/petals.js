@@ -118,10 +118,13 @@ function mix(k, view, bud) {
     const fold = .67 + .33 * sin(4 * x * .021 + y * 3 + k)
     if (bud && view === 'above') {
       const pigment = clamp(.65 * depth + .4 * y + .1 * fold)
-      out[i] = 255 - 64 * pigment
-      out[i + 1] = 237 - 103 * pigment
-      out[i + 2] = 180 - 114 * pigment
-      out[i + 3] *= 1.07
+      // Where the paint already lies thick it has gathered, a deeper ochre:
+      // the bud stands out on the paper without turning darker all over.
+      const gathered = clamp((pigment - .38) / .5)
+      out[i] = 254 - 62 * pigment - 62 * gathered
+      out[i + 1] = 234 - 98 * pigment - 66 * gathered
+      out[i + 2] = 172 - 108 * pigment - 36 * gathered
+      out[i + 3] *= 1.14 + .4 * gathered
       continue
     }
     const apricot = APRICOT[k] * (.52 + .48 * fold), rose = ROSE[k] * (.43 + .57 * fold)

@@ -50,11 +50,14 @@ html:not(.js) .answer::before {mask:var(--blot) center / 100% 100% no-repeat}
   text-align:left;
 }
 :is(.guest-toggle,.optional-toggle) .sprig {justify-self:center; width:28px; height:35px}
-/* The bud of a folded guest: champagne, green when all is filled in, rust
-   where something was missing when they tried to send. Never colour alone:
+/* A guest's flower: champagne as a bud, green as soon as all is filled in,
+   open or folded. The bud turns rust where something was missing when they
+   tried to send. Never colour alone:
    the row says it in words too. */
 .guest-toggle .sprig canvas {filter:hue-rotate(0deg) saturate(1.09) brightness(1); transition:filter var(--dur-bloom) ease}
-.guest-toggle[aria-expanded="false"][data-state="done"] .sprig canvas {filter:hue-rotate(46deg) saturate(.58) brightness(.84)}
+.guest-toggle[data-state="done"] .sprig canvas {filter:hue-rotate(46deg) saturate(.58) brightness(.84)}
+/* The open flower starts from rose, so it takes a longer turn to reach green. */
+.guest-toggle[aria-expanded="true"][data-state="done"] .sprig canvas {filter:hue-rotate(68deg) saturate(.62) brightness(.86)}
 .guest-toggle[aria-expanded="false"][data-state="missing"] .sprig canvas {filter:hue-rotate(-30deg) saturate(1.35) brightness(.8)}
 .guest-toggle[data-state="missing"] .summary-missing {color:var(--error)}
 .guest-name {display:block; font-size:22px; line-height:1.2; overflow-wrap:anywhere}

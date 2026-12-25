@@ -24,6 +24,10 @@
 .wedding-dialog[data-visible] {opacity:1}
 .wedding-dialog[data-visible]::backdrop {opacity:.33}
 html:has(.wedding-dialog[open]) {overflow:hidden}
+/* The room kept for a scrollbar lies outside the backdrop: the root is dimmed
+   to the same colour there, with the body still covering the page. */
+html {transition:background-color var(--dur-dialog-paper) ease}
+html:has(.wedding-dialog[data-visible]) {background:color-mix(in srgb, var(--night) 33%, var(--paper)); body {min-height:100vh}}
 .dialog-content {display:flow-root}
 .dialog-heading {gap:11px; margin:0 0 19px; font-size:23px; letter-spacing:.055em}
 .dialog-heading::before,.dialog-heading::after {flex:1}

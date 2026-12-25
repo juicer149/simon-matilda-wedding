@@ -1,10 +1,10 @@
 {# One guest's special food: common ones to choose, and a text for the rest. Sent as form.allergies and form.diet. #}
 <div class="diet">
-  <button class="optional-toggle" type="button" aria-expanded="true" aria-controls="{{ form.prefix }}-diet-panel"><span>Några allergier vi behöver känna till? <small class="diet-chosen"></small></span>{% include "partials/bloom.html" with open=False only %}</button>
+  <button class="optional-toggle" type="button" aria-expanded="true" aria-controls="{{ form.prefix }}-diet-panel"><span>Allergier <small class="diet-chosen"></small></span>{% include "partials/bloom.html" with open=False only %}</button>
   <div class="optional-panel" id="{{ form.prefix }}-diet-panel">
     <div>
       <p class="field-note">Välj en eller flera.</p>
-      <div class="diet-options" role="group" aria-label="Några allergier vi behöver känna till?">
+      <div class="diet-options" role="group" aria-label="Allergier">
         {% for key, name in form.allergies.field.choices %}
         <label><input type="checkbox" name="{{ form.allergies.html_name }}" value="{{ key }}"{% if key in form.allergies.value %} checked{% endif %}><span>{{ name }}</span></label>
         {% endfor %}

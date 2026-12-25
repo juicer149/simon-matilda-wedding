@@ -3,13 +3,30 @@
 .disclosure-toggle {width:100%; text-align:left}
 .js .disclosure-panel {height:0; overflow:hidden}
 .js .open > .disclosure-panel {height:auto}
-/* The brush strokes behind an answer. */
-.painted {position:relative; isolation:isolate}
-.painted::before {
+/* A thin wash behind an answer of any length. The picture is taller than the
+   text and is never pulled out of shape: its upper part lies at the top, the
+   lower part of a sibling at the foot, and the one gives way to the other.
+   The panel clips what is outside it, so --wash-room keeps within. */
+:is(.painted, .course-detail ol) {position:relative; isolation:isolate}
+:is(.painted, .course-detail ol)::before,:is(.painted, .course-detail ol)::after {
   content:"";
   position:absolute;
-  inset:-5px -5%;
+  inset:var(--wash-room);
   z-index:-1;
-  background:var(--wash) center / 100% 100% no-repeat;
+  background:var(--wash-top) top / 100% auto no-repeat;
+  mask-image:linear-gradient(transparent, black 18px, transparent);
   pointer-events:none;
 }
+:is(.painted, .course-detail ol)::after {
+  background-image:var(--wash-foot);
+  background-position:bottom;
+  mask-image:linear-gradient(transparent, black calc(100% - 18px), transparent);
+}
+/* Four paintings, paired so that no two rows of a page look the same. */
+:is([data-wash="0"], [data-wash="4"], [data-wash="8"], [data-wash="12"]) {--wash-top:url(../images/answer-1.webp)}
+:is([data-wash="1"], [data-wash="5"], [data-wash="9"], [data-wash="13"]) {--wash-top:url(../images/answer-2.webp)}
+:is([data-wash="2"], [data-wash="6"], [data-wash="10"]) {--wash-top:url(../images/answer-3.webp)}
+:is([data-wash="3"], [data-wash="7"], [data-wash="11"]) {--wash-top:url(../images/answer-4.webp)}
+:is([data-wash="0"], [data-wash="3"], [data-wash="6"], [data-wash="9"], [data-wash="12"]) {--wash-foot:url(../images/answer-3.webp)}
+:is([data-wash="1"], [data-wash="4"], [data-wash="7"], [data-wash="10"], [data-wash="13"]) {--wash-foot:url(../images/answer-4.webp)}
+:is([data-wash="2"], [data-wash="5"], [data-wash="8"], [data-wash="11"]) {--wash-foot:url(../images/answer-2.webp)}

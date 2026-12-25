@@ -42,13 +42,15 @@
 
 .event-body > p {padding:0 12px 24px; font-size:19px; font-style:italic; line-height:1.35; text-align:center; text-wrap:pretty}
 .event-body > p > span {display:block}
-.event-body .painted::before {background:radial-gradient(ellipse, #b3b8a633, transparent 71%)}
+.event-body .painted {--wash-room:-15px -12px -19px}
 .lead {margin-bottom:5px; font-size:20px; font-style:normal; color:#324e62}
 .lead .map-link {text-decoration:none}
 .lead::after {content:""; display:block; width:75px; height:1px; margin:10px auto; background:linear-gradient(90deg, transparent, var(--gold), transparent)}
 
 /* The stalk. stalk.js paints a body of pigment over the plain line. */
-.branch,.shoot {position:absolute; top:var(--mid); left:-57px; width:56px; overflow:visible; pointer-events:none}
+/* Each on a layer of its own: a row that opens then redraws its own piece of
+   stalk, not all of it. */
+.branch,.shoot {position:absolute; top:var(--mid); left:-57px; width:56px; overflow:visible; pointer-events:none; will-change:transform}
 .branch {height:calc(100% + var(--next, var(--mid)) - var(--mid))}
 .event:last-child .branch {height:calc(100% - var(--mid) + 10px); mask-image:linear-gradient(black 24%, #000b 53%, transparent 99%)}
 .event:first-child .branch {mask-image:linear-gradient(transparent, black 9px)}
@@ -86,6 +88,11 @@ html:not(.js) .leaf {display:none}
    line as the other answers. */
 .course-detail {padding:2px 0 13px; text-align:center}
 .course-detail > .text-link {display:block; margin:0 auto 6px; padding:0 12px; line-height:1.2}
+/* The wash lies behind the names, clear of the times. The rows are painted in
+   one by one (program.js), and it comes and goes with them. */
+.course-detail ol {--wash-room:-6px 42px -10px}
+.js .course-detail ol::before,.js .course-detail ol::after {opacity:0; transition:opacity var(--dur-bloom) ease}
+.js .open .course-detail ol::before,.js .open .course-detail ol::after {opacity:1}
 .course-row {position:relative; padding:8px 62px; line-height:24px; text-wrap:balance}
 .course-row time {position:absolute; left:0; font:500 17px/24px var(--serif); font-variant-numeric:lining-nums; color:var(--umber)}
 .course-label {margin-top:10px; font:italic 500 14px/1.25 var(--serif); color:#6f654c}

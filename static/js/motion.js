@@ -2,6 +2,9 @@
 // settle on the paper, or lift off it, in blooms and grain.
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
+// --ease-glide in tokens.css, for what is moved from here.
+export const GLIDE = 'cubic-bezier(.45, 0, .2, 1)'
+
 // A time in ms from tokens.css.
 export const duration = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0
 
@@ -37,6 +40,17 @@ function mask(step) {
   return masks[step]
 }
 
+// The masks are made one at a time while nothing else happens, so that none
+// has to be made in the middle of a movement.
+const later = window.requestIdleCallback ?? (run => setTimeout(run, 60))
+function warm(step) {
+  if (reduced.matches || step > STEPS) return
+  mask(step)
+  later(() => warm(step + 1))
+}
+const whenLoaded = () => setTimeout(() => later(() => warm(0)), duration('--dur-page'))
+document.readyState === 'complete' ? whenLoaded() : addEventListener('load', whenLoaded, {once: true})
+
 const clamp = value => Math.max(0, Math.min(1, value))
 
 // Shows an element painted to p, from 0 (blank) to 1. With done the mask is
@@ -49,12 +63,16 @@ export function paint(element, p, done = false) {
 export const paintLate = (element, p, done) => paint(element, (p - .22) / .7, done)
 
 // Paints an element in, or off with reverse. A newer call on the same
-// element takes over from an older one.
+// element takes over from an older one, and goes on from where that one had
+// come, so that a change of mind never makes the paint jump. With hold, paint
+// lifted off stays off until the caller paints the element again.
 const turns = new WeakMap()
-export function pigment(element, {reverse = false, time = duration('--dur-page')} = {}) {
-  const turn = {}
+export function pigment(element, {reverse = false, time = duration('--dur-page'), hold = false} = {}) {
+  const from = turns.get(element)?.p ?? Number(reverse), to = Number(!reverse)
+  const turn = {p: from}
   turns.set(element, turn)
   if (reduced.matches || !time) {
+    turns.delete(element)
     paint(element, 1, true)
     return Promise.resolve()
   }
@@ -63,9 +81,11 @@ export function pigment(element, {reverse = false, time = duration('--dur-page')
     function tick(now) {
       if (turns.get(element) !== turn) return resolve()
       const t = clamp((now - start) / time)
-      paint(element, reverse ? 1 - t : t)
+      turn.p = from + (to - from) * t
+      paint(element, turn.p)
       if (t < 1) return requestAnimationFrame(tick)
-      paint(element, 1, true)
+      turns.delete(element)
+      if (!(hold && reverse)) paint(element, 1, true)
       resolve()
     }
     tick(start)

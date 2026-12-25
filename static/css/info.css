@@ -6,6 +6,7 @@
 .question {border-bottom:1px solid var(--hairline)}
 .question:last-child,.question:has(+ .heading) {border-bottom:0}
 .question .disclosure-toggle {display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:64px; padding:12px 2px; font-size:20px; transition:color .22s ease}
+@media (prefers-reduced-motion:reduce) {.question .disclosure-toggle {transition:none}}
 /* Heavier without taking more room, so the line never breaks differently. */
 .question.open .disclosure-toggle {color:#25465c; -webkit-text-stroke:.28px currentColor}
 .question .sprig {width:42px; height:40px}
@@ -21,7 +22,7 @@
 }
 /* The "i" sits in the line: its touch area must not push the lines apart. */
 .question .help {display:inline-grid; vertical-align:middle; margin:-13px -6px}
-.question .painted::before {inset:1px -2% 17px}
+.question .painted {--wash-room:0 0 5px}
 @container (min-width:480px) {
   .faq {max-width:472px; padding-top:70px}
   .question .disclosure-toggle {min-height:68px; font-size:21px}

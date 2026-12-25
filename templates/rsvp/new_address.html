@@ -8,7 +8,7 @@
   <a class="action" href="{% url 'my_rsvp' %}">Mitt OSA</a>
   {% else %}
   <p>Vill du använda {{ email }} för ditt svar i fortsättningen?</p>
-  <form method="post">{% csrf_token %}<button class="action wide">Ja, använd den</button></form>
+  <form method="post">{% csrf_token %}<button class="action">Ja</button></form>
   {% endif %}
 </section>
 {% endblock %}

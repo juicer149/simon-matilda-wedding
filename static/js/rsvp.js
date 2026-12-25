@@ -2,11 +2,14 @@
 // and one guest at a time, and adds and removes guests without a reload.
 import {dialogs} from './dialog.js'
 import {bloom} from './flower.js'
+import {meant} from './email.js'
+import {keepAt, untilScrolled} from './hold.js'
 import {menuDialog} from './menu.js'
-import {duration, paint, pigment, reduced} from './motion.js'
+import {GLIDE, duration, paint, pigment, reduced} from './motion.js'
 import {createPaintDab} from './paint-dab.js'
 
-const EASE = 'cubic-bezier(.45,0,.2,1)'
+// Stands for a dab that is not painted: nothing shows, as a colour or a mask.
+const UNPAINTED = 'linear-gradient(transparent, transparent)'
 
 // Opens or closes a panel and paints its content the same way. A newer turn
 // starts from the height the older one had reached.
@@ -21,16 +24,20 @@ async function setPanel(panel, open) {
     panel.hidden = !open
     return
   }
+  // As high as it will be when left alone, margins and all, so the end does not jump.
+  const full = panel.getBoundingClientRect().height
   // Clipped, not hidden: a field chosen meanwhile must not scroll the panel.
   panel.style.overflow = 'clip'
   const time = duration('--dur-move')
-  const motion = panel.animate([{height: start + 'px'}, {height: (open ? content.scrollHeight : 0) + 'px'}], {duration: time, easing: EASE, fill: 'forwards'})
+  const motion = panel.animate([{height: start + 'px'}, {height: (open ? full : 0) + 'px'}], {duration: time, easing: GLIDE, fill: 'forwards'})
   turns.set(panel, motion)
-  await Promise.all([motion.finished.catch(() => {}), pigment(content, {reverse: !open, time: time * (open ? .96 : .76)})])
+  // Lifted paint stays off until the panel is gone.
+  await Promise.all([motion.finished.catch(() => {}), pigment(content, {reverse: !open, time: time * (open ? .96 : .76), hold: true})])
   if (turns.get(panel) !== motion) return
   panel.hidden = !open
   panel.style.overflow = ''
   motion.cancel()
+  paint(content, 1, true)
 }
 
 // Paints the groups in from the top, each a moment after the one above. All of
@@ -53,6 +60,34 @@ export function rsvp(page) {
   const panelOf = guest => guest.querySelector('.guest-panel')
   const nameOf = guest => guest.querySelector(guest.dataset.kind === 'contact' ? '[name="name"]' : '[name$="-name"]')
   let active = null
+  // The address belongs to the contact's card, where the server draws it, with
+  // its message. Prototype: with somebody coming it is the reply's own, between
+  // the line to the guests and the first of them, and no guest is set apart.
+  const address = form.querySelector('[name="email"]')
+  const addressRows = [address.closest('.field'), address.closest('.field').nextElementSibling]
+  const pending = address.closest('.guest-content').querySelector(':scope > .field-note')
+  if (pending) addressRows.push(pending)
+  const home = document.createComment('address')
+  addressRows[0].before(home)
+  const own = document.createElement('div')
+  own.className = 'reply-address'
+  function placeAddress(answer) {
+    const alone = inked && answer === 'yes'
+    if (alone) {
+      own.append(...addressRows)
+      form.querySelector('.people').before(own)
+    } else {
+      // Prototype: before the name, so that the two never change places.
+      if (inked) nameOf(people.firstElementChild).closest('.field').before(...addressRows)
+      else home.after(...addressRows)
+      own.remove()
+    }
+    address.enterKeyHint = inked ? 'next' : 'done'
+    nameOf(people.firstElementChild).enterKeyHint = inked ? 'done' : 'next'
+  }
+  // Prototype: the answers in quill ink, when asked for. The rings then take
+  // the place of the dabs, which are not painted: each takes a phone a moment.
+  let inked = location.hash === '#prova'
 
   function mark(toggle, open, instantly = false) {
     toggle.setAttribute('aria-expanded', open)
@@ -60,8 +95,14 @@ export function rsvp(page) {
     if (toggle.matches('.guest-toggle')) toggle.closest('.guest-card').classList.toggle('is-open', open)
   }
   function fold(guest, open) {     // at once, without motion
+    const panel = panelOf(guest)
     mark(guest.querySelector('.guest-toggle'), open, true)
-    panelOf(guest).hidden = panelOf(guest).inert = !open
+    // Also in the middle of a turn, which is then called off.
+    turns.get(panel)?.cancel()
+    turns.delete(panel)
+    panel.style.overflow = ''
+    pigment(panel.firstElementChild, {time: 0})
+    panel.hidden = panel.inert = !open
   }
   // The same for a row inside the form, such as special food or the message.
   const panelBy = toggle => toggle.parentElement.querySelector('.optional-panel')
@@ -85,29 +126,43 @@ export function rsvp(page) {
     }))
   }
 
-  // Opens a guest without losing them: the row stays under the finger while
-  // the one above folds, and then goes to the top if the card does not fit.
+  // Opens a guest without losing them, in one movement: while the card above
+  // folds, the row glides from where it was tapped to where it will stay,
+  // which is near the top if the card does not fit.
+  let mover = 0     // a newer move of the page lets go of an older one
   async function openInView(guest) {
-    const row = guest.querySelector('.guest-toggle'), start = row.getBoundingClientRect().top
-    let holding = true
-    const letGo = () => { holding = false }
-    const hold = () => scrollBy({top: row.getBoundingClientRect().top - start, behavior: 'instant'})
-    addEventListener('touchmove', letGo, {once: true, passive: true})
-    const opening = openGuest(guest)
-    requestAnimationFrame(function frame() {
-      if (!holding) return
-      hold()
-      requestAnimationFrame(frame)
+    const mine = ++mover
+    const row = guest.querySelector('.guest-toggle'), from = row.getBoundingClientRect().top
+    // The page may not be scrolled far enough to follow a card folding above.
+    const above = active && active.compareDocumentPosition(guest) & Node.DOCUMENT_POSITION_FOLLOWING
+      ? panelOf(active).getBoundingClientRect().height : 0
+    const stays = from - Math.max(0, above - scrollY)
+    const held = untilScrolled()
+    let opened = false
+    openGuest(guest).then(() => { opened = true })
+    // Measured before anything has moved: the card as it will be.
+    const card = guest.getBoundingClientRect(), panel = panelOf(guest)
+    const height = card.height - panel.getBoundingClientRect().height + panel.firstElementChild.scrollHeight
+    const offset = row.getBoundingClientRect().top - card.top
+    const top = stays - offset
+    const to = top < 0 || top + height > innerHeight ? 16 + offset : from
+    const time = duration('--dur-move'), start = performance.now()
+    let at = from
+    await new Promise(resolve => {
+      function frame(now) {
+        if (held.signal.aborted || mine !== mover) return resolve()
+        const t = reduced.matches || !time ? 1 : Math.min(1, Math.max(0, (now - start) / time))
+        // A field chosen meanwhile has its own place (field-view.js): the row
+        // is let go of. A closed card stays where it is.
+        if (guest.contains(document.activeElement) && document.activeElement !== row) return resolve()
+        if (active === guest) at = from + (to - from) * t * t * (3 - 2 * t)
+        keepAt(row, at)
+        if (t < 1 || !opened) requestAnimationFrame(frame)
+        else resolve()
+      }
+      frame(start)
     })
-    await opening
-    removeEventListener('touchmove', letGo)
-    if (!holding) return     // the guest scrolls on their own
-    letGo()
-    hold()
-    // A field chosen meanwhile has its own place (field-view.js).
-    if (active !== guest || guest.contains(document.activeElement) && document.activeElement !== row) return
-    const {top, bottom} = guest.getBoundingClientRect()
-    if (top < 0 || bottom > innerHeight) scrollBy({top: top - 16, behavior: reduced.matches ? 'instant' : 'smooth'})
+    held.abort()
   }
 
   // The special food as it will be sent, in one line.
@@ -116,17 +171,19 @@ export function rsvp(page) {
     const other = guest.querySelector('.diet-other input')
     return [...chosen, other.disabled ? '' : other.value.trim()].filter(Boolean).join(', ')
   }
+  function addressProblems() {
+    if (/^\S+@\S+\.\S+$/.test(address.value.trim())) return []
+    const error = address.closest('.field').nextElementSibling
+    return [{field: address, error, ...!address.value.trim() ? {gone: 'mejl', text: 'Skriv din mejladress.'}
+      : {other: 'Kontrollera mejlen', text: 'Skriv en hel mejladress, till exempel namn@example.se.'}}]
+  }
   // What this guest still has to fill in or put right, in the order of the
   // form: the field, its message, and the word for it in the guest's row.
   function problems(guest) {
-    const found = [], name = nameOf(guest), email = guest.querySelector('[name="email"]')
+    const found = [], name = nameOf(guest)
     const under = field => field.closest('.field').nextElementSibling
     if (!name.value.trim()) found.push({field: name, error: under(name), gone: 'namn'})
-    if (email && !/^\S+@\S+\.\S+$/.test(email.value.trim())) {
-      const empty = !email.value.trim()
-      found.push({field: email, error: under(email), ...empty ? {gone: 'mejl', text: 'Skriv din mejladress.'}
-        : {other: 'Kontrollera mejlen', text: 'Skriv en hel mejladress, till exempel namn@example.se.'}})
-    }
+    if (guest.contains(address)) found[inked ? 'unshift' : 'push'](...addressProblems())
     const picker = guest.querySelector('.meal-picker')
     if (picker && !picker.querySelector(':checked')) found.push({field: picker, error: picker.querySelector('.field-error'), gone: 'matval'})
     const other = guest.querySelector('.diet-other input')
@@ -215,15 +272,21 @@ export function rsvp(page) {
     if (leave) leave.hidden = !others.some(guest => guest.dataset.kind === 'guest')
   }
 
+  const dab = (element, blue) => element.style.setProperty('--dab', inked ? UNPAINTED : createPaintDab(blue))
   // The dab behind a choice in words, each a little askew.
   function paintChoice(choice, first) {
-    choice.style.setProperty('--dab', createPaintDab(first))
+    dab(choice, first)
     choice.style.setProperty('--tilt', Math.random() * 14 - 7 + 'deg')
+  }
+  const paintAnswers = () => form.querySelectorAll('.answers .answer').forEach((answer, i) => paintChoice(answer, !i))
+  function paintGuest(guest) {
+    for (const dish of guest.querySelectorAll('[data-dish]:not(img)')) dab(dish, true)
+    guest.querySelectorAll('.bus .answer').forEach((choice, i) => paintChoice(choice, !i))
   }
 
   // Paint and placeholders, for each guest as they arrive.
   function dress(guest) {
-    for (const dish of guest.querySelectorAll('[data-dish]:not(img)')) dish.style.setProperty('--dab', createPaintDab(true))
+    paintGuest(guest)
     const more = guest.querySelector('.diet-more'), other = guest.querySelector('.diet-other')
     more.checked = Boolean(other.querySelector('input').value)
     other.hidden = other.querySelector('input').disabled = !more.checked
@@ -233,10 +296,8 @@ export function rsvp(page) {
     const {kind} = guest.dataset
     nameOf(guest).placeholder = 'För- och efternamn'
     nameOf(guest).enterKeyHint = kind === 'contact' ? 'next' : 'done'
-    for (const field of guest.querySelectorAll('[name="email"], .diet-other input')) field.enterKeyHint = 'done'
-    if (kind === 'infant') return
-    guest.querySelectorAll('.bus .answer').forEach((choice, i) => paintChoice(choice, !i))
-    if (kind === 'contact') guest.querySelector('[name="email"]').placeholder = 'namn@example.se'
+    for (const field of guest.querySelectorAll('.diet-other input')) field.enterKeyHint = 'done'
+    address.placeholder = 'namn@example.se'
   }
 
   // Scrolls in step with the panels, and leaves off if the guest scrolls.
@@ -264,6 +325,7 @@ export function rsvp(page) {
   // stays in the upper part instead.
   async function addNow(kind) {
     if (form.querySelector(`[name="add"][value="${kind}"]`).hidden) return
+    mover++
     const list = people.closest('.party'), time = duration('--dur-move')
     // Painted before anything moves: it takes a phone a moment.
     const guest = page.querySelector(`template[data-guest-kind="${kind}"]`).content.querySelector('.guest-card').cloneNode(true)
@@ -288,6 +350,30 @@ export function rsvp(page) {
   // One at a time, so that two quick taps keep their order.
   let adding = Promise.resolve()
   const add = kind => { adding = adding.then(() => addNow(kind)) }
+  // Changes who is in the list. What is below glides to its new place, and a
+  // row that is there again is painted in.
+  function evenly(change) {
+    const rows = [...people.children, ...form.querySelectorAll('[name="add"], .message-group')]
+    const top = row => row.offsetHeight ? row.getBoundingClientRect().top - people.getBoundingClientRect().top : null
+    const before = new Map(rows.map(row => [row, top(row)]))
+    // As long as it was until the glide has begun: a shorter page would be
+    // scrolled up at once.
+    page.style.minHeight = page.offsetHeight + 'px'
+    change()
+    const after = rows.filter(row => row.isConnected).map(row => [row, top(row)])
+    const options = {duration: duration('--dur-move'), easing: GLIDE}
+    let carried = 0     // by the rows above
+    for (const [row, now] of after) {
+      if (now === null) continue
+      if (before.get(row) === null) pigment(row)
+      const by = before.get(row) === null ? 0 : before.get(row) - now - carried
+      if (Math.abs(by) < 1) continue
+      const margin = parseFloat(getComputedStyle(row).marginTop)
+      row.animate({marginTop: [margin + by + 'px', margin + 'px']}, options)
+      carried += by
+    }
+    page.style.minHeight = ''
+  }
   // A saved guest stays, as a quiet line with a way back. Only a guest who
   // was just added goes away.
   function setComing(guest, coming) {
@@ -298,15 +384,15 @@ export function rsvp(page) {
   async function leave(guest) {
     await pigment(guest, {reverse: true, time: 280})
     if (active === guest) active = null
-    setComing(guest, false)
+    evenly(() => setComing(guest, false))
     guest.querySelector('[name="restore"]').focus({preventScroll: true})
     await pigment(guest)
   }
   async function comeBack(guest) {
-    setComing(guest, true)
+    evenly(() => setComing(guest, true))
     pigment(guest)
-    await openGuest(guest)
     guest.querySelector('.guest-toggle').focus({preventScroll: true})
+    await openInView(guest)
   }
   // When the contact person leaves, the server draws the form with the next
   // adult in their place, and it is swapped in without a reload.
@@ -330,8 +416,10 @@ export function rsvp(page) {
     const next = guest.nextElementSibling ?? guest.previousElementSibling
     await pigment(guest, {reverse: true, time: 280})
     if (active === guest) active = null
-    guest.remove()
-    refresh()
+    evenly(() => {
+      guest.remove()
+      refresh()
+    })
     next.querySelector('.guest-toggle').focus({preventScroll: true})
   }
 
@@ -368,8 +456,8 @@ export function rsvp(page) {
   // An address is looked at again when the guest leaves it.
   form.addEventListener('focusout', event => {
     const field = event.target
-    if (field.name !== 'email' || !('tried' in field.closest('.guest-card').dataset)) return
-    const wrong = problems(field.closest('.guest-card')).find(problem => problem.field === field)
+    if (field !== address || !('tried' in field.closest('.guest-card, .reply-address').dataset)) return
+    const [wrong] = addressProblems()
     if (wrong) show(wrong)
   })
   form.addEventListener('input', event => {
@@ -391,8 +479,9 @@ export function rsvp(page) {
   for (const radio of form.elements.attending) radio.addEventListener('change', async () => {
     const mine = ++turn, first = form.dataset.answer === 'waiting'
     form.querySelector('#attending_error').hidden = true
-    pigment(radio.parentElement, {time: 360})
-    // Prototype: the ring is drawn first (pen/answers.js).
+    // Prototype: the ring is drawn first (pen/answers.js), and the word it is
+    // drawn round stays.
+    if (!form.inked) pigment(radio.parentElement, {time: 360})
     if (form.inked) {
       await form.inked(radio)
       if (mine !== turn) return
@@ -404,15 +493,21 @@ export function rsvp(page) {
     if (mine !== turn) return
     const {value} = [...form.elements.attending].find(input => input.checked)
     if (value === 'no') {
-      if (active !== people.firstElementChild) await openGuest(people.firstElementChild)
+      // At once, in the same step as the rest is taken away.
+      const contact = people.firstElementChild
+      if (active !== contact) {
+        if (active) fold(active, false)
+        fold(contact, true)
+        active = contact
+      }
     } else if (!active) openGuest(people.firstElementChild)
-    if (mine !== turn) return
+    placeAddress(value)
     form.dataset.answer = value
     stage.style.paddingTop = ''
     if (!first) return pigment(party, {time: duration('--dur-ink')})
     const all = selector => [...form.querySelectorAll(selector)]
     await arrive([
-      all('.guest-toggle, .guest-away, .guest-content > :not(.guest-attending)'),
+      all('.reply-address, .guest-toggle, .guest-away, .guest-content > :not(.guest-attending)'),
       all('.meal-picker, .diet'),
       all('.transport, .remove-guest, .add-guest, .add-infant, .message-group, .send'),
     ])
@@ -423,6 +518,7 @@ export function rsvp(page) {
   async function pointOut(guest, error) {
     // The guest's row, not a field: a keyboard would cover what is shown.
     guest.querySelector('.guest-toggle').focus({preventScroll: true})
+    mover++
     await openGuest(guest)
     const card = guest.getBoundingClientRect().top - 16
     const to = error.getBoundingClientRect().bottom - card > innerHeight ? error.getBoundingClientRect().top - innerHeight * .4 : card
@@ -447,12 +543,29 @@ export function rsvp(page) {
       const diet = guest.querySelector('.diet .optional-toggle')
       if (found.some(problem => problem.field.closest('.diet-other'))) foldRow(diet, true)
     }
-    if (!wrong.length) {
+    // Above the guests, the address is nobody's to miss.
+    const alone = own.isConnected ? addressProblems() : []
+    if (alone.length) {
+      own.dataset.tried = ''
+      alone.forEach(show)
+    }
+    if (!wrong.length && !alone.length) {
+      if (toCheck()) {
+        event.preventDefault()
+        return check(event.submitter)
+      }
       sent = true
       return
     }
     event.preventDefault()
     refresh()
+    if (alone.length) {
+      // It comes first: to it, with the first guest who lacks something open below.
+      if (wrong.length) openGuest(wrong[0][0])
+      address.focus({preventScroll: true})
+      own.scrollIntoView({block: 'center', behavior: reduced.matches ? 'instant' : 'smooth'})
+      return
+    }
     const [[guest, [first]]] = wrong
     // A no has no guest rows, and is short: the field itself is chosen.
     if (answer === 'no') first.field.focus()
@@ -465,8 +578,9 @@ export function rsvp(page) {
     if (event.key !== 'Enter' || event.isComposing || !field.matches('input')) return
     event.preventDefault()
     if (field.matches('[type="radio"], [type="checkbox"]')) return
-    const next = field.name === 'name' && form.querySelector('[name="email"]')
-    if (next) next.focus()
+    // From the one that stands first on to the other.
+    const name = nameOf(people.firstElementChild), [from, next] = inked ? [address, name] : [name, address]
+    if (field === from && !next.closest('[hidden]')) next.focus()
     else field.blur()
   })
   const messageToggle = form.querySelector('.message-toggle')
@@ -481,7 +595,7 @@ export function rsvp(page) {
   // Looking through the menu starts at the guest's dish.
   const asking = page.querySelector('#remove-dialog')
   let asked = null, confirmed = false
-  dialogs(page, {
+  const openDialog = dialogs(page, {
     ...menuDialog(page, trigger => trigger.closest('.meal-picker').querySelector(':checked')?.value),
     'remove-dialog': trigger => {
       asked = trigger
@@ -494,6 +608,44 @@ export function rsvp(page) {
   asking.querySelector('.dialog-confirm').addEventListener('click', () => { confirmed = true })
   asking.addEventListener('close', () => { if (confirmed) remove(asked.closest('.guest-card')) })
 
+  // Prototype: the link to the answer goes to the address, so it is looked at
+  // once more before sending. A saved answer with the same address is not.
+  const checking = page.querySelector('#check-email-dialog')
+  const suggestion = checking.querySelector('.check-suggest'), fix = checking.querySelector('.check-fix')
+  const saved = () => Boolean(form.querySelector('[name$="-guest_id"]').value)
+  let checked, sender, choice
+  function showAddress() {
+    const value = address.value.trim(), better = meant(value)
+    checking.querySelector('.check-address').textContent = value
+    suggestion.hidden = !better
+    fix.textContent = better ?? ''
+  }
+  function toCheck() {
+    const value = address.value.trim()
+    return inked && form.dataset.answer !== 'waiting' && value !== checked && !(saved() && value === address.defaultValue.trim())
+  }
+  function check(submitter) {
+    sender = submitter
+    choice = ''
+    showAddress()
+    // Enter straight away goes back to the address rather than sends.
+    openDialog('check-email-dialog', address, checking.querySelector('.dialog-close:not(.check-send)'))
+  }
+  fix.addEventListener('click', () => {
+    address.value = fix.textContent
+    showAddress()
+    checking.querySelector('.check-send').focus({preventScroll: true})
+  })
+  for (const button of checking.querySelectorAll('.dialog-close')) {
+    button.addEventListener('click', () => { choice = button.matches('.check-send') ? 'send' : 'change' })
+  }
+  checking.addEventListener('close', () => {
+    if (choice === 'change') address.closest('.field').scrollIntoView({block: 'center', behavior: reduced.matches ? 'instant' : 'smooth'})
+    if (choice !== 'send') return
+    checked = address.value.trim()
+    form.requestSubmit(sender)
+  })
+
   // A press on either way of getting there, also on the one already chosen.
   form.addEventListener('click', event => {
     if (event.target.matches('.bus input')) event.target.closest('.bus').dataset.chosen = ''
@@ -501,15 +653,25 @@ export function rsvp(page) {
 
   // As the server drew it: the guest with something to correct open, else
   // the first.
-  form.querySelectorAll('.answers .answer').forEach((answer, i) => paintChoice(answer, !i))
+  paintAnswers()
   guests().forEach(dress)
-  // Prototype: the answers in quill ink, when asked for.
-  if (location.hash === '#prova') import('./pen/answers.js').then(module => module.inkAnswers(form))
+  // Without the pen the dabs are wanted after all.
+  if (inked) import('./pen/answers.js').then(module => module.inkAnswers(form)).catch(error => {
+    console.warn(error)
+    inked = false
+    paintAnswers()
+    guests().forEach(paintGuest)
+  })
   // Turned down by the server: what is missing is said in the rows too.
-  if (form.querySelector('[data-invalid]')) for (const guest of guests()) guest.dataset.tried = ''
+  if (form.querySelector('[data-invalid]')) for (const part of [...guests(), own]) part.dataset.tried = ''
+  placeAddress(form.dataset.answer)
   const answered = form.dataset.answer === 'yes'
-  active = (answered && guests().find(guest => guest.hasAttribute('data-invalid'))) || people.firstElementChild
+  const invalid = answered && guests().find(guest => guest.hasAttribute('data-invalid'))
+  // Prototype: a saved reply is looked over first, so its guests start folded.
+  active = invalid || (inked && answered && saved() ? null : people.firstElementChild)
   for (const guest of guests()) fold(guest, guest === active)
-  foldRow(messageToggle, Boolean(message.value))
+  // Prototype: the message lies open, under a heading that does not fold.
+  messageToggle.disabled = inked
+  foldRow(messageToggle, inked || Boolean(message.value))
   refresh()
 }

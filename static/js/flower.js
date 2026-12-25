@@ -6,7 +6,6 @@ import {duration, reduced} from './motion.js'
 import {clamp, ease, HEIGHT, petal, prepare, SEPAL, STEPS} from './petals.js'
 
 const {PI, sin, cos} = Math
-const SIZE = 150       // drawn in 60 units, shown at 60px: sharp on a phone
 
 const DELAYS = [.09, .15, .19, .175, .28, .31, .36]
 const UPRIGHT = {
@@ -160,13 +159,16 @@ let paint
 export function flower(host) {
   if (flowers.has(host)) return flowers.get(host)
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = SIZE
-  host.replaceChildren(canvas)
   const c = canvas.getContext('2d'), {view} = host.dataset
+  // Drawn in 60 units, with pixels enough for a phone. Seen from above it may
+  // be shown larger than 60px (rsvp-pen.css).
+  const size = view === 'above' ? 225 : 150
+  canvas.width = canvas.height = size
+  host.replaceChildren(canvas)
   const row = rows++ % BEDS.length
 
   function draw() {
-    c.setTransform(SIZE / 60, 0, 0, SIZE / 60, SIZE / 2, SIZE / 2)
+    c.setTransform(size / 60, 0, 0, size / 60, size / 2, size / 2)
     c.clearRect(-30, -30, 60, 60)
     c.save()
     view === 'above' ? drawAbove(c, plant.progress, row) : drawUpright(c, plant.progress, view)

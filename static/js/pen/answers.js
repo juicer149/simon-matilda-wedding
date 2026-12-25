@@ -1,15 +1,20 @@
 // Prototype: the guest's answers in quill ink on the RSVP, when the form is
 // opened with #prova. A ring round what is chosen, and in the guest's row the
 // chosen allergies crossed out, beside the meal and the bus.
+import {bloom} from '../flower.js'
+import {keepAt, untilScrolled} from '../hold.js'
+import {GLIDE, duration} from '../motion.js'
 import {play, write} from './pen.js'
-import {cross, ring} from './shapes.js'
+import {ring, strike} from './shapes.js'
 import {TIPS} from './tips/index.js'
 
 const INK = [48, 79, 97]
 // The broad nib for the line, with the pointed nib's way of throwing ink.
 const BROAD = {...TIPS.flat, spray: TIPS.pointed.spray}
 const PEN = {tip: BROAD, nib: 4.9, angle: 40, pressure: .38, catches: 2, splatter: 2.8, ink: INK}
-const CROSS = {tip: 'pointed', nib: 4, catches: .8, splatter: .6}
+// Crossing out: the broad nib held flat, so both strokes weigh the same, in the
+// guest's dark ink with a little thrown from it.
+const CROSS = {tip: BROAD, nib: 3, angle: 0, pressure: .55, speed: 1.5, catches: 1.4, splatter: 1.6, ink: [28, 43, 71]}
 // Each thing is ringed in its own colour.
 const NIGHT = [51, 52, 90]
 const DISH = {meat: [156, 79, 74], fish: [63, 107, 140], veg: [85, 119, 79]}
@@ -57,7 +62,8 @@ export function inkAnswers(form) {
 
   // Ink on a chosen label: written once, gone when no longer chosen.
   function ink(label, kind, instantly) {
-    const wanted = label.querySelector('input').checked
+    // A label with its input, or a dish in the menu, which is a pressed button.
+    const wanted = label.querySelector('input')?.checked ?? (label.getAttribute('aria-pressed') === 'true' || 'chosen' in label.dataset)
     const old = label.querySelector('.prova-ink')
     if (old && wanted) return
     written.get(label)?.cancel()
@@ -77,6 +83,71 @@ export function inkAnswers(form) {
     written.set(label, play(canvas, drawn, {width: wide, ...instantly && {instantly}}))
   }
 
+  // The guest's row in parts that CSS can place: who and what on the left, and
+  // the words for what is missing beside the flower.
+  function arrange(guest) {
+    const toggle = guest.querySelector('.guest-toggle')
+    if (toggle.querySelector('.prova-row')) return
+    const part = className => Object.assign(document.createElement('span'), {className})
+    const row = part('prova-row'), who = part('prova-who')
+    who.append(toggle.firstElementChild, toggle.querySelector('.guest-summary'))
+    row.append(who, who.querySelector('.summary-missing'))
+    toggle.prepend(row)
+    rows.observe(toggle)
+  }
+
+  // A row that gets higher or lower does it in one movement: its pictures and
+  // its flower travel to their new places, what is new fades in, and what is
+  // below glides. An allergy that is pressed stays under the finger.
+  const PARTS = '.sprig, .summary-meal, .summary-bus, .prova-chosen, .summary-missing'
+  const before = new WeakMap(), moving = new WeakMap()
+  let pressed
+  function layout(toggle) {
+    const box = toggle.getBoundingClientRect(), parts = new Map()
+    for (const part of toggle.querySelectorAll(PARTS)) {
+      const {left, top, width} = part.getBoundingClientRect()
+      if (width > 1) parts.set(part, [left - box.left, top - box.top])     // not what is only read out
+    }
+    return {width: box.width, height: box.height + parseFloat(getComputedStyle(toggle).marginBottom), parts}
+  }
+  // Before anything has changed: a press may change the row that is open too.
+  function remember({target}) {
+    for (const toggle of form.querySelectorAll('.guest-toggle')) before.set(toggle, layout(toggle))
+    pressed = target.closest('.guest-panel') && {element: target, top: target.getBoundingClientRect().top}
+  }
+  const rows = new ResizeObserver(entries => {
+    for (const {target: toggle} of entries) settle(toggle)
+  })
+  function settle(toggle) {
+    const was = before.get(toggle)
+    for (const motion of moving.get(toggle) ?? []) motion.cancel()
+    const now = layout(toggle)
+    before.set(toggle, now)
+    if (!was?.height || !now.height || was.width !== now.width || Math.abs(was.height - now.height) < 1) return
+    const options = {duration: duration('--dur-move'), easing: GLIDE}
+    const motions = [toggle.animate({marginBottom: [was.height - now.height + 'px', '0px']}, options)]
+    for (const [part, [x, y]] of now.parts) {
+      const from = was.parts.get(part)
+      motions.push(part.animate(from ? {translate: [`${from[0] - x}px ${from[1] - y}px`, '0px 0px']} : {opacity: [0, 1]}, options))
+    }
+    moving.set(toggle, motions)
+    if (pressed && toggle.parentElement.contains(pressed.element)) stay(pressed, motions[0])
+  }
+  function stay({element, top}, motion) {
+    const held = untilScrolled()
+    const frame = () => {
+      if (held.signal.aborted || !element.isConnected) return
+      keepAt(element, top)
+      if (motion.playState === 'running') requestAnimationFrame(frame)
+      else held.abort()
+    }
+    frame()
+  }
+  for (const type of ['click', 'input']) form.addEventListener(type, remember, {capture: true})
+
+  // The signs for the menu and the bus have no words to see (rsvp-pen.css).
+  const SIGNS = {'menu-dialog': 'Visa meny', 'bus-dialog': 'Visa information om partybussen'}
+
   // The chosen allergies in the guest's row, beside the meal and the bus. Up
   // there they are notes, no longer choices, and are crossed; not the quill,
   // since a crossed pen would read as "do not write".
@@ -94,9 +165,10 @@ export function inkAnswers(form) {
         item.append(Object.assign(document.createElement('img'), {src: painting(kind), alt: ''}))
         row.querySelector('.summary-diet').before(item)
         if (kind === 'other') continue
-        const canvas = Object.assign(document.createElement('canvas'), {width: 120, height: 120})
+        // Wider than the painting, to hold what the pen throws.
+        const canvas = Object.assign(document.createElement('canvas'), {width: 180, height: 180})
         item.append(canvas)
-        play(canvas, write(random => cross(24, random), {seed: 31 + i * 13 + kinds.indexOf(kind) * 7, ...CROSS, ink: ALLERGY[kind]}), {instantly: true, width: 40})
+        play(canvas, write(strike, {seed: 37 + i * 13 + kinds.indexOf(kind) * 7, ...CROSS}), {instantly: true, width: 40 * 1.7 / 1.3})
       }
     }
   }
@@ -108,6 +180,10 @@ export function inkAnswers(form) {
 
   const PLACES = {answer: '.answers .answer', meal: '.guest-card .meal-options label', diet: '.diet-options label', bus: '.guest-card .bus label'}
   function all(instantly) {
+    for (const guest of form.querySelectorAll('.guest-card')) arrange(guest)
+    for (const [dialog, words] of Object.entries(SIGNS)) {
+      for (const sign of form.querySelectorAll(`[data-dialog="${dialog}"]`)) sign.setAttribute('aria-label', words)
+    }
     for (const label of form.querySelectorAll(PLACES.diet)) picture(label)
     for (const [kind, selector] of Object.entries(PLACES)) {
       for (const label of form.querySelectorAll(selector)) ink(label, kind, instantly)
@@ -115,7 +191,48 @@ export function inkAnswers(form) {
     summaries()
   }
 
+  // The menu's dialog lies beside the form. The guest's own dish is ringed, and
+  // one only looked at is ringed faintly (rsvp-pen.css).
+  const menu = form.parentElement.querySelector('#menu-dialog')
+  if (menu) {
+    new MutationObserver(() => {
+      for (const dish of menu.querySelectorAll('[data-dish]')) ink(dish, 'meal')
+    }).observe(menu, {subtree: true, attributeFilter: ['aria-pressed', 'data-chosen']})
+  }
+  // The form's dialogs as one kind of sheet (rsvp-pen.css). Where there is one
+  // way out, it is a painted cross in a row with the heading; it still says "Stäng".
+  function sheets() {
+    for (const dialog of form.parentElement.querySelectorAll('.wedding-dialog:not(.sheet)')) {
+      dialog.classList.add('sheet')
+      const content = dialog.querySelector('.dialog-content'), closes = content.querySelectorAll('.dialog-close')
+      if (closes.length !== 1) continue     // a question has two answers
+      const top = Object.assign(document.createElement('div'), {className: 'dialog-top'})
+      closes[0].classList.add('dialog-cross')
+      top.append(content.querySelector('.dialog-heading'), closes[0])
+      content.prepend(top)
+    }
+  }
+  // The help: its flowers planted, the signs ringed, and the sign put out.
+  function help() {
+    const dialog = form.parentElement.querySelector('#help-dialog')
+    if (!dialog) return
+    for (const sprig of dialog.querySelectorAll('.sprig')) bloom(sprig, sprig.classList.contains('bloomed'), {instantly: true})
+    // A full ring round an allergy, and a faint empty one for the bus not chosen.
+    const [wide, high] = ROOM.diet, ratio = Math.min(devicePixelRatio || 1, 3)
+    for (const [selector, size, options] of [
+      ['.help-nut', [64, 57], {ink: ALLERGY.nuts, seed: 5}],
+      ['.help-pale', [58, 44], {seed: 16}],
+    ]) {
+      const canvas = Object.assign(document.createElement('canvas'), {width: wide * ratio, height: high * ratio})
+      canvas.style.cssText = `width:${wide}px;height:${high}px`
+      dialog.querySelector(selector).append(canvas)
+      play(canvas, write(random => loose(ring(...size, random), random), {...PEN, ...options}), {instantly: true, width: wide})
+    }
+    form.querySelector('.help-sign').hidden = false
+  }
+
   document.documentElement.classList.add('prova')
+  sheets()
   form.addEventListener('change', () => all())
   form.addEventListener('input', () => summaries())
   // For rsvp.js: resolves when the ring round an answer is drawn.
@@ -130,5 +247,5 @@ export function inkAnswers(form) {
   new MutationObserver(records => {
     if (records.some(record => [...record.addedNodes].some(node => node.matches?.('.guest-card')))) all(true)
   }).observe(form, {childList: true, subtree: true})
-  Promise.all([styled, document.fonts.ready]).then(() => all(true))
+  Promise.all([styled, document.fonts.ready]).then(() => { all(true); help() })
 }

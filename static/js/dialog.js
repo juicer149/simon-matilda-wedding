@@ -49,6 +49,7 @@ function paperDialog(dialog) {
     dialog.showModal()
     ;(focus ?? dialog.querySelector('.dialog-close')).focus({preventScroll: true})
     keepScroll()
+    dialog.scrollTop = 0            // a long one opens at its heading, not at the focused button
     dialog.dataset.visible = ''     // after showModal and focus, so the paper fades in
     await wait(duration('--dur-dialog-paper'))
     if (!closing && dialog.open) paintTo(1, duration('--dur-dialog-in'))
@@ -69,7 +70,7 @@ function paperDialog(dialog) {
 }
 
 // Connects a page's dialogs. prepare[id](trigger, dialog) may set one up as
-// it opens and return what to focus.
+// it opens and return what to focus. Returns a way to open one without a press.
 export function dialogs(page, prepare = {}) {
   const openers = new Map([...page.querySelectorAll('.wedding-dialog')].map(dialog => [dialog.id, {dialog, open: paperDialog(dialog)}]))
   page.addEventListener('click', event => {
@@ -77,4 +78,5 @@ export function dialogs(page, prepare = {}) {
     const target = trigger && openers.get(trigger.dataset.dialog)
     if (target) target.open(trigger, prepare[target.dialog.id]?.(trigger, target.dialog))
   })
+  return (id, opener, focus) => openers.get(id)?.open(opener, focus)
 }

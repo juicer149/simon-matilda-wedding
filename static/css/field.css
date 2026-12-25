@@ -47,4 +47,22 @@
   transition:background-color 600000s;
 }
 .field-error {margin:7px 3px 0; font:var(--font-note); color:var(--error)}
-@media (prefers-reduced-motion:reduce) {.field::before,.field::after {transition:none}}
+/* The pages that ask one thing (the code, a new link, the hosts' login) write on
+   the RSVP form's painted lines (static/images/field): the paint runs down and
+   dries into the line, and turns blue where one writes. */
+.note .field::before,
+.note .field::after {inset:auto 0 6px; width:auto; height:44px; background:no-repeat center bottom / 100% 100%; mask:none; filter:none; transition:opacity .32s ease}
+.note .field::before {opacity:1}
+.note .field::after {opacity:0}
+.note .field:focus-within::before {opacity:0; filter:none}
+.note .field:focus-within::after {opacity:1; height:44px}
+.note .field:has([aria-invalid="true"]):not(:focus-within)::before {opacity:1}
+.note .field:has([aria-invalid="true"]):not(:focus-within)::after {opacity:0}
+.note .field[data-wash="4"]::before {background-image:url(../images/field/e1-rest.webp)}
+.note .field[data-wash="4"]::after {background-image:url(../images/field/e1-focus.webp)}
+.note .field[data-wash="4"]:has([aria-invalid="true"]):not(:focus-within)::before {background-image:url(../images/field/e1-error.webp)}
+.note .field[data-wash="2"]::before {background-image:url(../images/field/e2-rest.webp)}
+.note .field[data-wash="2"]::after {background-image:url(../images/field/e2-focus.webp)}
+.note .field[data-wash="2"]:has([aria-invalid="true"]):not(:focus-within)::before {background-image:url(../images/field/e2-error.webp)}
+.note .field input {color:var(--quill)}
+@media (prefers-reduced-motion:reduce) {.field::before,.field::after,.note .field::before,.note .field::after {transition:none}}

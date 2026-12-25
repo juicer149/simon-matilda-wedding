@@ -22,6 +22,17 @@ hela planen för att bygga in pennan står i [regler.md](regler.md).
   designen filerna.
 - En ny bussbild över hela sajten kräver ändring i taggen `painting`.
 
+## Tacksidan och serverfel
+
+- Kvitto med gästens val på `/osa/tack/` (skissat, inte valt): vyn `receipt`
+  behöver skicka med raderna (`_lines`), och bara när webbläsaren har svaret
+  (`access.answer`), aldrig för en adress som redan hade svarat. Allergier i
+  egna ord ska stå som text.
+- Går sändningen inte igenom (serverfel, inget nät) ska gästen stå kvar på OSA
+  med det ifyllda och ett felmeddelande. I dag visas en felsida. Fel i fälten
+  stannar redan kvar på formuläret.
+- Mitt OSA är redan samma mall som OSA (`my_rsvp.html` ärver `form.html`).
+
 ## Ord och delade mallar
 
 - "Specialkost" och "kostpreferenser" finns kvar i `rsvp/forms.py`, `hosts/`,
@@ -46,3 +57,9 @@ hela planen för att bygga in pennan står i [regler.md](regler.md).
   `http://127.0.0.1:8000`. De faller sju gånger när datorns `SITE_URL` är en
   annan. Testerna bör sätta adressen själva.
 - `python manage.py test` ger falska fel i samtidighetstesterna. Kör `pytest`.
+
+## Knappen på Mitt OSA
+
+Knappen heter nu "Spara" (förut "Spara ändringar"). `website/tests/test_pages.py`
+och `rsvp/tests/test_pages.py` nämner fortfarande den gamla texten; den första
+faller därför, den andra går igenom utan att pröva något.

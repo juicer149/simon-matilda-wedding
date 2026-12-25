@@ -95,6 +95,17 @@
 .note > p {padding:0 10px; line-height:1.4; overflow-wrap:anywhere}
 .note form {margin-top:26px; text-align:left}
 .note .field-error + .field {margin-top:var(--gap-field)}
+/* After a reply: a sibling of the send button's wash (tools/brush/families). */
+[data-page="receipt"] .action {width:256px; min-height:84px; color:#13233a}
+[data-page="receipt"] .action::before {background:url(../images/send-thanks-wash.webp) center / 100% 81px no-repeat; mask:none}
+/* The other pages' buttons, a sibling each. */
+[data-page="code"] .action, [data-page="recover"] .action, [data-page="new-address"] .action, [data-page="login"] .action {width:256px; min-height:84px; color:#13233a}
+[data-page="code"] .action::before, [data-page="recover"] .action::before, [data-page="new-address"] .action::before, [data-page="login"] .action::before {background:center / contain no-repeat; mask:none; transform:none}
+[data-page="code"] .action::before {background-image:url(../images/send-6-wash.webp)}
+[data-page="recover"] .action::before {background-image:url(../images/send-4-wash.webp)}
+[data-page="new-address"] button.action::before {background-image:url(../images/send-save-wash.webp)}
+[data-page="new-address"] a.action::before {background-image:url(../images/send-thanks-wash.webp)}
+[data-page="login"] .action::before {background-image:url(../images/send-7-wash.webp)}
 .saved-guests {display:grid; gap:10px; margin:0 0 22px}
 .saved-guests strong {display:block; font-size:21px}
 .saved-guests span {font-style:italic}
