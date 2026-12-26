@@ -89,7 +89,10 @@ class GuestForm(forms.Form):
         label='Allergier eller specialkost', choices=Allergy.choices, required=False,
         error_messages={'invalid_choice': 'Välj bland alternativen i listan.'},
     )
-    diet = forms.CharField(label='Annan allergi eller specialkost', required=False, max_length=LIMITS.diet_max_length)
+    diet = forms.CharField(
+        label='Annan allergi eller specialkost', required=False, max_length=LIMITS.diet_max_length,
+        widget=forms.TextInput(attrs={'placeholder': 'Till exempel ägg eller sesam', 'autocomplete': 'off'}),
+    )
     bus = forms.BooleanField(label='Åker med partybussen', required=False)
 
     meals = MEALS

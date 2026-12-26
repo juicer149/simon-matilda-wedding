@@ -89,13 +89,13 @@
   translate:-50% -50%;
   background:var(--brush) center / contain no-repeat;
 }
-.rsvp .send .action {--wide:318px; --brush:url(../images/buttons/send.webp)}
-.rsvp .send .action.wide {--wide:258px; --brush:url(../images/buttons/save.webp)}
-[data-page="code"] .action {--wide:300px; --brush:url(../images/buttons/continue.webp)}
-[data-page="recover"] .action {--wide:336px; --brush:url(../images/buttons/link.webp)}
-[data-page="new-address"] button.action {--wide:210px; --brush:url(../images/buttons/yes.webp)}
-:is([data-page="receipt"], [data-page="new-address"]) a.action {--wide:298px; --brush:url(../images/buttons/mine.webp)}
-[data-page="login"] .action {--wide:308px; --brush:url(../images/buttons/login.webp)}
+.action[data-brush="send"] {--wide:318px; --brush:url(../images/buttons/send.webp)}
+.action[data-brush="save"] {--wide:258px; --brush:url(../images/buttons/save.webp)}
+.action[data-brush="continue"] {--wide:300px; --brush:url(../images/buttons/continue.webp)}
+.action[data-brush="link"] {--wide:336px; --brush:url(../images/buttons/link.webp)}
+.action[data-brush="yes"] {--wide:210px; --brush:url(../images/buttons/yes.webp)}
+.action[data-brush="mine"] {--wide:298px; --brush:url(../images/buttons/mine.webp)}
+.action[data-brush="login"] {--wide:308px; --brush:url(../images/buttons/login.webp)}
 
 /* A page with one question or one message: thanks, a new link, the code. The
    title, the text and what to do keep the measure of the boxes (tokens.css). */

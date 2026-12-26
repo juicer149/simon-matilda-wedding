@@ -1,8 +1,8 @@
-{% extends "base.html" %}
+{% extends "partials/note.html" %}
 {% block title %}Din länk till Mitt OSA{% endblock %}
-{% block content %}
-<section class="note" data-page="recover">
-  <h1 class="heading">Din länk</h1>
+{% block page %}recover{% endblock %}
+{% block heading %}Din länk{% endblock %}
+{% block note %}
   {% if sent_to %}
   <p role="status">Om {{ sent_to }} har svarat är länken på väg. Titta i skräpposten om den dröjer.</p>
   {% else %}
@@ -13,8 +13,7 @@
     {% include "partials/field.html" with field=form.email wash=2 missing="" %}
     {% if ask_check %}<p class="field-error" role="alert">Vi behöver se att du inte är en robot. Vänta tills rutan här under är klar och tryck sedan på Skicka länk.</p>{% endif %}
     {% if check %}{% include "protection/turnstile.html" %}{% endif %}
-    <button class="action">Skicka länk</button>
+    {% include "partials/action.html" with brush="link" label="Skicka länk" only %}
   </form>
   {% endif %}
-</section>
 {% endblock %}

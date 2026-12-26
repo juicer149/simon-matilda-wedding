@@ -529,10 +529,47 @@ export function rsvp(page) {
   }
   // Sent twice, the second would look like somebody else with the same address.
   let sent = false
-  addEventListener('pageshow', () => {
+  const send = form.querySelector('.send')
+  const action = send.querySelector('.action'), label = action.textContent
+  const sending = send.querySelector('.sending'), failure = send.querySelector('.send-failed')
+  function ready() {
     sent = false
-    pigment(form.querySelector('.send'), {time: 0})     // back by the back button
+    sending.textContent = ''
+    pigment(action, {time: 0})
+  }
+  addEventListener('pageshow', () => {     // back by the back button
+    failure.hidden = true
+    action.textContent = label
+    ready()
   })
+  // Sent from the script, so that the guest stays here with what they filled in
+  // when it does not get through.
+  async function deliver() {
+    sent = true
+    failure.hidden = true
+    pigment(action, {reverse: true, hold: true})
+    sending.textContent = 'Skickar …'
+    let response
+    try {
+      // Longer than the server waits for its mail service.
+      response = await fetch(location.pathname, {method: 'POST', body: new URLSearchParams(new FormData(form)), signal: AbortSignal.timeout(60000)})
+    } catch {
+      return failed()
+    }
+    if (response.redirected) return location.assign(response.url)
+    // The server has turned it down and drawn the form again: sent once more
+    // as the browser does it, so that its page is shown.
+    if (response.ok || [409, 422].includes(response.status)) return form.submit()
+    failed()
+  }
+  function failed() {
+    ready()
+    window.turnstile?.reset()     // its token works once
+    action.textContent = 'Försök igen'
+    failure.hidden = false
+    pigment(failure)
+    action.scrollIntoView({block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth'})
+  }
   form.addEventListener('submit', event => {
     if (event.submitter?.name) return
     if (sent) return event.preventDefault()
@@ -560,8 +597,8 @@ export function rsvp(page) {
         event.preventDefault()
         return check(event.submitter)
       }
-      sent = true
-      pigment(form.querySelector('.send'), {reverse: true, hold: true})
+      event.preventDefault()
+      deliver()
       return
     }
     event.preventDefault()

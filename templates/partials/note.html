@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{# A page with one question or one message (.note, page.css). Fill the blocks page (data-page, which decides what script and paper it gets), heading and note. #}
+{% block content %}
+<section class="note" data-page="{% block page %}{% endblock %}">
+  <h1 class="heading">{% block heading %}{% endblock %}</h1>
+  {% block note %}{% endblock %}
+</section>
+{% endblock %}

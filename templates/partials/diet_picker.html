@@ -11,14 +11,9 @@
         <label class="needs-js"><input class="diet-more" type="checkbox" aria-controls="{{ form.prefix }}-diet-other"{% if form.diet.value %} checked{% endif %}><span>Annat …</span></label>
       </div>
       <div class="diet-other" id="{{ form.prefix }}-diet-other">
-        <div class="field" data-wash="7">
-          <label class="key" for="{{ form.diet.id_for_label }}">Vilken allergi?</label>
-          <input type="text" name="{{ form.diet.html_name }}" id="{{ form.diet.id_for_label }}" value="{{ form.diet.value|default_if_none:'' }}" maxlength="{{ form.diet.field.max_length }}" placeholder="Till exempel ägg eller sesam" autocomplete="off"{% if form.diet.errors %} aria-invalid="true" aria-describedby="{{ form.diet.auto_id }}_error"{% endif %}>
-        </div>
-        <p class="field-error" id="{{ form.diet.auto_id }}_missing" hidden>Skriv vilken allergi, eller ta bort ringen.</p>
+        {% include "partials/field.html" with field=form.diet wash=7 label="Vilken allergi?" missing="Skriv vilken allergi, eller ta bort ringen." only %}
       </div>
       {% if form.allergies.errors %}<p class="field-error" role="alert">{{ form.allergies.errors.0 }}</p>{% endif %}
-      {% if form.diet.errors %}<p class="field-error" id="{{ form.diet.auto_id }}_error" role="alert">{{ form.diet.errors.0 }}</p>{% endif %}
     </div>
   </div>
 </div>
