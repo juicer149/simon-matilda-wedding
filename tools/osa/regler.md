@@ -7,7 +7,6 @@ Granskat 2026-12-23. **Testat** betyder prövat i webbläsare (375 px, även uta
 Rättat efter granskningen: fokus på Behåll i bekräftelserutan, felens koppling till fälten, vänsterkanten på smala telefoner och länken som stoppade bygget.
 
 1. **`font-weight:600` gör inget i Cormorant** (testat: 400–700 ger samma pixlar). Fontfilen har bara en vikt, och `fonts.css` säger att den täcker alla. Det enda som blir fetare av blocket sist i `rsvp.css` är Skicka-knappen, där webbläsaren konstgör fetstil av Cinzel. Texten är alltså mörkare, inte fetare. Lägg in en riktig Cormorant 600 eller stryk blocket.
-2. **Pennans spetsar får inte hashade adresser** (testat). `tips/flat.js` och `tips/pointed.js` importerar `'../random.js'` och `'../hand.js'`, men `config/storage.py` känner bara igen `'./…'`. Filerna laddas då två gånger, och efter en ny version kan gammal och ny kod blandas. Enklast är att lägga spetsarna direkt i `static/js/pen/`; annars utöka mönstret **[ANNAN CHATT]**.
 
 ## 2. Mallbitar
 

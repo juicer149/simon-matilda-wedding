@@ -9,6 +9,6 @@ class ModuleManifestStorage(CompressedManifestStaticFilesStorage):
     this project does not write.
     """
     patterns = (*CompressedManifestStaticFilesStorage.patterns, ('*.js', (
-        (r"""(?m)^(?P<matched>(?P<names>import[^'"\n]*?)['"](?P<url>\./[^'"\n]+)['"])""", """%(names)s'%(url)s'"""),
-        (r"""(?P<matched>import\(['"](?P<url>\./[^'"\n]+)['"]\))""", """import('%(url)s')"""),
+        (r"""(?m)^(?P<matched>(?P<names>import[^'"\n]*?)['"](?P<url>\.\.?/[^'"\n]+)['"])""", """%(names)s'%(url)s'"""),
+        (r"""(?P<matched>import\(['"](?P<url>\.\.?/[^'"\n]+)['"]\))""", """import('%(url)s')"""),
     )))

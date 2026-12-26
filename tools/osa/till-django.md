@@ -91,10 +91,10 @@ dem inte. Bildernas inställningar finns i `tools/brush/families/`.
 
 ## 5. Drift
 
-- `config/storage.py` hashar bara importer som börjar med `./`. `pen/` importerar
-  `'../…'`, och `answers.js` bygger adresser till allergibilderna. De får inget
-  hashat namn, så en gammal fil kan ligga kvar i gästens webbläsare efter en ny
-  version. Utöka mönstret, eller så flyttar designen filerna.
+- `config/storage.py` hashar importer som börjar med `./` och `../`, också
+  `import()`. Adresser som skripten bygger själva med `new URL(…)` (allergibilderna
+  i `pen/answers.js`, blommans två bilder i `flower.js`) får inget hashat namn, så
+  en gammal bild kan ligga kvar i gästens webbläsare efter en ny version.
 - `css/main.css` hämtar tjugotalet filer med `@import`. Att slå ihop dem eller
   länka dem i mallen ger en snabbare första visning.
 - `surface.avif` (pappret) kräver Safari 16.4. Utan den syns målningen utan
