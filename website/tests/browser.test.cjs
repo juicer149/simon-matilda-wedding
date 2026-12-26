@@ -1317,8 +1317,7 @@ visit('a field turns green when what is written can be accepted', still, async p
 
 visit('without JavaScript the pages lie on their paper and a choice still shows', {javaScriptEnabled: false}, async page => {
   await invited(page)
-  const painting = () => page.locator('.page').evaluate(node => getComputedStyle(node).backgroundImage)
-  assert.match(await painting(), /rsvp-top/)
+  assert.match(await page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage), /sky-/)
   const yes = page.getByRole('radio', {name: 'Ja, gärna'})
   await yes.check()
   assert.equal(await yes.evaluate(node => getComputedStyle(node.parentElement, '::before').display), 'block')

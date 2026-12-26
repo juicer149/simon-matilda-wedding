@@ -96,7 +96,7 @@ Keep colour, water, damp and the lift as they are.
 | recipes | images |
 |---|---|
 | `paper/buttons/*.json` | `static/images/buttons/` (two layers of one stroke) |
-| `paper/backgrounds/<page>-top.json`, `-foot.json` | `static/images/paper/` (one painting per page) |
+| `paper/sky.mjs` | `static/images/paper/sky-*.webp` (the one background of the guests' pages) |
 | `paper/signs/*.json` | `static/images/signs/` |
 | `paper/dialog/*.json` | `static/images/dialog/` |
 | `fields/`, states rest, focus, error and ok: `node fields/cold.mjs folder [names] [states]`, for example `e1 ok` | `static/images/field/` |
@@ -117,19 +117,14 @@ site, which were painted with the brush as it then was (git history).
 - `node surface.mjs surface.avif` makes the sheet of paper that lies over the pages
   (`static/images/paper/surface.avif`), the same file to the byte. It needs ffmpeg.
 - `node recipe.mjs recipe.json picture.png` paints a recipe that has a `width` and a `height`: the
-  buttons and the signs, at 3 px to a CSS px. The backgrounds are painted with `1.5 white` after that.
+  buttons and the signs, at 3 px to a CSS px.
+- `node paper/sky.mjs` paints the background, every piece straight to its webp, about five minutes one
+  after another. `node paper/sky.mjs folder top foot` paints some of them somewhere else to look at. The
+  phone's pieces start from the programme's painting, `paper/backgrounds/program-top.json` and `-foot.json`,
+  which is why those two recipes remain.
 
-`recipe.mjs` writes png. The site's webp are saved with Pillow, `method=6`: the backgrounds without
-opacity at quality 93, the signs with it at 92. `paper/backgrounds/rsvp-top.json` and
-`paper/signs/plus.json` give the site's files to the byte that way:
-
-```bash
-node recipe.mjs paper/backgrounds/rsvp-top.json top.png 1.5 white
-```
-
-```bash
-python3 -c "from PIL import Image; Image.open('top.png').convert('RGB').save('top.webp', quality=93, method=6)"
-```
+`recipe.mjs` writes png. The site's signs are saved with Pillow, `method=6`, with opacity at quality
+92. `paper/signs/plus.json` gives the site's file to the byte that way.
 
 `node surface.mjs surface.png` gives the sheet of paper as png, without ffmpeg. Use it to see or
 measure a painting under the paper: neither Pillow nor ffmpeg read the clear part of the avif here.

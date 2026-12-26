@@ -155,7 +155,7 @@ De två nya är gjorda med Stable Diffusion XL lokalt, med djuren som stilförla
 
 ## The look (2026-12-25)
 
-- `static/css/paper.css`: a painting per page on one paper; each page has its own
+- `static/css/paper.css`: one painted sheet for every page (see below); each page has its own
   colour (`--tint`) for resting fields, lines and the washes behind text.
 - Buttons are two layers of one stroke with soft ends (chosen over straight).
 - Fields are painted surfaces (`static/images/field/`, `static/css/field.css`):
@@ -168,10 +168,21 @@ De två nya är gjorda med Stable Diffusion XL lokalt, med djuren som stilförla
 - Not done: the invitation card (its painting has cream in it and its OSA button
   is the old one), the 404 page, the hosts' own pages and the mails. Not tried on
   Safari (surface.avif needs 16.4).
-- Next, after the pull request: tablet and desktop. The page's paintings end at
-  the phone's width. The owner's idea: the phone paintings as the ground, paper
-  in the middle, maybe colour toward the edges, painted wide; perhaps the wide
-  ones become the standard and are cropped.
+
+## The background (2026-12-25, after pull request 13)
+
+The owner looked on a phone, an iPad and a 27 inch screen and chose:
+
+- **One sheet, printed.** Paper and paint scroll with the content; nothing stands
+  still. The page is as tall as its content needs and a short one does not scroll.
+- **One painting for every page**, replacing the head and foot each page had: a
+  veil that thins out towards the column, with pink clouds in layers over it,
+  deepest at the edges ("Mellan" of three strengths). Clouds give depth; near the
+  form the difference should hardly be seen, as the programme's painting was.
+  Painted by `tools/brush/families/paper/sky.mjs`.
+- **A fine grain** (the old surface smaller and weaker). Larger hollows looked like
+  an early digital film, smooth mottling looked dirty on a large screen.
+- **The signs ?, i and + at 73 %**, so that they do not come before the text.
 
 ## Left for the next design lead
 
@@ -186,10 +197,8 @@ before the push, in the order it is worth doing:
    must; the dissolve of the card page (`static/js/invite.js`) is one they have
    liked. All of it goes through `paint()` and `pigment()` in
    `static/js/motion.js`; the mask is in git history.
-2. **Tablet and computer**, though the site is made for the phone first. The
-   thought so far: the phone's paintings as ground, the paper in the middle,
-   perhaps colour towards the edges; or wide paintings that the phone crops.
-   Today the paintings end in straight vertical edges beside the column.
+2. **Tablet and computer** have the background now. Not looked at: whether the
+   header should become more of a bar on a wide screen (the owner is unsure).
 3. From the review of the motion: the page swings when a guest is added or taken
    away; boxes and new pages are blank for about 0.2 s before anything shows;
    the flowers of the form open late.

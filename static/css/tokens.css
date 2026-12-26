@@ -49,6 +49,7 @@
   --dur-bloom:960ms;         /* a bud into a flower, and the row it opens */
   --dur-ink:420ms;
   --dur-move:460ms;
+  --sign-strength:.73;      /* ?, i and +: pale enough not to come before the text */
   --dur-page:540ms;          /* a page painted in; it leaves in two thirds of that */
   --dur-dialog-paper:170ms;
   --dur-dialog-in:480ms;

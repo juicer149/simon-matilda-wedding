@@ -58,7 +58,7 @@ html:has(.wedding-dialog[data-visible]) {background:color-mix(in srgb, var(--nig
   max-height:calc(100% - 56px);
   max-height:calc(100dvh - 56px);
   padding:0;
-  background:url(../images/paper/surface.avif) center top / 360px auto, #fefbf5;
+  background:url(../images/paper/surface.avif) center top / 200px auto, #fefbf5;
   line-height:1.45;
   box-shadow:0 1px 2px #5a44321f, 0 10px 34px #5a443230;
 }
@@ -77,7 +77,7 @@ html:has(.wedding-dialog[data-box][data-visible]) {background:color-mix(in srgb,
 
 /* A box to read has one way out: the heading, a brushed line and the cross
    stand still in one row while the text moves under them. */
-[data-box] .dialog-top {position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:10px; margin:0 -26px var(--below-title); padding:24px 18px 0 32px; background:url(../images/paper/surface.avif) center top / 360px auto, #fefbf5}
+[data-box] .dialog-top {position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:10px; margin:0 -26px var(--below-title); padding:24px 18px 0 32px; background:url(../images/paper/surface.avif) center top / 200px auto, #fefbf5}
 [data-box] .dialog-top .dialog-heading {flex:1; min-width:0; justify-content:flex-start; gap:10px; min-height:44px; margin:0; text-align:left; white-space:nowrap}
 [data-box] .dialog-top .dialog-heading::before {display:none}
 [data-box] .dialog-top .dialog-heading::after {content:""; flex:1; min-width:12px; height:2.7px; transform:none; background:url(../images/paper/line-1.webp) right center / 338px 2.7px no-repeat}

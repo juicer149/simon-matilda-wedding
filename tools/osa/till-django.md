@@ -14,8 +14,8 @@ Utseendet från `#prova` (akvarellpapper på alla gästsidor, fjäderpennan i OS
 - **Bussvalet** (`rsvp/forms.py`, `_typed_rows`). Två radioknappar skickar
   `guests-N-bus`, tomt för egen transport, och fältet räknades som valt så fort
   det fanns med. Partybussen slogs då på när servern ritade om formuläret, och
-  sparades. **Svar som redan sparats kan ha partybussen påslagen fel.** Ingen
-  databas är kontrollerad.
+  sparades. Inget är i drift, så inga sparade svar är
+  berörda.
 - **Testerna.** `conftest.py` sätter `SITE_URL` och sista svarsdag till sina
   standardvärden, och testerna väntar sig "Spara". Gränserna och `WEDDING_DATE` läses
   fortfarande ur `.env` när testerna startar: med
@@ -77,12 +77,11 @@ I ordning efter nytta. Inget av det är gjort.
 
 | Fil | Vad den ger | Kräver |
 | --- | --- | --- |
-| `css/paper.css` | Pappret, målningen i topp och fot, sidans färg `--tint` | `data-page`, två bilder per sida i `images/paper/` |
+| `css/paper.css` | Pappret och målningen, samma för alla sidor, och sidans färg `--tint` | `data-page` |
 | `css/field.css` | Målade fält: vila, blått, grönt, rött | `.field` med `data-wash` |
 | `js/accepted.js` | Grönt fält när texten går att godkänna | Fält i `.field`. Kod och lösenord blir aldrig gröna |
 | `css/page.css` | `.action` och `.note` | Se punkt 3.1 och 3.2 |
 | `css/dialog.css`, `js/dialog.js` | Rutorna (`data-box="read"` eller `"question"`; `.sheet` är värdarnas sidram) | `partials/paper_dialog.html`, `question_dialog.html` |
-| `js/repaint.js` | Målningen i topp och fot tonar över när sidan byter innehåll | `.page`; anropas före och efter bytet |
 | `css/tokens.css` | Färgroller, typsnitt, mått för rubrik, text och handling (`--above-title` med syskon), tider | |
 | `js/pen/`, `css/rsvp-ink.css` | Bläckringar och gästradens bilder | Bara OSA |
 
