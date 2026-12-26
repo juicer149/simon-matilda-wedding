@@ -30,7 +30,7 @@ Byter en mall något av det här slutar något att fungera, ofta utan felmeddela
 
 | I mallen | Används till |
 | --- | --- |
-| `data-page="…"` på sidans `<section>` | Vilket skript som startar, vilken målning sidan får och knappens form. En sida utan `data-page` (värdarnas) får inget papper |
+| `data-page="…"` på sidans `<section>` | Vilket skript som startar, vilken målning sidan får. En sida utan `data-page` (värdarnas) får inget papper |
 | `.field` med `label` och fältet, och `p.field-error` **direkt efter** `.field` | `rsvp.js` hittar felet som nästa syskon |
 | `data-wash` 2, 3, 4, 7 eller 10 på `.field` | Vilken målad skrivyta fältet får (`field.css`). Ett annat tal ger en heltäckande platta |
 | `.guest-toggle`: först namnet, sedan `.guest-summary` med `.summary-missing`, `.summary-done`, `.summary-diet` | `pen/answers.js` flyttar in dem i egna rader |
@@ -46,21 +46,19 @@ stannar det där.
 
 ## 3. Mallbitar att göra gemensamma
 
-I ordning efter nytta. Inget av det är gjort.
+Gjort 2026-12-25 (punkt 1–3):
 
-1. **Sidorna med en fråga** (`receipt`, `new_address`, `recover`, `closed`,
-   `protection/code`, `hosts/login`) har samma stomme: `section.note`,
-   `h1.heading`, text, ett formulär och en `.action`. En basmall
-   `partials/note.html` med blocken `page`, `heading` och `body`.
-2. **Den målade knappen.** Vilken målning en knapp får väljs i dag av sidans
-   `data-page` (`page.css`). Med en mallbit och ett attribut blir den fri att
-   använda var som helst:
-   `{% include "partials/action.html" with brush="continue" label="Fortsätt" %}`
-   och `.action[data-brush="continue"]` i CSS. Målningarna är
-   `send`, `save`, `continue`, `link`, `yes`, `mine`, `login`.
-3. **Fältet.** `diet_picker.html` och meddelandet i `form.html` skriver `.field`
-   för hand. Får `field.html` ta dold etikett och egna attribut kan båda
-   använda den.
+1. **Sidorna med en fråga** bygger på `partials/note.html` med blocken `page`,
+   `heading` och `note` (`body` är upptaget av `base.html`).
+2. **Den målade knappen** är `partials/action.html`. Målningen väljs med `brush`
+   (`data-brush` i `page.css`): `send`, `save`, `continue`, `link`, `yes`,
+   `mine`, `login`. Sidans `data-page` styr inte längre knappen.
+3. **Fältet.** `field.html` tar `label` och `hide_label`, och används också för
+   ”Vilken allergi?” och Meddelande. Egna attribut sätts på widgeten i
+   `rsvp/forms.py`.
+
+Kvar, i ordning efter nytta:
+
 4. **Matmålningen** (`<img class="meal-painting">`) står i både `meal_picker.html`
    och `menu_dialog.html`.
 5. **Allergibilderna** skapas av skript (`pen/answers.js`), maträtterna ritas av
@@ -80,7 +78,7 @@ I ordning efter nytta. Inget av det är gjort.
 | `css/paper.css` | Pappret, målningen i topp och fot, sidans färg `--tint` | `data-page`, två bilder per sida i `images/paper/` |
 | `css/field.css` | Målade fält: vila, blått, grönt, rött | `.field` med `data-wash` |
 | `js/accepted.js` | Grönt fält när texten går att godkänna | Fält i `.field`. Kod och lösenord blir aldrig gröna |
-| `css/page.css` | `.action` och `.note` | Se punkt 3.1 och 3.2 |
+| `css/page.css` | `.action` och `.note` | `partials/note.html`, `action.html` |
 | `css/dialog.css`, `js/dialog.js` | Rutorna (`data-box="read"` eller `"question"`; `.sheet` är värdarnas sidram) | `partials/paper_dialog.html`, `question_dialog.html` |
 | `js/repaint.js` | Målningen i topp och fot tonar över när sidan byter innehåll | `.page`; anropas före och efter bytet |
 | `css/tokens.css` | Färgroller, typsnitt, mått för rubrik, text och handling (`--above-title` med syskon), tider | |

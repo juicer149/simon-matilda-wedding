@@ -21,7 +21,6 @@ Följ det som finns: `{% include … with … %}` för enkla delar, `{% extends 
 | `caption.html` | rubrik med länk till höger (Matval/Visa meny, Transport/Om bussen). `.transport` lånar i dag klassen `.meal-caption` | `title`, `dialog`, `link` |
 | `guest_summary.html` | bilderna i gästens rad, som penn-skriptet i dag bygger till hälften | `form`, `meals` |
 
-- **Använd `field.html` även för "Vilken allergi?" och Meddelande.** Den behöver då kunna dölja etiketten. Kommentaren där nämner `placeholder`, men mallen använder den inte.
 - **`dialog.html`** kräver fyra block där tre bara är id:t igen, i alla dialoger. Låt den ta `id` och bilda `{{ id }}-title` själv. Då ändras även `hosts/reply_dialog.html` **[ANNAN CHATT]**.
 - **Robotkontrollen** (feltext, Turnstile, knapp) står tre gånger: `form.html`, `recover.html` och `protection/code.html`. Bara knappens namn skiljer. Gör den till en bit.
 - **"Svaret har ändrats"** finns också i `hosts/edit.html` **[ANNAN CHATT]**. Dela den bara om de vill; `rsvp/people.html` delas redan.

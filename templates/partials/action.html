@@ -1,0 +1,2 @@
+{# The painted button: label, and brush: send, save, continue, link, yes, mine or login (page.css). With href it is a link, and view names the page it swaps in. #}
+{% if href %}<a class="action" data-brush="{{ brush }}" href="{{ href }}"{% if view %} data-view="{{ view }}"{% endif %}>{{ label }}</a>{% else %}<button class="action" data-brush="{{ brush }}">{{ label }}</button>{% endif %}
