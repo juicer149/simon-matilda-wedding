@@ -61,7 +61,7 @@ function visit(name, options, steps) {
     page.setDefaultTimeout(9000)
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
-    page.on('response', response => response.status() >= 400 && ![409, 422].includes(response.status()) && !/favicon/.test(response.url()) && errors.push(`${response.status()} ${response.url()}`))
+    page.on('response', response => response.status() >= 400 && !response.headers()['x-expected'] && ![409, 422].includes(response.status()) && !/favicon/.test(response.url()) && errors.push(`${response.status()} ${response.url()}`))
     try {
       await steps(page)
       assert.deepEqual(errors, [])
@@ -285,6 +285,28 @@ visit('dropping out and coming back works without JavaScript', {javaScriptEnable
   await save.click()
   await page.getByText('Tack för ditt svar!').waitFor()
 })
+
+for (const [how, fail] of [
+  ['the network is gone', route => route.abort()],
+  ['the server is broken', route => route.fulfill({status: 500, headers: {'x-expected': '1'}, body: 'Server Error'})],
+]) {
+  visit(`an answer that cannot be sent because ${how} stays on the form and can be sent again`, {}, async page => {
+    await invited(page)
+    await page.getByRole('radio', {name: 'Tyvärr inte'}).check()
+    await page.getByRole('textbox', {name: 'Namn'}).fill('Astrid Exempel')
+    await page.getByRole('textbox', {name: 'Mejl'}).fill(`${how.split(' ')[1]}@example.se`)
+    await page.route('**/osa/', route => route.request().method() === 'POST' ? fail(route) : route.continue())
+    await send(page)
+    await page.getByText('Svaret skickades inte').waitFor()
+    assert.equal(await page.getByRole('textbox', {name: 'Namn'}).inputValue(), 'Astrid Exempel')
+    assert.equal(new URL(page.url()).pathname, '/osa/')
+    const again = page.getByRole('button', {name: 'Försök igen'})
+    assert((await again.boundingBox()).height >= 44)
+    await page.unroute('**/osa/')
+    await again.click()
+    await page.getByText('Tack för ditt svar!').waitFor()
+  })
+}
 
 visit('a form from an older tab is not saved over a newer reply', {}, async page => {
   await reply(page, 'flikar@example.se')

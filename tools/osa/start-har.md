@@ -5,7 +5,7 @@ Svara på svenska. Visa skisser och låt ägaren välja innan du bygger.
 
 ## Var
 
-- Gren `design/flowers`.
+- Telefonversionen är mergad till `main`. Desktop och iPad samlas i `design/wide`.
 - Designarbetet rör bara `static/css`, `static/js`, `templates/rsvp`, `templates/partials`, `tools/` och `website/tests/browser.test.cjs`. Python, värdarnas sidor och spec sköts i en annan chatt. Ändra inte modeller, regler eller fältnamn utan att fråga.
 - Fråga före commit, push och PR. Repot är publikt: inga hemligheter eller kontaktuppgifter.
 - Sidan: `/osa/` med gästkod.

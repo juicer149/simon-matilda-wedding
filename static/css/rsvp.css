@@ -109,6 +109,11 @@
 .stale .category {margin:var(--gap-heading) 0 var(--gap-category)}
 .sent-message {font-style:italic}
 
+/* While the answer is on its way, and when it did not get through. */
+.sending {margin:0; text-align:center; font-style:italic; color:var(--ink-soft)}
+.send-failed {max-width:320px; margin:0 auto var(--gap-field); text-align:center; line-height:1.45}
+.send-failed p {margin:var(--gap-heading) 12px 0}
+
 .guest-attending > .remove-guest {margin-top:calc(var(--gap-field) - 3px)}
 .remove-guest {display:block; width:fit-content; margin-inline:auto; min-height:44px; padding-inline:8px; font:italic 500 17px var(--serif); color:var(--russet)}
 .add-guest,.add-infant {display:grid; grid-template-columns:minmax(0, 1fr) 28px; align-items:center; gap:8px; width:100%; min-height:59px; padding:7px 3px 8px 10px; border-bottom:1px solid var(--hairline); text-align:left; font:italic 500 20px/1.2 var(--serif)}

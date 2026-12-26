@@ -103,7 +103,6 @@ dem inte. Bildernas inställningar finns i `tools/brush/families/`.
 
 ## 6. Kvar att göra, inte påbörjat
 
-- **Surfplatta och dator.** Målningarna har bara telefonens bredd.
 - **Inbjudningskortet** har bara fått den nya knappen. Mejlen och värdarnas
   sidor utom inloggningen har sitt gamla utseende. Det finns ingen mall för 404.
 - **Bussbilden** är inte vald. Den gamla används på alla ställen. En ny över hela
@@ -117,9 +116,12 @@ dem inte. Bildernas inställningar finns i `tools/brush/families/`.
   behöver skicka med raderna (`_lines`), och bara när webbläsaren har svaret
   (`access.answer`), aldrig för en adress som redan hade svarat. Allergier i
   egna ord ska stå som text.
-- Går sändningen inte igenom (serverfel, inget nät) ska gästen stå kvar på OSA
-  med det ifyllda och ett felmeddelande. I dag visas en felsida. Fel i fälten
-  stannar redan kvar på formuläret.
+- **Sändfel, inbyggt 2026-12-25** (`deliver` i `rsvp.js`): vid serverfel eller
+  inget nät står gästen kvar med det ifyllda, under rubriken ”Svaret skickades
+  inte”, och knappen heter ”Försök igen”. Bryts nätet efter att servern sparat
+  stämmer inte rubriken: ett nytt försök ger då mejlet om att adressen redan har
+  svarat, eller ”Svaret har ändrats” i Mitt OSA. Utan JavaScript visar
+  webbläsaren sin egen sida, och det finns ingen egen 500-sida.
 
 ## 8. Sett på vägen
 
